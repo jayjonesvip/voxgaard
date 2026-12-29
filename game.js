@@ -1897,6 +1897,7 @@ let keys = {},
   stick = null,
   holding = false;
 function release() {
+  mouseShield = false;
   keys = {};
   stickX = stickY = 0;
   guard = holding = queuedCut = false;
@@ -1947,12 +1948,14 @@ function close() {
   restartClock();
   $("modal").hidden = true;
   release();
+  captureMouse();
   persist();
 }
 function menu(kind, site) {
   dismissAtlas?.();
   dismissAtlas = null;
   paused = true;
+  unlockMouse();
   audio.hush();
   release();
   persist();
@@ -2178,7 +2181,7 @@ function menu(kind, site) {
       <p>Look down and slash rats for 2 trust or snakes for 3. A label appears when they’re in reach.</p>
       <p>Breaking a village crate costs ${crateCost} trust, even when empty. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. Villagers offer supplies each day at 30 trust or higher.</p>
-      <p>WASD move · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 2 / 3 heal · Esc pause</p></details>`,
+      <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 2 / 3 heal · Esc pause</p></details>`,
     );
   }
   if (kind === "pause") {
@@ -2288,19 +2291,70 @@ $("stick").onpointerdown = (e) => {
   $("stick").setPointerCapture(stick);
   joy(e);
 };
-r.domElement.onpointerdown = (e) => {
-  if (paused) return;
-  if (e.button === 2) {
-    guard = true;
+// Only a real mouse gesture should opt into pointer lock on hybrid devices.
+const viewCanvas = r.domElement;
+let mouseMode = false,
+  mouseShield = false;
+addEventListener(
+  "pointerdown",
+  (e) => {
+    mouseMode = e.pointerType === "mouse";
+    if (!mouseMode) unlockMouse();
+  },
+  true,
+);
+function captureMouse() {
+  if (!mouseMode || paused || document.pointerLockElement === viewCanvas)
     return;
+  // Browsers can deny capture after Escape or in embedded previews.
+  // Relative movement over the canvas still works in that case.
+  viewCanvas.requestPointerLock?.()?.catch(() => {});
+}
+function unlockMouse() {
+  if (document.pointerLockElement === viewCanvas) document.exitPointerLock();
+}
+document.addEventListener("pointerlockchange", () => {
+  const locked = document.pointerLockElement === viewCanvas;
+  const wasLocked = document.body.classList.contains("mouseAim");
+  document.body.classList.toggle("mouseAim", locked);
+  if (locked && (paused || !mouseMode)) unlockMouse();
+  if (!locked && wasLocked && mouseMode && active && !paused) menu("pause");
+});
+viewCanvas.onmousemove = (e) => {
+  if (paused || !active || !mouseMode) return;
+  yaw += e.movementX * 0.004;
+  pitch = clamp(pitch - e.movementY * 0.004, -1.1, 1.1);
+};
+// Mouse events report each button independently, even when both are down.
+viewCanvas.onmousedown = (e) => {
+  if (paused || !active || !mouseMode || (e.button !== 0 && e.button !== 2))
+    return;
+  e.preventDefault();
+  captureMouse();
+  if (e.button === 2) {
+    start();
+    mouseShield = guard = true;
+    holding = queuedCut = false;
+  } else if (!mouseShield) {
+    holding = true;
+    strike();
   }
+};
+addEventListener("mouseup", (e) => {
+  if (e.button === 0 && mouseMode) holding = false;
+  if (e.button === 2 && mouseShield) {
+    mouseShield = false;
+    guard = !!keys.shift;
+  }
+});
+viewCanvas.onpointerdown = (e) => {
+  if (paused || e.pointerType === "mouse") return;
   r.domElement.setPointerCapture(e.pointerId);
   look = {
     id: e.pointerId,
     x: e.clientX,
     y: e.clientY,
     path: 0,
-    mouse: e.pointerType === "mouse",
   };
 };
 onpointermove = (e) => {
@@ -2312,7 +2366,7 @@ onpointermove = (e) => {
     look.path += abs(dx) + abs(dy);
     look.x = e.clientX;
     look.y = e.clientY;
-    yaw += dx * (look.mouse ? 0.004 : 0.006);
+    yaw += dx * 0.006;
     pitch = clamp(pitch - dy * 0.004, -1.15, 1.02);
   }
 };
@@ -2321,7 +2375,7 @@ onpointerup = onpointercancel = (e) => {
     if (look.path < 6 && e.type === "pointerup") strike();
     look = null;
   }
-  if (e.button === 2) guard = false;
+  if (e.type === "pointercancel" && e.pointerType === "mouse") release();
 };
 oncontextmenu = (e) => e.preventDefault();
 onkeydown = (e) => {
@@ -2348,7 +2402,7 @@ onkeydown = (e) => {
 };
 onkeyup = (e) => {
   delete keys[e.key.toLowerCase()];
-  if (e.key === "Shift") guard = false;
+  if (e.key === "Shift") guard = mouseShield;
 };
 function background() {
   release();
@@ -3061,6 +3115,7 @@ function enterGame(state) {
   hud();
   paused = false;
   active = true;
+  captureMouse();
   update(0);
   restartClock();
   persist();
@@ -3069,6 +3124,7 @@ function enterGame(state) {
 function showTitle() {
   active = false;
   paused = true;
+  unlockMouse();
   release();
   $("hud").hidden = $("modal").hidden = $("confirmGame").hidden = true;
   hurt.reset();

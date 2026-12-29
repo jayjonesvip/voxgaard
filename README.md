@@ -5,6 +5,8 @@ voxel viking game
 
 Open the link in a WebGL 2 browser. The game supports portrait touch controls and desktop play. Progress saves in the current browser. Use the Pause menu to transfer a backup from an offline copy.
 
+**Desktop controls** — Move with WASD and aim with the mouse. Left-click to swing or hold to chain attacks. Hold right-click to shield. Escape pauses and releases the cursor. Press E to interact, I for inventory and M for the map.
+
 ## Development
 
 Run `npm ci` and `npm run build` with Node.js installed. Open `index.html` locally or run `npm test` with Chrome installed. See [the game guide](GAME.md) for controls, rendering details and benchmarks.
