@@ -1,0 +1,161 @@
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const file = pathToFileURL(path.resolve(process.argv[2] || "index.html")).href;
+const temp = fs.realpathSync(os.tmpdir());
+const profile = fs.mkdtempSync(path.join(temp, "voxgaard-qa-"));
+let browser;
+const errors = [];
+async function open(block = false) {
+  browser = await chromium.launchPersistentContext(profile, {
+    channel: "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    offline: true,
+    acceptDownloads: true,
+  });
+  const p = browser.pages()[0];
+  p.setDefaultTimeout(12000);
+  p.on("pageerror", (err) => errors.push(err.message));
+  if (block)
+    await p.addInitScript(() =>
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("Denied", "SecurityError");
+        },
+      }),
+    );
+  await p.goto(file);
+  await p.waitForSelector("#newGame");
+  return p;
+}
+const read = (p) =>
+  p.evaluate(() => JSON.parse(localStorage.getItem("frostholm.watch.v1")));
+(async () => {
+  try {
+    let p = await open();
+    assert(await p.isDisabled("#continueGame"));
+    await p.tap("#newGame");
+    await p.keyboard.down("w");
+    await p.waitForSelector(".enemy:not([hidden])", { timeout: 30000 });
+    await p.keyboard.down("Space");
+    await p.waitForFunction(
+      () => document.getElementById("xpText").textContent === "30 / 120 XP",
+    );
+    await p.keyboard.up("w");
+    await p.keyboard.up("Space");
+    await p.tap("#bag");
+    await p.getByText("Hone sword", { exact: false }).tap();
+    await p.getByText("Resume", { exact: true }).tap();
+    await p.keyboard.down("s");
+    await p.waitForTimeout(450);
+    await p.keyboard.up("s");
+    await p.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    const saved = await read(p);
+    assert(
+      saved.z < -18 &&
+        saved.xp === 30 &&
+        saved.trust === 55 &&
+        saved.kills === 1,
+    );
+    assert.equal(saved.actors[0].life, 0);
+    assert.equal(saved.blade, 2);
+    assert.equal(saved.iron, 0);
+    await browser.close();
+    p = await open();
+    assert(await p.isEnabled("#continueGame"));
+    assert.deepEqual(await read(p), saved);
+    await p.screenshot({ path: "views/continue.png" });
+    await p.tap("#newGame");
+    await p.tap("#cancelGame");
+    assert.deepEqual(await read(p), saved);
+    await p.tap("#continueGame");
+    await p.tap("#pause");
+    const after = await read(p);
+    for (const field of [
+      "x",
+      "z",
+      "xp",
+      "hp",
+      "trust",
+      "iron",
+      "bread",
+      "tonic",
+      "blade",
+      "armor",
+      "level",
+      "kills",
+    ])
+      assert.equal(after[field], saved[field], field);
+    assert.equal(after.actors[0].life, 0);
+    console.log(
+      "Browser restart verified",
+      after.z,
+      after.trust,
+      after.xp,
+      after.blade,
+    );
+    await p.screenshot({ path: "views/pause.png" });
+    const done = p.waitForEvent("download");
+    await p.getByText("Download backup").tap();
+    const backup = fs.readFileSync(await (await done).path());
+    assert.deepEqual(JSON.parse(backup.toString()), after);
+    await p.getByText("Save & quit").tap();
+    await p.setInputFiles("#backupFile", {
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
+    await p.waitForFunction(
+      () => document.querySelector("#saveStatus").className === "warning",
+    );
+    assert.deepEqual(await read(p), after);
+    await p.tap("#newGame");
+    await p.tap("#replaceGame");
+    const fresh = await read(p);
+    assert(
+      fresh.xp === 0 &&
+        fresh.kills === 0 &&
+        fresh.z === 0 &&
+        fresh.trust === 50 &&
+        fresh.blade === 1,
+    );
+    await browser.close();
+    p = await open(true);
+    assert.match(await p.locator("#saveStatus").innerText(), /Storage blocked/);
+    await p.setInputFiles("#backupFile", {
+      name: "good.json",
+      mimeType: "application/json",
+      buffer: backup,
+    });
+    await p.waitForSelector("#pause");
+    await p.tap("#bag");
+    assert.match(await p.locator("#panel").innerText(), /30 XP total/);
+    await p.getByText("Resume").tap();
+    await p.tap("#pause");
+    assert.match(await p.locator("#panel").innerText(), /Autosave unavailable/);
+    assert.deepEqual(errors, []);
+    console.log(
+      "New game, cancellation, backup download, bad file and storage-denied import passed",
+    );
+  } finally {
+    await browser?.close();
+    const target = fs.realpathSync(profile);
+    if (
+      target === profile &&
+      path.dirname(target) === temp &&
+      path.basename(target).startsWith("voxgaard-qa-")
+    )
+      fs.rmSync(target, {
+        recursive: true,
+        force: true,
+        maxRetries: 4,
+        retryDelay: 300,
+      });
+  }
+})();

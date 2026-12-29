@@ -1,0 +1,43 @@
+{
+  "chrome": "159.0.8154.113",
+  "Medium": {
+    "duration": 4.000000000000001,
+    "callbacks": 300,
+    "draws": 240,
+    "updates": 240,
+    "fps": 59.999999999999986,
+    "ups": 59.999999999999986,
+    "glError": 0,
+    "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "Low": {
+    "duration": 4,
+    "callbacks": 300,
+    "draws": 240,
+    "updates": 240,
+    "fps": 60,
+    "ups": 60,
+    "glError": 0,
+    "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "High": {
+    "duration": 4,
+    "callbacks": 300,
+    "draws": 240,
+    "updates": 240,
+    "fps": 60,
+    "ups": 60,
+    "glError": 0,
+    "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "Ultra": {
+    "duration": 4,
+    "callbacks": 300,
+    "draws": 240,
+    "updates": 240,
+    "fps": 60,
+    "ups": 60,
+    "glError": 0,
+    "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D67) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  }
+}

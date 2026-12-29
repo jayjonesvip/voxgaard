@@ -1,0 +1,317 @@
+# Voxgaard — The Legend of the Cut Rope
+
+Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
+
+## Frame pacing and diagnostics
+
+Set MAX_RENDER_FPS in `pacing.mjs` and run `npm run build`. The default is 60. The independent simulation interval is 1/60 second. Rendering coalesces changes into a single presentation, including the reflection, main scene, composite and weapon passes. Values lower than 60 reduce presentation frequency. The game avoids drawing duplicate unchanged frames.
+
+The previous loop updated and rendered once per callback. Speeds and durations already used seconds, but steering, collision resolution, AI decisions, particles and pose sampling depended on how often the loop ran. Fixed steps now drive those systems along with stamina, combat, the camera, day cycle and village schedules. Input events are handled immediately. The Web Audio clock, wall-clock save dates and three-second active autosave cadence are separate. There is no multiplayer clock or background simulation.
+
+Hidden pages pause and cancel pending callbacks. Resume clears elapsed debt. A visible stall runs at most six ticks (100 ms), dropping any additional whole overdue ticks. Interruptions of 250 ms or more reset timing. These limits prevent a burst of actions on return. The cap governs average frame rate. Displays that cannot divide evenly into 60 present frames at alternating refresh intervals.
+
+For local development, run `node build.cjs --diagnostics`, open index.html and evaluate `window.voxgaardPerformance()` in the console during play. Counters cover active callbacks since entry or resume. They include rendered FPS, updates per second, mean and longest draw interval in milliseconds, and skipped callbacks. Run `npm run build` to restore release files before distributing.
+
+Run `node pacing-test.cjs` for deterministic browser gameplay with controlled callbacks and a draw counter in place of GPU work. Run `node benchmark.cjs` alone for real Chrome WebGL submissions using the earlier game loop in views/land-visual-base and the current loop. Results are in views/pacing-{before,after,rates}.json. Older visual benchmarks measure renderer throughput independently of the gameplay cap.
+
+## Skarvik and the crossing
+
+Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvald beside the shore fire at 85 village trust. Hearing his story unlocks Bjorn. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
+
+The pier east of Raven’s Rest is Bjorn’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. Approach the end of the pier and talk to him at 85 village trust. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available. Saves also work in the boat.
+
+Skarvik has 12,795 square metres of land. Open Island map from Pause for a local relief map. The map has no objectives. The two trust scores on the island are R for Ragnhild and S for Sten. Inventory shows both names, scores and mainland trust. The widow and the warrior remember Ashwick differently. They have daily routines and may leave food, retreat from danger or refuse company.
+
+Protecting the croft and tower from wolves and rats, sharing bread and fighting the Jarl’s landing parties earn personal trust. Stealing fish, smashing crates, striking the residents or searching graves costs trust. The residents forgive a blow at dawn but remember changes to their scores. A barrow vambrace adds five percentage points of damage reduction. A white stag sometimes appears at first light.
+
+The Draugr stirs near the southern stones between midnight and 03:00. Its defeat permanently quiets the barrows, clears grudges and gives both residents 100 trust. They’ll talk and offer supplies. They still react to later mistreatment. The encounter is optional.
+
+Both coasts share the WebGL scene, lighting and clock. The distant island uses chunked terrain, hidden scenery outside the crossing and cached navigation. Mainland raids and AI pause during the voyage and the visit. The original island map export covers Voxgaard. The archive includes a separate Skarvik map and a silent portrait crossing preview.
+
+## Landscape materials and benchmark
+
+Open [Wood, stone & water](Voxgaard-Landscape.html) for a draggable offline comparison. Seven matched views cover longhouses, bark and grass, the shore, a waterfall and its cliffs, firelit interiors, exposed soil and snow. Timings cover four of those views on Medium at 390 × 844.
+
+The shared environment shader uses one 96 × 96 × 8 texture array generated from a private deterministic seed. The channels hold surface slopes, tone and sparse accents. Timbers follow their long axis, with rings on cut ends. Static structural boxes receive two bits of contact shading per corner inside each batch. Moving vegetation keeps the original wind parameters. Terrain keeps its existing greedy geometry and corner occlusion. Water adds crossing swells and broken foam to the existing depth and reflection pass. No terrain heights, collision data or gameplay rules changed.
+
+The recorded run order was before, after, after2, before2, before3, after3. Run `node environment-bench.cjs before` and repeat with each remaining label, then run `node environment-report.cjs`. The before runs use the snapshot under views/land-visual-base. Keep other benchmarks closed during measurement. Use `node environment-bench.cjs profiles --profiles` to render all seven views under four presets at dawn, noon, evening and night. This is a desktop Chrome test. A real handset may have different performance and thermal limits.
+
+## Character rendering and performance
+
+Open [the comparison](Voxgaard-Characters.html) offline to slide between matched shots. The figures still use the same jointed instanced boxes, with the original per-actor flash and death materials. Body, joint and equipment shading uses eight cached, normalized bytes per instance for rest-pose occlusion. The shared height and slope texture supplies grain and normal perturbations in box space. Character-specific shader code handles the material finishes, warm skin lighting approximation and woven borders. Fine detail fades by distance. The original contact-shadow batch includes two small moving boot patches near the player. The shaders run in the browser and are not baked into the Blockbench exports.
+
+At 390 × 844 Medium in desktop Chrome on Intel Graphics, three runs per build gave median portrait FPS of 74.84 before and 74.91 after. The eight-character view measured 74.86 and 74.91. Without waiting for display refresh, 40-frame batches averaged 2.31 → 2.53 ms per portrait frame and 2.29 → 2.47 ms per crowd frame (medians across runs). These are staged views with fixed simulation steps. They exclude startup and combat AI, and cannot predict phone battery use or sustained mobile FPS.
+
+Run `node character-bench.cjs before` and `node character-bench.cjs after` on the same machine. The baseline uses the original versions of the seven modified runtime files in views/character-base and shares the remaining modules. The recorded order was before, after, after2, before2, before3, after3, using each as the label argument. Run `node character-report.cjs` to rebuild the report after all six runs. Use `node character-bench.cjs profiles --profiles` to exercise all four quality modes at four times of day. Run benchmarks alone, separately from gameplay tests.
+
+## Faces and longhouses
+
+Look for raised or pinched brows, glances, blinks and changing mouths. Villagers react to danger, village trust and personal grudges. A raider can laugh over a horn, bare his teeth during the wind-up and shout as the axe comes down. Faces reuse the existing body instances, with detailed movements limited to nearby characters. Paired beast heads crown the mainland longhouses. Painted posts, framed windows and stone footings share the existing furniture detail pass.
+
+Run `node face-test.cjs` after building to check the expressions, blink updates and distance cutoff. The test stages portrait views in `views/face-*.png`.
+
+## Resting
+
+Stand beside a sleeping platform inside a house. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
+
+## Saving on a phone
+
+When changing to the renamed file, use **Download backup** in the previous game first. If Continue is unavailable in Voxgaard, choose **Load backup** and select that file. The internal browser storage key is unchanged for existing players.
+
+Reopen the same file or address in the same browser profile and choose Continue Game. The game saves every three seconds of play, after progress changes, when paused and when sent to the background. Pause shows the last save time. Save & quit takes you back to the title. Starting over with New Game or replacing a save asks for confirmation.
+
+The save includes position, view direction, health, stamina, level, XP, inventory, weapon and armor tiers, trust, defeated Vikings, village defenses, villagers, the clock, Viking activities, active landings and raids, and the current day’s golden boar sighting. Time stands still while the game is closed. After a defeat, return to Raven’s Rest with your gear, XP and village progress.
+
+Progress is stored locally. Before moving the game, switching browsers or clearing site data, choose Pause and Download backup. Use Load backup on the title screen to restore that JSON file. If the title screen warns that browser storage is blocked, download a backup before closing. A private browsing session may discard data when closed. Older saves, including those made on the rope bridge, open in this version. The elders, other villagers and mountain sentry join the roster without resetting an ongoing raid. If the fjord, a cliff, a camp, a building or the ruins at Ashwick block a saved position, the game moves the affected character to a nearby clear spot. You can save halfway across the bridge and resume there. Older builds without saving have no progress to import.
+
+## XP and Viking ranks
+
+The gold bar shows progress toward your next level. The satchel shows total XP, health and sword damage. The first promotion costs 120 XP. Each following promotion costs 50% more, with rounding at the cumulative threshold. A new character reaches levels 2 through 6 at 120, 300, 570, 975 and 1,583 total XP. Older saves keep their lifetime XP and level. A one-time adjustment preserves their percentage toward the next promotion to within one XP. The satchel shows the exact XP still needed. Each level adds 10 to current and maximum health and 3 damage per strike. Extra XP carries over. Gear upgrades bought with iron add to these bonuses. A new run resets your level and equipment.
+
+| Level | Viking | Health | Axe damage before armor | XP | How to fight |
+| --- | --- | ---: | ---: | ---: | --- |
+| 1 | Scout | 64 | 13 | 30 | Strike early to interrupt a slow swing. |
+| 2 | Raider | 94 | 17 | 45 | Watch the shorter windup and avoid trading blows. |
+| 3 | Veteran | 140 | 22 | 65 | Block or step away. Once the axe lifts, a sword hit cannot interrupt the attack. |
+| 4 | Huscarl | 186 | 28 | 90 | A raised shield absorbs about 80% of frontal damage. Block the axe to extend the opening for a counterattack. |
+| 5 | Jarl | 248 | 35 | 130 | A clean hit triggers a second swing. Stop the first blow to prevent the follow-up. |
+
+Scouts watch the harbor roads. Patrols keep returning as you defeat them. Up to ten hunters can be active, including a sentry on the mountain. Reinforcements arrive on distant roads at least 24 metres away. They normally match your level or arrive one level lower. There is an 8% chance of a hunter one level higher if none is already alive. After level 5, Veteran, Huscarl and Jarl styles return with higher health, damage and rewards. Fighting an enemy locks in its level.
+
+The compass shows your heading. Nearby Vikings display their level, rank and attack cues above their health bar. A successful village defense grants 30 bonus XP once per raid. Attacking villagers earns no XP.
+
+## The Legend of the Cut Rope
+
+The Jarl’s singer gave you the name to make his men laugh. On the far shore, the families who escaped the burning village have taken it up as a welcome. Look for two loose ends of hemp bound with blue wool on the left doorpost of a hall. Aim at the knot outside and choose **Inspect cut rope**. Each village has its own custom. At Raven’s Rest, listen for an answer.
+
+The number of marked doors follows your current trust. At 50 trust there are four, at 75 there are eight, and at 95 all eleven households display the sign. The marks have no effect on collision or which houses you can enter.
+
+Jarl Hroth offers twelve silver rings for the warrior with the blue stone. Read his carved warrant on the right-hand lamp as you enter any village from the south. On the western road, Ashwick’s burned timbers still stand. Look closely at the remains of the gate, the split shield and the little wooden horse. Tap the prompt or press E to read. Each object can be examined at any time.
+
+Watch the crews around their evening fires from the edge of the clearing. They trade conflicting accounts of the night Ashwick burned. Watchman Hakon shouts “Rope-Cutter!” aloud. The other challenges and overheard exchanges appear in captions. A warrior who once stood beside you may lower his axe for a moment if he sees you before fighting starts. His hesitation survives a save and reload.
+
+Choose **Ask about Ashwick** with Halvard, Thyra, Ketil or Svala. Each remembers a different part of that night. Their four accounts deepen at **60, 75, 85 and 95 trust**. The latest memory appears first. Tap any earlier title to hear it again. The elders decide how much to share based on your current trust across the island. You can visit them in any order, or simply explore. Nothing adds a mission, route marker or journal entry.
+
+## Island map
+
+Choose **Pause** and **Island map**, or press **M** during play. Pinch, scroll or use the zoom controls, then drag the map. **Fit** shows the entire island. A blue-green dot marks your position. Time stands still while you look. North is at the top.
+
+Voxgaard spans 183 metres east to west and 221 metres north to south. The terrain has 20,885 square metres of land and reaches 22 metres above sea level. These numbers use the one-metre terrain cells at or above sea level, excluding open water and the bridge and pier decks. The map shows relief, contours every two metres, spot heights, woodland, settlements, camps, ruins and existing roads. The full-size export in **Voxgaard-Topography.png** has no player marker.
+
+## Village voices
+
+Nearby villagers exchange wordless murmurs, replies and laughter during work and by the hearth. Their faces change with their turn. Chatter goes quiet from 22:00 until 06:00 and during threats. A villager newly fleeing Vikings can cry out, with at least five seconds between local alarms. The eight effects in town.mp3 share the camp's directional audio channel and are embedded offline. Run `node town-test.cjs` to check conversations, silence and alarm cries.
+
+## Camp voices
+
+Viking pairs trade muffled murmurs, bellows and laughter as their captioned exchanges unfold. At a distance the voices grow softer and darker. Turning changes the stereo position. Combat, menus and the sound toggle interrupt the conversation audio. Six wordless effects generated with Sound are packed into camp.mp3 in two-second slots and embedded in the standalone HTML. Run `node camp-test.cjs` for an offline playback check.
+
+## Life in the Viking camps
+
+Look just to the right of the steps north of Raven’s Rest. A fire burns below a carved wooden face, with a painted throwing target on the back. There are seven small camps around the island. Watch from the road to see a Viking’s name, personality and occasional remarks. Combat cues take priority when someone attacks.
+
+| Viking | What you might see |
+| --- | --- |
+| Hakon and Egil, watchmen | Hakon watches the ravens and fishes on the coast. Egil reads tracks and leaves offerings. |
+| Vidar and Knut, hunters | Vidar practices axe throws. Knut prays at the mountain camp and takes an afternoon nap. |
+| Ulf, drunkard | Ulf sleeps late and drinks from a horn. A tonic can restore up to 25 of his health once a day. |
+| Gunnar and Geir, warriors | Gunnar trains with his axe. Geir splits wood and mends his shield. |
+| Rolf, bully | He threatens villagers, demands tribute, drives livestock and blocks roads. |
+| Aslak and Skardi, raiders | They search halls, tip barrels, raid stores and carry sacks away. Each can smash one crate a day when you are nearby. |
+| Jarl | A Viking who reaches this rank commands the watch and receives salutes. |
+
+Names follow the ten patrol slots as enemies return. Level determines combat strength. The same personality can turn up on a different road. Watchmen can sound a horn and alert a nearby companion. A survivor may discover a fallen Viking and kneel to mourn him.
+
+Crews meet from 16:00. They patrol in pairs, change guards, spar, argue, share stories, raise horns or play hnefatafl. Different camps keep different evening schedules. After dark, look for the torches on patrol. A lone guard may take a quiet shift instead. Sleepers wake within 3.8 metres. You can get within about 5.25 metres of a Viking absorbed in a game. Walls can hide you.
+
+During a raid at Raven’s Rest, an unseen hunter can arrive by longship. Watch the pier when the striped sail comes in. A Viking landing this way already counts toward the ten-hunter limit. Threats make villagers flee and livestock scatter. Only a successful raid depletes the village supplies. Theft scenes leave your inventory and the herd intact. A crate broken by a raider stays broken and gives you no loot.
+
+Run `node clip.cjs --warband` with FFmpeg on PATH to record the staged scenes again.
+
+## Village elders
+
+Each village has an elder. Look for a walking staff, grey hair and a fur collar near the main street by day or inside a hall after dark. The elders seek shelter when threatened. At **75 trust** they share their knowledge, tell a local tale and answer **Ask about the roads**. That answer names the nearest living Viking within 38 metres, gives the direction and describes what he is doing. Listening costs no trust.
+
+| Village | Elder | Knowledge |
+| --- | --- | --- |
+| Raven’s Rest | Halvard | Landing parties and warning horns |
+| Birch Hollow | Thyra | Freyr’s boar and stolen supplies |
+| Stone Bay | Ketil | Shield timing and the Jarl’s second blow |
+| Eagle’s Peak | Svala | Torch patrols and sleeping hunters |
+
+## Viking movement
+
+Vikings check whether their bodies can pass a lamp, tree, fence or crate before moving. If the direct approach is blocked, they look for an open side with a clear axe swing. They adjust when you move, a crate breaks or another character gets in the way. When the bridge is full, a waiting Viking checks again as space opens up. Raiders use the same steering when heading for supplies and returning to their posts.
+
+In the open, Vikings keep their usual fighting distance. They can turn a little closer around a blind corner or inside a narrow doorway. They still need a clear swing to land a hit.
+
+Run node clip.cjs --steering with FFmpeg on PATH to reproduce the scripted encounter.
+
+## Village property
+
+Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the joiner in Raven’s Rest. Get close, look down until “Crate · Strike” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
+
+Run node clip.cjs --crates with FFmpeg on PATH to record a new one. The sword swings are scripted and the loot uses the normal random rolls.
+
+Each crate has a 35% chance to contain one item. The chances per crate are 16% for bread, 13% for iron and 6% for tonic. The others are empty. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking one costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
+
+At Raven’s Rest, face the six hanging fish on the drying rack beside the pier. Aim at a fish and tap **Steal fish** or press **E**. Each fish costs **5 trust**. Open the satchel and choose **Eat salt fish** to recover up to 20 health. You can carry fish overnight. Empty strings stay empty through saving and reloading until the rack refills at 06:00. Both theft and crate damage affect the trust that controls elder memories and village assistance.
+
+## Village tales
+
+Face the painted relief on the street side of each village’s north hall. Tap **Read carving** or press **E**. If you have at least 30 trust, you can also talk to a worker and choose **Tell me a tale**. Reading pauses play. It costs nothing, changes no stats and adds no objectives. The wall carving stays readable even if the storyteller is gone.
+
+| Village | Tale | Figure above the banner |
+| --- | --- | --- |
+| Raven’s Rest | Odin’s ravens, Huginn and Muninn | Two ravens on a red banner |
+| Birch Hollow | Freyr’s golden boar, Gullinbursti | A gilded boar on green |
+| Stone Bay | Thor fishing for Jörmungandr | A hammer on teal |
+| Eagle’s Peak | Ratatosk climbing Yggdrasil | An eagle on blue |
+
+The carvings and animal figures are original designs. The [Swedish History Museum’s overview of Norse sources](https://historiska.se/en/explore-history/history-hub/sources-for-norse-mythology/) describes how scholars interpret motifs on picture stones and how written versions of the myths survived. The stories in the game are short retellings.
+
+- The [National Museum of Denmark](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/religion-magic-death-and-rituals/the-viking-gods/) describes Odin’s two messengers and Freyr’s swift boar. The [Swedish History Museum](https://vikingar.historiska.se/objects.php?e=&l=en&showcase=f97d7e29-be95-4267-8037-904db18ecb41) recounts Loki’s wager and the smiths’ work.
+- The [world tree and the Midgard serpent](https://historiska.se/en/explore-history/history-hub/the-mythological-world-of-the-vikings/) appear in several Norse stories. The game draws on the Prose Edda’s accounts of [Thor and Hymir](https://en.wikisource.org/wiki/The_Younger_Edda_%28tr._Anderson%29/The_Fooling_of_Gylfe/Chapter_14) and [the squirrel carrying insults](https://en.wikisource.org/wiki/The_Younger_Edda_%28tr._Anderson%29/The_Fooling_of_Gylfe/Chapter_7).
+
+Run node clip.cjs --lore with FFmpeg on PATH to recreate the demonstration. The preview stages a quiet visit after the sentries have fallen.
+
+### Living legends
+
+Look down the main street in **Raven’s Rest** as you start. Huginn and Muninn fly low between the lamps, bank over the pier, then climb above the halls. Listen for the second bird answering the first. They make a circuit every 18 seconds, even after dark. The white gulls stay higher over the harbor.
+
+**Birch Hollow** has a one-in-ten chance of a visit from Gullinbursti each in-game day you spend there. The game checks once when you first come within 16 metres of the village centre, or when the date changes if you’re already there. A visit can last 45 seconds of play. Look for gold bristles catching the light, drifting sparks and two ivory tusks. Give him space and he’ll pause to root around. Get too close and he’ll trot away.
+
+Leaving and returning or using Continue Game preserves the roll. An active visit resumes with the remaining time. Neither sighting has a map marker or a combat reward. You can see both without reading the carvings first.
+
+The preview stages a successful roll and shows the boar by day and at dusk. Run node clip.cjs --omens with FFmpeg on PATH to record it again.
+
+### Drinking horns and helmets
+
+Tap the red-filled horn on your belt or press **3** when wounded. A tonic restores 55 health immediately. Your left hand raises the silver-rimmed horn and tips it as the drink empties. Swinging or blocking takes priority over the animation. At full health you keep your tonic.
+
+In the evening, look in the longhouses. Villagers lift their own horns as they settle by the hearth. They put them away for work or danger. The rim pattern draws on [a silver drinking horn fitting from Birka](https://vikingar.historiska.se/object_details.php?e=&l=en&object=42563165-C344-4E29-B56A-6E49DB1A6904) in the Swedish History Museum.
+
+Raiders have short horns in iron sockets. Jarls wear longer, gold-banded horns. These are fantasy designs for the game. The [Museum of the Viking Age in Oslo](https://www.vikingtidsmuseet.no/english/viking-age/power-and-weapons/the-gjermundbu-helmet.html) describes horned figures in period art and the surviving evidence for battle helmets.
+
+Run node clip.cjs --horns with FFmpeg on PATH to recreate it.
+
+## Village life
+
+The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes four minutes of simulation time and stops in menus. Find Astrid at the loom, Inga in the barley, Arne at the bench and Leif on the pier. Ten workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
+
+Animal movement reserves room for each animal’s head, feet and hindquarters even while turning or lowering its head to graze. Pigs, sheep and hens try another direction if a lantern, building, fence or neighbour blocks their path. A restored crate prompts a check for a clear spot nearby.
+
+Villagers can spot a living Viking within 5.7 metres, including one standing guard. Solid walls interrupt sight. When threatened, workers stow tools and put distance between themselves and the nearest attacker. They try a second hall if the first entrance is guarded. After the Viking leaves or falls, they wait a few seconds before returning to their current task. During raids they stay in cover. Saved positions now occupied by a bed move to a nearby clear spot on first load.
+
+All eleven halls have stone-edged fires, suspended cooking pots, timber benches with folded fleeces, wool bedding and carved stag headboards. Look for dyed yarn in the weaver’s house and painted shields or tool racks above the sleeping platforms. The two side aisles and the space by each entrance stay open. 
+
+Rats dart between the storehouses and snakes wind through the grass and across trails. Get within three metres, look down and use the sword when the animal’s label appears. Rats earn 2 trust and snakes earn 3, up to 100. You can recover trust even if villagers have stopped giving you supplies. Pests leave your raider tally, XP and iron unchanged. They return after at least 82 seconds of play once you move away. Saving and reopening preserves that delay.
+
+After 64 seconds, a hunter can leave a nearby road to raid a village. A horn warns of the raid. When you are within 20 metres of the village center, the supplies bar shows how much food remains. Get close to draw the raider away or interrupt the axe with a sword hit. Protecting the chest earns 15 extra trust on top of 5 per defeated raider, capped at 100. Later raids can have two attackers. Losing the stores cuts off gifts in that settlement until dawn. New patrols can join future raids.
+
+## Rendering and graphics
+
+Pause to change quality. Medium is the default on narrow screens and High on wider ones. Low caps resolution, uses one shadow map and skips screen-space ambient occlusion, bloom and reflection rendering. Medium enables ambient occlusion, edge smoothing and HDR on compatible devices. High adds two shadow cascades, a reduced-resolution planar reflection and light shafts. Ultra uses three cascades, longer detail range and a higher pixel budget. Depth of field and camera-turn blur are optional and start off.
+
+The island keeps its original block heights and paths. Fire rings and carved camp posts have solid footprints. The renderer draws only exposed terrain surfaces. It bakes ambient occlusion into the four corners of each face, then merges adjacent flat tiles only when their material, height, color and lighting agree. Moisture, elevation and proximity to the coast influence ground color. Warm edges catch sunlight, while recesses and the undersides of branches stay cool.
+
+Pines have uneven tiers of boughs, highland snow caps and trailing lichen. Look under the birches for fallen leaves, mushrooms, roots and branches. Grass brushes aside as you pass. Clusters of flowers, shrubs, gravel and shoreline reeds use coordinate-based seeds and have no collision. Look for the stack of split firewood by the hall and the catch hanging up to dry near Leif’s pier. The islands and lookout on the horizon are scenery.
+
+Wind moves the crowns, grass, flowers, banners, sails, smoke, leaves, pollen and water. Two layers of block clouds drift above a band of high haze. Morning mist gathers in low ground. The sun and moon cross the sky continuously, and the sea reflects the changing light. The original game clock still controls village routines, rest, raids and encounters. All 56 fires keep their individual flame movement and light. Outdoor firelight fades gradually at dawn and returns at dusk.
+
+For optional gameplay recordings, use the clip commands below with FFmpeg. The archive includes the current Voxgaard screenshots and the island map.
+
+## The expanded island
+
+Raven’s Rest is a quiet starting harbor. Follow the wide, pale road between the lanterns. The loom and barley are on the left and the carpenter’s bench is on the right. At the first crossing, turn right to reach Leif on the pier. Narrow paths along the sides of the street lead to hall doors. At night the villagers rest on either side of the hearth. The northern path leads to a sentry 34 metres from spawn. The other two roads out of the harbor lead toward Birch Hollow and Stone Bay. An attentive sentry can spot you from ten metres away.
+
+### Raven Fjord
+
+Head north from Raven’s Rest, past the sentry and up the steps to the timber gateway. The rope bridge spans 24 metres of open water. The planks dip toward the centre, with rope rails on both sides. Look left midway across for the waterfall and right for the open sea. Listen for wooden footfalls, the occasional creak and the roar of the falls. Hunters can follow you across.
+
+Beyond the second gateway, the trail bends west at the carved stones. It follows the far shore and turns south around the head of the fjord to meet the road toward Stone Bay. You can walk the loop in either direction. The lanterns at the bridge stay lit after dusk.
+
+### Eagle’s Peak
+
+Across the bridge, go straight between the two carved stones. The steps climb eleven metres to the blue and gold eagle banners above the pass. Three snow-covered halls surround a street leading to a watchtower. Meet Runa by the sheep and Ivar at his workbench, or take shelter with them when the raiders come. The supply chest, dawn resupply, gifts and defense rewards work here as in the other villages.
+
+### Fighting
+
+A hit draws a bright slash across your view and briefly rocks the camera. The red edges fade and a number shows the HP lost after armor. A gold trail in the health bar shows the part you lost. Supported phones vibrate briefly while sound is on. The system’s reduced-motion setting disables the hit jolt and vibration and softens the flash. Blocks and missed swings leave the damage display clear.
+
+The amber line below a raider’s health bar fills as he lifts his axe. Raise your shield before it fills or step out of range. Your sword reaches slightly farther than an axe. Watch for blue sparks on a successful block. Dropped axes and shields are visual effects. Iron goes straight to your inventory.
+
+The fjord loop and raven calls were made with Sound. Web Audio plays the two croaks separately, changing their pitch slightly and fading them with distance. It also adds wingbeats, gusts of wind, nearby hearth crackles, footfalls, blade swings and impacts.
+
+
+## How to play
+
+- In portrait, use the left thumbstick to move. Drag the scenery with your right thumb to look. Tap the sword for one right-to-left cut. Hold it for alternating cuts. Raise the shield before the axe comes down. The turquoise bar shows stamina. Let go to recover.
+- On desktop, use WASD, drag to look or use the arrows, and click or hold Space to fight. Hold Shift to guard. Press E to talk, I for inventory, and Escape to pause. Use 2 and 3 for food and tonic.
+- Explore Raven’s Rest, Birch Hollow, Stone Bay and Eagle’s Peak in any order. There are no assigned missions. Use the roads, lamps and compass to find your way, or go off the beaten path.
+- Each hunter drops two iron and earns five trust. Open the satchel to improve the sword or armor. Bread restores 25 health and a tonic restores 55.
+- Walk up to a named villager and face them. They flee nearby raiders and offer supplies once per in-game day, with fresh supplies at dawn. Hitting a villager reduces only their personal trust, by 15 for an elder or a woman and 5 for other men. They scowl up close and withhold all help and stories until 06:00, when personal trust returns to 100. Saving and continuing preserves the grudge. They scramble upright, flee and eventually return to their routines. They cannot die, and extra swings during recovery cost no additional trust. Older saves bring back any villagers previously lost. Workers offer gifts at 30 trust. Elders offer counsel at 75. Defending the villages can restore trust.
+
+## Setting and reading
+
+Voxgaard, its characters and their dialogue are fictional. The raids, upgrades, travel distances and trust scores are game mechanics. The settlements draw on Danish Viking Age archaeology. The National Museum of Denmark, JORVIK Viking Centre and museums in Sweden and Norway supplied the following references.
+
+- [Farm life and everyday work](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/) — Most people lived by farming. The game separates raiders from local households.
+- [Homes](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/viking-homes/) — Torsten explains the supports and fire in the timber halls. Look for the posts, sloping roofs, central cooking fires and plank beds that double as seats.
+- [JORVIK Viking Centre](https://www.jorvikvikingcentre.co.uk/the-vikings/how-did-they-live/) describes hearth borders made with reused stone, tile or wood in Viking York.
+- [Museum of the Viking Age, object C10408 I and II](https://www.vikingtidsmuseet.no/de-nye-utstillingene/key-objects-16.12..2021.pdf#page=68) shows stallion heads on Gokstad bedposts. Voxgaard’s carved antlers are an original design inspired by this animal ornament.
+- [Clothes and jewellery](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/) — Astrid, Yrsa, Signe, Inga and Runa wear wool strap dresses over shifts, fastened with paired brooches and beads. The five women keep their previous jobs and relationships.
+- [The Swedish History Museum](https://vikingar.historiska.se/object_details.php?e=&l=en&object=9440ACB8-D25C-4B8D-964D-CBD24CB88156) describes a small bronze figure in a long skirt with a hair knot. The high blonde buns, colors and weaving patterns are artistic choices.
+- [Meat and fish](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/food/meat-and-fish/) — Leif and Yrsa describe preserving the catch and keeping animals for milk.
+- [Trade](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/) — Signe describes barter and silver weighed in pieces.
+- [Children](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/children/) — Einar talks about chores and wooden toys.
+
+## Development
+
+Use Node 22.13 or newer. Run npm ci and npm run build. Run npm test for Chrome combat, navigation, dialogue, work, dawn and raid checks, or npm run preview for portrait and desktop screenshots. These scripts use a local Chrome install. For testing over a trusted local network, serve the folder with npx serve . and open the printed network address on your phone.
+
+The island uses a 208 × 248 × 52 solid voxel grid with half-height steps. The renderer batches visible terrain into instanced boxes. Soil and rock extend from each raised tile to its lowest neighbor. Only vegetation sways in the wind. Movement follows the top solid cells on land. Across the fjord the walking surface follows the same curve as the planks, with the seabed below. Terrain editing and multiplayer are outside this prototype.
+
+The test suite includes node terrain-test.cjs. It checks the rendered columns for gaps and wind movement, then captures portrait hillside views across all four graphics presets.
+
+Run node clip.cjs --fire with FFmpeg on PATH to recreate the 14-second portrait preview.
+
+The renderer builds a grid of nearby fire sources for each square metre. Up to four sources overlap in a cell. Their influence falls smoothly to zero at 4.75 metres. The camera position has no effect on which lights reach a surface. The flame voxels and halos use two instanced draws per scene pass. Firelight uses distance and surface direction without separate shadow maps for each lamp.
+
+Run node clip.cjs --peak with FFmpeg on PATH to record it. The preview uses scripted controls and cuts between locations.
+
+Run node clip.cjs --fjord with FFmpeg on PATH to record it again.
+
+The lead hand lifts the blade to shoulder height, extends into a cut and recovers low. The second hand grips below it and releases to raise the shield. A cut costs 13 stamina and makes contact after 0.30 seconds. A single cut settles after 0.80 seconds. A held attack starts the next cut from the opposite side after 0.53 seconds. Run node combat-preview.cjs to inspect the lift, cut, impact and recovery frame by frame. Run node clip.cjs with FFmpeg on PATH or set FFMPEG to its executable to render a six-second portrait demo. The recording uses fixed simulation steps and scripted controls.
+
+Run node landscape-test.cjs --quick to check the terrain. To generate your own comparison, run node landscape-test.cjs --before on the baseline, then node landscape-test.cjs after changes and node compare.cjs to create Compare.html.
+
+Open the fifteen files in models/ in Blockbench as free models. They include one model for each Viking rank, two workers, the four elders, a sword, DrinkingHorn.bbmodel, Raven.bbmodel and Gullinbursti.bbmodel. The raven’s wing tips pivot at the wrists. The boar has four leg joints and a pivot for rooting. Woman.bbmodel uses Astrid’s dress and hairstyle. They have grouped cubes and embedded palette textures. The game and exporter share the definitions in models.mjs, myth-models.mjs and progression.mjs. The exporter writes fresh .bbmodel copies on build. Save Blockbench edits under new names. There is no automatic import of edited models into the game.
+
+
+## Test results and limits
+
+- Run node atmosphere-test.mjs to check the continuity of the sun, moon, fog and lighting through 14,400 samples of the game day, independent cloud speeds, moving leaves, seeded plants and path clearance.
+- Run `node atlas-export.cjs` after building to regenerate Voxgaard-Topography.png and views/rope-map.png from the actual game terrain.
+- Run `node cut-rope-test.cjs` for the map controls, eleven doorposts and their trust thresholds, four bounty carvings, three Ashwick objects, all sixteen elder memories, Viking recognition and a saved hesitation.
+- Run node watch-test.cjs for two in-game days of Viking activity, a saved hnefatafl match, the four elders on both sides of the trust threshold, a landing saved at sea, a warning horn, mourning, crate damage and a Jarl’s salute.
+- Run node steering-test.cjs to check obstacle avoidance at 20 and 60 updates per second, moving targets, groups, crate removal, retreat and a blocked bridge. It also checks 5,000 seeded single-Viking chases in the four villages, starting within pursuit range.
+- Run node crate-test.cjs to test a touch strike, loot, range, collision, save restoration, chest protection, trust costs, all six fish, healing, dawn restocking, legacy XP conversion and access to all 20 crates.
+- Run node horn-test.cjs to verify tonic use on touch, interruption by a block or attack, the evening routine, helmet variants, model exports and axe clearance across 2,610 poses. Portrait captures are in views/horn-*.png.
+- Run node omens-test.cjs to check the ravens against village geometry across a full circuit, daily odds, re-entry, saving, older backups, expiration and the boar’s clearance at 20 and 60 updates per second. See views/omen-*.png.
+- Run node herd-test.cjs to sample all 28 animals during grazing, raids, crate changes, close approaches and nightfall. The test measures the animated cubes at 20 and 60 updates per second and checks clearance against solid objects. Run node lore-test.cjs to check reading, dialogue, combat priority and trust on touch and keyboard. Images are in views/lore-*.png.
+- Run node housing-test.cjs for the two aisles in each hall, tree clearance, the old bed positions, escape from an obstructed loom, shelter choices, two attackers and returning to work. Run node clip.cjs --hearths with FFmpeg on PATH for the scripted preview.
+- Run node fire-test.cjs to check all 56 fires, their changing light and geometry, and the brightness of the same patch of road on both sides of the old lighting transition at every graphics preset. Screenshots in views/ include the bridge, village, hearth and mountain pass.
+- The sword test checks the blade at contact on five viewport sizes and samples both swings at 20, 30, 60 and 90 frames per second. It checks that every follow-through can lead into the next swing or return to the starting pose.
+- The village test checks that 28 paths are connected, including all eleven hall exits, the pier, the first sentry and the climb to Eagle’s Peak. It checks that villagers leave entrances open at night and an older save can be loaded after furniture moves.
+- The progression test stages nine duels on one road and checks that more hunters appear after the ninth kill. It also exercises high-level patrols, elite shields, the Jarl’s follow-up, XP carryover and healing limits.
+- The save test opens the offline game in an isolated Chrome profile, defeats a hunter, upgrades the sword, restarts the browser and checks Continue Game. It covers New Game confirmation, backup download and restoring with storage disabled. The village tests save and restore a damaged chest mid-raid in each settlement.
+- The terrain check found no gaps along 19,536 exposed edges and no moving terrain tiles across 22,195 rendered columns.
+- Run node fjord-test.cjs to check both crossings, the rope rails, a pursuing Viking, the western trail with the bridge blocked, save migration and resuming on the deck. The test also captures the crossing by day and after dark in views/.
+- Run node peak-test.cjs to check the width of the pass, armor, blocks, damage feedback, pest movement and rewards, the trust cap, respawn delays and older bridge saves.
+- The Chrome tests exercised the touch controls, village paths, quiet start, sword, shield, death animation, equipment upgrades, healing and the trust penalty for knocking down a villager.
+- All four villages lost supplies in unattended raid simulations. In the Raven’s Rest and Eagle’s Peak defense tests, defeating the attacker increased trust from 50 to 70. A separate test checked rest at night and replenishment at dawn.
+
+- In a 390 × 844 Chrome viewport on Intel graphics the game measured 75 browser animation callbacks per second on all four presets over 90 intervals. The comparison checks reported no WebGL errors. This measures browser cadence in a short stationary scene. Sustained combat, thermal performance and physical phones have not been benchmarked.
+- Comparison pairs use the same position, orientation, hour, graphics preset and viewport. Two cameras are set beside props for framing and are outside the walkable grid in both versions.
+- The world retains its stylized voxel geometry. Reflections, bounce lighting, light shafts and screen-space occlusion are real-time approximations. The game uses frustum culling and distance-based geometry detail, without hardware occlusion queries. The soft-focus option uses depth and camera rotation only.

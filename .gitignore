@@ -1,0 +1,13 @@
+node_modules/
+index.html
+!docs/index.html
+Voxgaard.html
+views/*
+!views/character-base/
+!views/land-visual-base/
+!views/pacing-*.json
+*.zip
+*.mp4
+/*.png
+.env*
+.codex-attachments/

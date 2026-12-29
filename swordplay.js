@@ -1,0 +1,321 @@
+import * as T from "three";
+import { sword, drinkingHorn } from "./models.mjs";
+import { trail } from "./effects.js";
+
+// All phases use simulation seconds, including the hit test and the swish.
+export const cutStart = 0.215,
+  contactTime = 0.3,
+  chainTime = 0.53,
+  attackDuration = 0.8;
+const rad = Math.PI / 180,
+  { lerp, smoothstep } = T.MathUtils;
+
+// One hand fits against the quillons and the other closes over the pommel end.
+// The thumb, curled fingers and back of the glove turn with the shaft.
+function fist(s) {
+  const hide = 0x543328,
+    trim = 0x965635,
+    skin = 0xd58b55;
+  const cubes = [
+    [0, 0, 0.18, 4.05, 4, 3.1, hide],
+    [s * 1.28, -0.08, 0.61, 2.04, 4.25, 3.04, 0x6d3d26],
+    [s * 1.33, -0.3, 2.03, 1.87, 3.26, 0.44, trim],
+    [s * 0.28, 1.04, 2.01, 2.27, 1.19, 1.08, skin, -0.35 * s],
+    [-s * 0.81, 1.34, 1.89, 1.05, 1, 1.22, 0xe3a067],
+    [s * 1.41, -1.42, 2.28, 1.66, 0.58, 0.19, hide],
+    [s * 1.49, -1.42, 2.43, 0.36, 0.36, 0.14, 0xefaf45],
+  ];
+  for (let j = 0; j < 4; j++) {
+    const y = 1.46 - 0.98 * j;
+    cubes.push(
+      [-s * 1.72, y, 0.24, 1.18, 0.92, 2.58, j === 3 ? 0x935333 : 0xb26b42],
+      [-s * 1.3, y, 1.34, 1.56, 0.88, 0.79, j > 1 ? 0xa05b35 : skin],
+      [-s * 0.48, y, -1.54, 2.94, 0.88, 0.83, trim],
+    );
+  }
+  return cubes;
+}
+function sleeve() {
+  const boxes = [
+    [0, -0.8, 0, 4.35, 2.52, 3.93, 0x49332b],
+    [0, -2, 0, 4.92, 1.36, 4.36, 0x809099],
+    [0, -2.65, 0, 5.01, 0.38, 4.45, 0xaab5b8],
+    [0, -7.61, 0, 4.9, 10, 4.09, 0x633e2e],
+    [0, -7.61, 2.04, 3.37, 9.68, 0.36, 0x854a29],
+    [0, -13, 0, 5.62, 1.38, 4.73, 0x647487],
+    [0, -13.68, 0, 5.73, 0.42, 4.81, 0xaab5b8],
+    [0, -24, 0, 5.56, 20.8, 4.6, 0x393038],
+  ];
+  for (const y of [-4, -11.48]) {
+    boxes.push([0, y, 0, 5.39, 1.38, 4.64, 0x45291f]);
+    for (const s of [-1, 1])
+      boxes.push(
+        [s * 1.43, y, 2.36, 0.6, 0.6, 0.2, 0xefaf45],
+        [s * 2.72, y, 0, 0.22, 0.61, 0.62, 0xd6922b],
+      );
+  }
+  return boxes;
+}
+
+// Pose channels: time, horizontal and vertical grip position, distance in front
+// of the eye, blade azimuth, elevation, wrist roll. Positive azimuth is right.
+// C1 interpolation keeps the hands moving through contact without overshoot.
+function sample(keys, t, out) {
+  let j = 1;
+  while (j < keys.length - 1 && keys[j][0] < t) j++;
+  const p = keys[j - 2],
+    a = keys[j - 1],
+    b = keys[j],
+    q = keys[j + 1];
+  const h = b[0] - a[0],
+    u = T.MathUtils.clamp((t - a[0]) / h, 0, 1);
+  for (let k = 1; k < 7; k++) {
+    const v = (b[k] - a[k]) / h;
+    const l = p ? (a[k] - p[k]) / (a[0] - p[0]) : 0,
+      r = q ? (q[k] - b[k]) / (q[0] - b[0]) : 0;
+    const m = l * v > 0 ? (2 * l * v) / (l + v) : 0,
+      n = v * r > 0 ? (2 * v * r) / (v + r) : 0;
+    out[k] =
+      lerp(a[k], b[k], u * u * (3 - 2 * u)) +
+      u * (1 - u) * h * ((1 - u) * m - u * n);
+  }
+}
+export function swordRig(view, mesh) {
+  const root = new T.Group(),
+    grip = new T.Group();
+  root.add(grip);
+  view.add(root);
+  const steel = mesh(sword().blade, grip);
+  steel.position.y = 4;
+  const arms = [1, -1].map((side) => {
+    const hand = new T.Group(),
+      arm = new T.Group();
+    root.add(hand, arm);
+    mesh(fist(side), hand);
+    mesh(sleeve(), arm);
+    return { side, hand, arm };
+  });
+  const surface = [],
+    boxes = drinkingHorn(true, surface);
+  const horn = mesh(boxes, arms[1].hand, false);
+  horn.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  horn.name = "Tonic horn";
+  horn.scale.setScalar(1.31);
+  horn.visible = false;
+  let sip = Infinity;
+  // Let go with the shield hand, bring the rim to the mouth, tip the horn
+  // and put it away. The blade continues to use its regular pose channels.
+  function drinkPose(hand, width) {
+    const up = smoothstep(sip, 0.14, 0.51) * (1 - smoothstep(sip, 1.12, 1.44));
+    const tilt =
+      smoothstep(sip, 0.51, 0.91) * (1 - smoothstep(sip, 0.98, 1.26));
+    const depth = 0.614 - 0.182 * tilt;
+    hand.rotation.set(
+      0.13 + tilt * 0.94,
+      0.015 + 0.37 * tilt,
+      0.27 - 0.12 * tilt,
+      "YXZ",
+    );
+    hand.position.set(
+      -width * depth * (0.39 - 0.17 * tilt),
+      depth * (-1.56 + 1.378 * up - 0.101 * tilt),
+      -depth,
+    );
+    // As the horn tips, the tonic drains toward the near edge of the lip.
+    const edge = -1.46 + smoothstep(sip, 0.69, 1.05) * 2.93;
+    const matrix = horn.instanceMatrix.array;
+    for (const i of surface) {
+      const [, , z, , , depth] = boxes[i];
+      const front = z + depth / 2;
+      const remaining = T.MathUtils.clamp(front - edge, 0, depth);
+      matrix[i * 16 + 10] = Math.max(0.001, remaining);
+      matrix[i * 16 + 14] = front - remaining / 2;
+      matrix[i * 16 + 13] = remaining ? boxes[i][1] : 4;
+    }
+    horn.instanceMatrix.needsUpdate = true;
+  }
+  const trace = trail(root, 0xd6ecff, 0.055, 0.32),
+    edge = new T.Vector3(0, 9, 0),
+    tip = new T.Vector3(0, 36, 0);
+  const down = new T.Vector3(0, -1, 0),
+    toElbow = new T.Vector3(),
+    pose = new Float32Array(7);
+  const keys = [
+    0,
+    0.084,
+    0.187,
+    0.233,
+    contactTime,
+    0.379,
+    chainTime,
+    0.651,
+    attackDuration,
+  ].map((t) => [t, 0, 0, 0, 0, 0, 0]);
+  function frame(index, x, y, depth, azimuth, elevation, roll) {
+    const p = keys[index];
+    p[1] = x;
+    p[2] = y;
+    p[3] = depth;
+    p[4] = azimuth;
+    p[5] = elevation;
+    p[6] = roll;
+  }
+  function configure(ratio, side, linked, ready, bob, time, elapsed) {
+    const width = Math.min(ratio, 1.07),
+      wide = smoothstep(ratio, 0.55, 1.25);
+    const unit =
+      0.032 * Math.pow(T.MathUtils.clamp(ratio / 0.95, 0.24, 1), 0.53);
+    const idleX = 0.625 + 0.047 * ready + 0.014 * Math.sin(bob) + 0.18 * wide;
+    const idleY =
+      -0.483 +
+      0.017 * Math.sin(bob) +
+      0.009 * Math.sin(time * 2) -
+      0.02 * ready;
+    const idleAz = 23 + 18 * wide,
+      idleEl = 66 - 6 * wide;
+    frame(8, idleX, idleY, 0.72, idleAz, idleEl, 30);
+    if (elapsed === attackDuration) return unit;
+    if (linked) frame(0, 0.76 * side, -0.57, 0.739, 92 * side, -9, 60);
+    else frame(0, idleX, idleY, 0.72, idleAz, idleEl, 30);
+    // Draw both wrists up to the striking shoulder before extending.
+    frame(
+      1,
+      0.55 * side,
+      linked ? -0.21 : -0.235,
+      0.637,
+      side * (linked ? 79 : 26),
+      linked ? 31 : 69,
+      37,
+    );
+    frame(2, 0.68 * side, side === 1 ? 0.348 : 0.41, 0.676, side * 76, 56, 37);
+    frame(3, 0.71 * side, 0.119, 0.718, side * 41, 48, 45);
+    // Aim a point 20.5 model units from the lead hand at the reticle.
+    const depth = 0.93,
+      hx = 0.56 * side,
+      hy = -0.216;
+    const elevation = Math.asin((-hy * depth) / (20.5 * unit));
+    const az = -Math.asin(
+      (hx * width * depth) / (20.5 * unit * Math.cos(elevation)),
+    );
+    frame(4, hx, hy, depth, az / rad, elevation / rad, 61);
+    frame(5, -0.33 * side, -0.31, 0.917, -79 * side, 5, 57);
+    // The endpoint is the start of the opposite cut. A single tap returns
+    // under the target instead, so the blade never sweeps back across it.
+    frame(6, -0.76 * side, -0.57, 0.739, -92 * side, -9, 60);
+    frame(
+      7,
+      side === 1 ? 0.045 : 0.79,
+      -0.864,
+      0.72,
+      side === 1 ? -38 : 53,
+      -18,
+      51,
+    );
+    return unit;
+  }
+  function place(t, unit, width, raise) {
+    if (t >= attackDuration) pose.set(keys[8]);
+    else sample(keys, t, pose);
+    const z = pose[3];
+    grip.scale.setScalar(unit);
+    grip.position.set(
+      pose[1] * width * z,
+      (pose[2] -
+        raise *
+          0.245 *
+          (1 - smoothstep(t, 0, 0.2) + smoothstep(t, 0.4, 0.57))) *
+        z,
+      -z,
+    );
+    grip.rotation.set((pose[5] - 90) * rad, -pose[4] * rad, 0, "YXZ");
+    grip.rotateY(pose[6] * rad);
+  }
+  function animate(
+    dt,
+    elapsed,
+    ratio,
+    side,
+    linked,
+    landed,
+    ready,
+    bob,
+    time,
+    raise,
+  ) {
+    const width = Math.min(ratio, 1.07);
+    const unit = configure(ratio, side, linked, ready, bob, time, elapsed);
+    const samples =
+      elapsed >= cutStart && elapsed - dt < 0.41
+        ? Math.max(1, Math.ceil(dt * 120))
+        : 1;
+    for (let i = samples - 1; i >= 0; i--) {
+      const at = elapsed - (i * dt) / samples;
+      // Let steel bite for a few frames on contact. Missing carries straight on.
+      const drag = landed
+        ? Math.min(Math.max(at - contactTime, 0) * 0.82, 0.038) *
+          (1 - smoothstep(at, 0.36, 0.509))
+        : 0;
+      place(at - drag, unit, width, raise);
+      trace(steel, at > cutStart + 0.014 && at < 0.38, edge, tip, dt / samples);
+    }
+    // A block or a new swing always wins, including during a sip.
+    if (raise > 0.01 || elapsed < attackDuration) sip = Infinity;
+    sip += dt;
+    horn.visible = sip >= 0.14 && sip < 1.44;
+    for (const { side: s, hand, arm } of arms) {
+      const off = s === -1;
+      const release = off ? smoothstep(raise, 0, 0.68) : 0;
+      hand.visible = arm.visible = release < 1;
+      if (!hand.visible) continue;
+      hand.scale.setScalar(unit);
+      hand.quaternion.copy(grip.quaternion);
+      hand.rotateY((s === 1 ? 34 : -33) * rad - pose[6] * rad);
+      hand.position
+        .set(0, off ? -5.45 * unit : 0, 0)
+        .applyQuaternion(grip.quaternion)
+        .add(grip.position);
+      hand.position.x -= release * width;
+      hand.position.y -= release * 0.79;
+      if (off && sip < 1.58) {
+        if (horn.visible) drinkPose(hand, width);
+        else
+          hand.position.y -=
+            smoothstep(Math.min(sip, 1.58 - sip), 0, 0.14) * 0.81;
+      }
+      arm.position
+        .set(s * 1.18, -0.9, 1.11)
+        .multiplyScalar(unit)
+        .applyQuaternion(hand.quaternion)
+        .add(hand.position);
+      // Aim each sleeve from its cuff toward its own elbow, behind the near edge
+      // of the frame. The forearm keeps its volume as the wrist turns over.
+      const cross = smoothstep(-pose[4], -24, 89);
+      const lift = smoothstep(pose[2], -0.18, 0.34);
+      const ex = off
+        ? -(0.26 + 0.33 * width) +
+          lift * lerp(0.19, 0.336, smoothstep(pose[4], -20, 30))
+        : 0.37 + 0.34 * width;
+      const ey = off ? -0.845 - 0.035 * cross : -0.62 + 0.5 * cross;
+      toElbow.set(ex, ey, -0.25).sub(arm.position);
+      arm.quaternion.setFromUnitVectors(down, toElbow.normalize());
+      arm.scale.setScalar(unit);
+    }
+    steel.material.emissiveIntensity =
+      0.15 *
+      smoothstep(elapsed, 0.222, contactTime) *
+      (1 - smoothstep(elapsed, contactTime, 0.384));
+  }
+  return {
+    root,
+    steel,
+    animate,
+    drink() {
+      if (sip >= 1.58) sip = 0;
+    },
+    reset() {
+      sip = Infinity;
+      horn.visible = false;
+      trace(null, false, null, null, 1);
+    },
+  };
+}

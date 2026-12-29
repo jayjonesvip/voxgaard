@@ -1,0 +1,752 @@
+import { townVoices } from "./town-voices";
+import * as T from "three";
+import { loom, bench, chestX } from "./layout.mjs";
+import { livestock } from "./animals";
+import { drinkingHorn } from "./models.mjs";
+
+const scareDuration = 5.7;
+const fallDuration = 1.18;
+const { sin, cos, hypot, atan2, min, max, PI } = Math;
+const wood = 0x743d20,
+  honey = 0xc88842,
+  iron = 0x65717a,
+  flax = 0xe8cf92;
+const jobs = [
+  ["weaving", "carrying wool"],
+  ["fishing", "sorting fish"],
+  ["hoeing", "gathering grain"],
+  ["carpentry", "carrying logs"],
+  ["trading", "carrying grain"],
+  ["tending sheep", "hauling hay"],
+  ["hoeing", "gathering grain"],
+  ["carpentry", "carrying logs"],
+  ["tending sheep", "hauling hay"],
+  ["carpentry", "carrying logs"],
+];
+const basket = [
+  [0, 1, 0, 5.2, 4.5, 4.5, 0xb57c3d],
+  [0, 3, 0, 5.6, 0.61, 4.9, wood],
+  [0, -0.43, 0, 5.4, 0.61, 4.8, wood],
+  [0, 3.45, 0, 4.5, 1.3, 3.9, flax],
+];
+const tools = {
+  "carrying logs": [
+    [1, 0, 0, 10, 2, 2, wood],
+    [1, 1.75, 1, 10.3, 1.7, 1.7, honey],
+    [1, 0, 2, 10, 2, 2, wood],
+  ],
+  "sorting fish": [
+    ...basket,
+    [0, 4.6, 0, 4.9, 1.29, 1.63, 0x759bb6],
+    [2.51, 4.83, 0, 1.2, 1.76, 0.58, 0x43708b],
+  ],
+  weaving: [
+    [0, 0, 0, 3.5, 1.25, 1.75, flax],
+    [0, 0.3, 0, 1, 1, 2, 0xa4372d],
+  ],
+  fishing: [
+    [0, 5.1, 9, 0.57, 0.58, 24, wood, 0, 0],
+    [0, -6, 20.85, 0.15, 34, 0.15, flax],
+    [0, -23, 20.85, 0.79, 0.79, 0.79, 0xda4a27],
+  ],
+  hoeing: [
+    [0, -1.65, 4, 0.81, 1, 14.8, wood],
+    [0, -3.25, 11, 3.6, 3.84, 0.78, iron],
+  ],
+  carpentry: [
+    [0, 0, 3, 0.92, 1, 10, wood],
+    [0, 0, 7, 3.26, 4, 2.7, iron],
+  ],
+  "tending sheep": [
+    [0, 2, 0, 0.75, 20, 0.86, honey],
+    [1.22, 12, 0, 2.9, 0.92, 1, honey],
+  ],
+};
+export function village(ctx) {
+  const {
+    actors,
+    player,
+    clear,
+    can,
+    move,
+    steer,
+    mesh,
+    towns,
+    ground,
+    fx,
+    award,
+    note,
+    audio,
+  } = ctx;
+  const animals = livestock(ctx);
+  const friends = actors.filter((a) => a.friend);
+  const voices = townVoices(friends, player, ctx.villageWomen, audio, clear);
+  // Leave the doors and central aisles open when people flee a raid.
+  const shelters = [
+    [-7.64, -7.15, PI / 2],
+    [-9.64, 5.35, PI / 2],
+    [-6.36, 5.35, -PI / 2],
+    [-4.36, -7.15, -PI / 2],
+    [-7, -10.55, PI / 2],
+  ];
+  for (const [x, z] of towns) {
+    // An upright warp-weighted loom, joiner's bench and baskets.
+    const props = [];
+    const base = ground(x, z);
+    const b = (u, y, v, ...data) =>
+      props.push([x + u, base + y, z + v, ...data]);
+    const [lx, lz] = loom,
+      [bx, bz] = bench;
+    for (const s of [-1, 1]) {
+      b(lx, 0.92, lz + s * 0.67, 0.1, 1.84, 0.12, wood);
+      b(bx + s * 0.58, 0.41, bz, 0.17, 0.82, 0.53, wood);
+    }
+    b(lx, 1.74, lz, 0.16, 0.16, 1.55, honey);
+    for (let i = 0; i < 13; i++) {
+      b(
+        lx,
+        1.24,
+        lz - 0.57 + i * 0.094,
+        0.065,
+        0.94,
+        0.09,
+        i % 4 === 0 ? 0x9f3634 : flax,
+      );
+      b(lx, 0.61, lz - 0.57 + i * 0.094, 0.023, 0.41, 0.023, flax);
+      if (i % 2 === 0)
+        b(lx, 0.39, lz - 0.57 + i * 0.094, 0.11, 0.16, 0.11, 0x675550);
+    }
+    b(bx, 0.85, bz, 1.8, 0.15, 0.79, honey);
+    b(bx, 1, bz, 1.42, 0.16, 0.32, wood);
+    for (let i = 0; i < 3; i++) {
+      b(bx, 0.13, bz - 0.8 + i * 0.23, 1.38, 0.24, 0.21, wood);
+      b(bx, 0.36, bz - 0.8 + i * 0.23, 1.38, 0.22, 0.21, honey);
+    }
+    for (let i = 0; i < 4; i++)
+      b(-3.9 - i * 0.23, 0.14, 0.5, 0.2, 0.28, 0.68, 0xd5ad59);
+    // Banded food chest just beside the road.
+    b(chestX, 0.39, 0, 1.07, 0.78, 0.86, wood);
+    b(chestX, 0.82, 0, 1.16, 0.19, 0.91, honey);
+    for (let s of [-1, 1])
+      b(chestX + s * 0.39, 0.48, 0, 0.11, 0.93, 0.96, iron);
+    b(chestX, 0.71, 0.47, 0.21, 0.26, 0.08, 0xe8bb51);
+    mesh(props);
+  }
+  // Destinations are offsets from the settlement center, with a facing angle.
+  const stations = [
+    [
+      [loom[0] + 0.85, loom[1], -PI / 2],
+      [-3.75, 2.2, -1],
+    ],
+    [
+      [11.78, -2, 0.82],
+      [4, 1.85, 1],
+    ],
+    [
+      [-4.35, 10.4, 0],
+      [-4, 7.7, 1],
+    ],
+    [
+      [bench[0], bench[1] + 1, PI],
+      [4.4, 3.15, PI],
+    ],
+    [
+      [-4, 0.95, PI],
+      [-3.4, 3.25, 0],
+    ],
+    [
+      [4, 8.2, 0.9],
+      [3, 6.3, -1],
+    ],
+    [
+      [-4.35, 10.4, 0],
+      [-4, 7.7, 1],
+    ],
+    [
+      [bench[0], bench[1] + 1, PI],
+      [4.4, 3.15, PI],
+    ],
+    [
+      [4, 8.2, 0.9],
+      [3, 6.3, -1],
+    ],
+    [
+      [bench[0], bench[1] + 1, PI],
+      [4.4, 3.15, PI],
+    ],
+  ];
+  for (const a of friends) {
+    a.town = a.elder
+      ? a.id - 10
+      : a.id >= 8
+        ? 3
+        : a.id >= 6
+          ? 0
+          : Math.floor(a.id / 2);
+    if (a.elder) {
+      stations[a.id] = [
+        [-3.53, -2.86, 1.21],
+        [2.23, 3.37, -1.9],
+      ];
+      jobs[a.id] = [];
+    }
+    a.heading = stations[a.id][0][2];
+    a.horn = mesh(drinkingHorn(false), a.parts.arm, true, a.skin);
+    a.horn.name = "Hearth horn";
+    a.horn.scale.setScalar(0.65);
+    a.horn.visible = false;
+    a.gear = jobs[a.id].map((job) => {
+      const item = mesh(tools[job] || basket, a.parts.arm, true, a.skin);
+      item.position.set(0, -4.76, 3);
+      item.visible = false;
+      if (job === "fishing") {
+        // Tilt just the pole. The fishing line stays vertical.
+        let m = new T.Matrix4();
+        m.makeRotationX(-0.47);
+        m.scale(new T.Vector3(0.57, 0.58, 24));
+        m.setPosition(0, 5.1, 10.1);
+        item.setMatrixAt(0, m);
+      }
+      return item;
+    });
+  }
+  // If the assigned doorway is guarded, use the other hall. Both refuge
+  // points lie off the center aisle. Commit to one while the danger lasts.
+  function refuge(a, home, enemy) {
+    const [x, z] = towns[a.town];
+    const north = home[1] < 0;
+    const clearance = (doorX, doorZ) =>
+      hypot(x + doorX - enemy.x, z + doorZ - enemy.z);
+    const front = clearance(-6, -5.5),
+      rear = clearance(-8, 7);
+    if (a.elder && front < 4.7 && rear > front) return [-9.04, 1.55, PI / 2];
+    if (north && front < 4.7 && rear > front)
+      return shelters[home === shelters[0] ? 1 : 2];
+    if (!north && rear < 4.7 && front > rear)
+      return shelters[home === shelters[1] ? 0 : 3];
+    return home;
+  }
+  // Sight is relative to the villager. A sentry doesn't have to be chasing the
+  // player to be dangerous. Remember the encounter while the route is unsafe.
+  function knockDown(a) {
+    a.fright = scareDuration;
+    a.heading = atan2(player.x - a.x, player.z - a.z);
+    a.stagger = 0.19;
+    a.navigation = a.alarm = null;
+  }
+  function threat(a, dt) {
+    a.fright = max(0, (a.fright || 0) - dt);
+    if (a.alarm?.enemy === player && !a.fright) a.navigation = a.alarm = null;
+    const fleeingPlayer = a.fright > 0;
+    let nearest = fleeingPlayer ? player : null,
+      range = fleeingPlayer
+        ? min(5.7, hypot(player.x - a.x, player.z - a.z))
+        : 5.7;
+    for (const b of actors) {
+      if (b.friend || b.boarding || b.life <= 0) continue;
+      const d = hypot(b.x - a.x, b.z - a.z);
+      if (d < range && clear(b, 0, a)) {
+        range = d;
+        nearest = b;
+      }
+    }
+    if (nearest) {
+      if (a.alarm?.enemy !== nearest) {
+        a.alarm = { enemy: nearest, x: a.x, z: a.z, turn: 0 };
+        a.navigation = null;
+      }
+      a.alarm.wait = 3.2;
+      return nearest;
+    }
+    if (a.alarm) {
+      const { enemy, x, z } = a.alarm;
+      if (
+        (a.alarm.wait -= dt) <= 0 &&
+        (enemy.life <= 0 || hypot(enemy.x - x, enemy.z - z) >= 6.3)
+      )
+        a.alarm = a.navigation = null;
+    }
+    return false;
+  }
+
+  // Choose a free lane before attempting the trip home. Score the entire
+  // stride against walls, drop-offs, bystanders and all nearby enemies.
+  function breakAway(a, enemy, dt, gx, gz) {
+    const memory = a.alarm;
+    if ((memory.turn -= dt) > 0) {
+      if (memory.direction === undefined) return false;
+      a.facing = memory.direction;
+      if (
+        move(a, sin(a.facing) * dt * 3.25, cos(a.facing) * dt * 3.25) > 0.0001
+      )
+        return true;
+    }
+    const away = atan2(a.x - enemy.x, a.z - enemy.z);
+    const minimumGap = min(3.6, hypot(a.x - enemy.x, a.z - enemy.z)) - 0.04;
+    let best = -Infinity,
+      heading;
+    const home = atan2(gx - a.x, gz - a.z);
+    for (let i = 0; i < 16; i++) {
+      const dir = away + (i * PI) / 8,
+        u = sin(dir),
+        v = cos(dir);
+      let y = ground(a.x, a.z);
+      for (let k = 1; k <= 10; k++) {
+        const x = a.x + k * u * 0.25,
+          z = a.z + k * v * 0.25,
+          h = ground(x, z);
+        if (
+          Math.abs(h - y) > 0.55 ||
+          !can(x, z, 0.315) ||
+          hypot(x - player.x, z - player.z) < 0.9
+        )
+          break;
+        y = h;
+        let safety = a.fright ? min(6, hypot(x - player.x, z - player.z)) : 6;
+        for (const b of actors) {
+          if (b === a || b.life <= 0) continue;
+          const d = hypot(x - b.x, z - b.z);
+          if (d < 1.05) {
+            safety = 0;
+            break;
+          }
+          if (!b.friend) safety = min(safety, d);
+        }
+        if (safety < minimumGap || !safety) break;
+        const score =
+          safety +
+          0.09 * k +
+          0.5 * cos(dir - home) +
+          0.28 * cos(dir - a.heading);
+        if (score > best) {
+          best = score;
+          heading = dir;
+        }
+      }
+    }
+    memory.turn = 0.16;
+    memory.direction = heading;
+    if (heading === undefined) return false;
+    a.facing = heading;
+    return move(a, sin(heading) * dt * 3.25, cos(heading) * dt * 3.25) > 0.0001;
+  }
+  function routine(a, dt, hour, time, danger, chat) {
+    if (a.fright > scareDuration - fallDuration) {
+      a.fleeing = a.atHearth = false;
+      a.working = -1;
+      a.activity = "getting up";
+      return false;
+    }
+    let [x, z] = towns[a.town],
+      home = a.elder
+        ? shelters[4]
+        : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
+    const resting = hour >= 19 || hour < 6;
+    const alarm = raid?.town === a.town || !!a.alarm;
+    const slot =
+      hour >= 17 ? 1 : Math.floor((hour - 8 + a.id * 0.047) / 1.85) & 1;
+    if (a.alarm) home = a.alarm.shelter ??= refuge(a, home, a.alarm.enemy);
+    let [u, v, angle] = resting || alarm ? home : stations[a.id][slot];
+    let dist = hypot(x + u - a.x, z + v - a.z);
+    a.facing = angle ?? 0;
+    let walking = false;
+    const close = danger && hypot(danger.x - a.x, danger.z - a.z) < 4.25;
+    if (a.evacuating !== alarm) {
+      a.evacuating = alarm;
+      a.navigation = null;
+    }
+    if (alarm && dt) {
+      if (close) {
+        a.navigation = null;
+        walking = breakAway(a, danger, dt, x + u, z + v);
+      } else if (dist > 0.22) {
+        // Don't run back through the player to reach a hall behind them.
+        const retreating =
+          danger === player &&
+          clear(player, 0, a) &&
+          (player.x - a.x) * (x + u - a.x) + (player.z - a.z) * (z + v - a.z) >
+            0 &&
+          hypot(player.x - a.x, player.z - a.z) < 5.2;
+        if (!retreating) walking = steer(a, x + u, z + v, dt, 2.95, 0.19);
+      }
+      if (!walking && danger) a.facing = atan2(danger.x - a.x, danger.z - a.z);
+    } else if (chat && !alarm) {
+      a.facing = atan2(player.x - a.x, player.z - a.z);
+    } else if (dist > 0.22 && dt)
+      walking = steer(a, x + u, z + v, dt, a.elder ? 0.83 : 1.24, 0.19);
+    a.fleeing = alarm && walking;
+    if (dist <= 0.22 || chat) a.navigation = null;
+    if (dt === 0 && !chat && !a.fright) a.heading = a.facing;
+    a.heading +=
+      atan2(sin(a.facing - a.heading), cos(a.facing - a.heading)) *
+      min(1, dt * (alarm ? 14 : 8));
+    a.activity = alarm
+      ? "taking shelter"
+      : chat
+        ? "talking"
+        : walking || (dist > 0.22 && dt && slot === 0)
+          ? "walking"
+          : resting
+            ? "resting"
+            : a.elder
+              ? "sharing counsel"
+              : jobs[a.id][slot];
+    a.atHearth = resting && !alarm && dist <= 0.22;
+    a.working =
+      !a.elder && !alarm && !chat && !resting && (dist <= 0.22 || slot === 1)
+        ? slot
+        : -1;
+    return walking;
+  }
+  const wrist = new T.Quaternion();
+  function work(a, t) {
+    a.gear.forEach((item, i) => (item.visible = a.working === i));
+    const { arm, off } = a.parts;
+    a.horn.visible = a.atHearth && !a.elder;
+    a.drop = 0;
+    if (a.activity === "getting up") {
+      // Slip onto the hip, brace with one arm, then rock forward onto the feet.
+      const s = scareDuration - a.fright,
+        ease = T.MathUtils.smoothstep;
+      const drop = ease(s, 0, 0.32) * (1 - ease(s, 0.77, fallDuration));
+      a.drop = drop;
+      const brace = ease(s, 0.08, 0.36) * (1 - ease(s, 0.54, 0.94));
+      const rise = ease(s, 0.58, 0.85) * (1 - ease(s, 0.85, fallDuration));
+      const tilt = -0.76 * brace + 0.34 * rise;
+      const g = a.group;
+      g.rotation.x = tilt;
+      g.rotation.z = 0.13 * a.side * drop;
+      const hip = 0.6 * a.size;
+      const back = hip * sin(tilt) + 0.1 * drop;
+      g.position.x -= sin(a.heading) * back;
+      g.position.z -= cos(a.heading) * back;
+      g.position.y += hip * (1 - cos(tilt)) - 0.39 * a.size * drop;
+      a.parts.left.rotation.x = -1.49 * drop - tilt;
+      a.parts.right.rotation.x = -1.57 * drop - tilt;
+      arm.rotation.set(-tilt + 0.36 * brace - 0.95 * rise, 0, -0.56 * drop);
+      off.rotation.set(
+        -tilt - (a.elder ? 0.72 : 0.85) * drop,
+        0,
+        (a.elder ? 0.19 : 0.47) * drop,
+      );
+      return;
+    }
+    if (a.elder) {
+      const gait = sin(a.step);
+      a.group.rotation.x += 0.048;
+      off.rotation.set(-0.045 + 0.063 * gait, 0, 0.025);
+      arm.rotation.x =
+        a.activity === "talking"
+          ? -0.84 + 0.16 * sin(3 * t)
+          : -0.17 - 0.17 * gait;
+      return;
+    }
+    if (a.working < 0) {
+      if (a.fleeing) {
+        const stride = sin(a.step) * 0.72;
+        a.group.rotation.x += 0.13;
+        arm.rotation.x = -0.32 + stride;
+        off.rotation.x = -0.32 - stride;
+      } else if (a.activity === "taking shelter") {
+        a.group.rotation.x += 0.16;
+        arm.rotation.x = off.rotation.x = -1.08;
+        arm.rotation.y = 0.45;
+        off.rotation.y = -0.45;
+      } else if (a.atHearth) {
+        // Offset each toast. Keep the cup upright until it reaches the face.
+        const phase = (t + a.id * 2.68) % (8.4 + 0.37 * (a.id % 4));
+        const ease = T.MathUtils.smoothstep;
+        const lift = ease(phase, 1, 1.89) * (1 - ease(phase, 3.1, 4));
+        const tip = ease(phase, 1.81, 2.32) * (1 - ease(phase, 2.78, 3.2));
+        a.group.rotation.x += 0.034 - lift * 0.06;
+        arm.rotation.set(-0.59 - 0.61 * lift, 0.07 + 0.37 * lift, 0, "YXZ");
+        off.rotation.x = -0.25 - 0.35 * lift;
+        // Counter-rotate the wrist independently of the shoulder.
+        a.horn.position.set(0.52, -5.68, 2.9);
+        a.horn.rotation.set(
+          -0.12 - 0.97 * tip,
+          -0.12 - 0.52 * lift,
+          -0.17 - 0.1 * lift,
+          "YXZ",
+        );
+        a.horn.quaternion.premultiply(wrist.copy(arm.quaternion).invert());
+      } else if (a.activity === "resting") {
+        a.group.rotation.x += 0.1;
+        arm.rotation.x = -0.7;
+      }
+      return;
+    }
+    let f = sin(t * 3.5 + a.id);
+    if (
+      a.activity === "carpentry" &&
+      f > 0.985 &&
+      !a.tapped &&
+      hypot(player.x - a.x, player.z - a.z) < 10
+    ) {
+      audio.brush(560, 180, 0.075, 0.09);
+      audio.tone(228, 100, 0.081, 0.048);
+    }
+    a.tapped = f > 0.985;
+    if (a.activity === "fishing") {
+      arm.rotation.x = -0.15 - 0.24 * Math.pow(max(0, sin(t * 1.45)), 6);
+      a.gear[0].rotation.x = -arm.rotation.x;
+      off.rotation.x = -0.72 + f * 0.09;
+    } else if (a.activity === "hoeing" || a.activity === "carpentry") {
+      let farm = a.activity === "hoeing";
+      arm.rotation.x = -0.5 + 0.51 * f;
+      off.rotation.x = -0.42 + 0.23 * f;
+      a.gear[0].rotation.x = (farm ? 0.85 : 0.44) + f * 0.14;
+      a.group.rotation.x += 0.105 + f * 0.105;
+    } else if (a.activity === "weaving") {
+      arm.rotation.x = -1 + f * 0.33;
+      off.rotation.x = -1 - f * 0.33;
+    } else if (a.activity === "tending sheep") {
+      arm.rotation.x = -0.15;
+      a.gear[0].rotation.x = 0.15;
+    } else {
+      arm.rotation.x = -0.46;
+      off.rotation.x = -0.46;
+      a.gear[a.working].rotation.x = 0.46;
+    }
+  }
+  // Raiders keep their patrol slots until the entire raid ends.
+  let raid = null,
+    next = 64,
+    defenses = 0;
+  const looted = new Set();
+  let prevHour = 8;
+  function launch() {
+    const candidates = towns
+      .map(([x, z, name], town) => ({
+        x,
+        z,
+        name,
+        town,
+        d: hypot(player.x - x, player.z - z),
+      }))
+      .sort((a, b) => a.d - b.d);
+    for (let target of candidates) {
+      const range = (a) => hypot(a.x - target.x, a.z - target.z);
+      const available = actors
+        .filter(
+          (a) =>
+            !a.friend &&
+            a.life > 0 &&
+            !a.awake &&
+            !a.withdraw &&
+            range(a) < 42 &&
+            range(a) > 6,
+        )
+        .sort((a, b) => range(a) - range(b));
+      if (!available.length || looted.has(target.town)) continue;
+      // Never pull a hunter off a road in front of the player.
+      const sailor =
+        target.town === 0 &&
+        available.find((a) => {
+          const d = hypot(a.x - player.x, a.z - player.z);
+          return d > 18 && (d > 34 || !clear(a) || !a.group.visible);
+        });
+      if (sailor) {
+        available.splice(available.indexOf(sailor), 1);
+        available.unshift(sailor);
+        sailor.boarding = true;
+      }
+      raid = {
+        ...target,
+        sea: !!sailor,
+        raiders: available.slice(0, defenses === 0 ? 1 : 2),
+        health: 100,
+        elapsed: 0,
+      };
+      for (let a of raid.raiders) {
+        a.raiding = true;
+        a.siege = false;
+      }
+      note(
+        raid.sea
+          ? "Longship at Raven’s Rest!"
+          : target.name + " is under attack!",
+      );
+      audio.tone(130, 102, 1.3, 0.26);
+      audio.tone(195, 153, 1.3, 0.1);
+      return true;
+    }
+    return false;
+  }
+  function siege(a, dt, d, seen) {
+    if (a.withdraw) {
+      if ((d < 9 && seen) || hypot(a.x - a.homeX, a.z - a.homeZ) < 0.5)
+        a.withdraw = a.plunder = false;
+      else {
+        a.marching = steer(a, a.homeX, a.homeZ, dt, 1.65, 0.48);
+        return true;
+      }
+    }
+    if (!a.raiding) return false;
+    if (!a.siege && d < 7.5 && seen) {
+      a.awake = true;
+      return false;
+    }
+    if (a.wind > 0 && !a.siege) return false;
+    a.awake = false;
+    const x = raid.x + chestX - a.x,
+      z = raid.z - a.z,
+      n = hypot(x, z);
+    a.facing = atan2(x, z);
+    if (a.recovery > 0 || a.hit > 0) return true;
+    if (a.wind > 0) {
+      a.wind = max(0, a.wind - dt);
+      if (a.wind === 0) {
+        a.siege = false;
+        a.recovery = 0.46;
+        a.wait = 1.6;
+        raid.health = max(0, raid.health - 12);
+        if (d < 18) {
+          audio.brush(670, 145, 0.35, 0.29);
+          fx.burst(
+            new T.Vector3(
+              raid.x + chestX,
+              ground(raid.x, raid.z) + 0.9,
+              raid.z,
+            ),
+            "dust",
+            10,
+          );
+        }
+      }
+    } else if (n > 1.85) {
+      const i = raid.raiders.indexOf(a);
+      a.marching = steer(
+        a,
+        raid.x + chestX,
+        raid.z + (i ? -1 : 1),
+        dt,
+        1.64,
+        0.42,
+      );
+    } else if (a.wait <= 0) {
+      a.siege = true;
+      a.wind = a.rank.wind;
+      a.attackYaw = a.facing;
+    }
+    return true;
+  }
+  function dawn() {
+    looted.clear();
+    ctx.restockFish();
+    for (const a of friends) {
+      a.helped = false;
+      a.personalTrust = 100;
+    }
+  }
+  function tick(dt, elapsed, hour, t, away = false) {
+    if (prevHour < 6 && hour >= 6) dawn();
+    prevHour = hour;
+    if (away) {
+      next += dt;
+      return;
+    }
+    if (!raid && elapsed >= next) {
+      launch();
+      next = elapsed + 22;
+    }
+    if (raid) {
+      raid.elapsed += dt;
+      const cleared = raid.raiders.every((a) => a.life <= 0);
+      if (cleared || !raid.health || raid.elapsed > 105) {
+        for (const a of raid.raiders) {
+          a.boarding = false;
+          a.raiding = false;
+          if (a.siege) a.wind = 0;
+          a.siege = false;
+          if (a.life > 0) {
+            a.withdraw = true;
+            a.plunder = !raid.health;
+          }
+        }
+        if (cleared) {
+          defenses++;
+          award(15);
+          note(raid.name + " defended  ·  +15 trust");
+        } else {
+          looted.add(raid.town);
+          note(raid.name + " lost supplies until dawn");
+        }
+        next = elapsed + 85;
+        raid = null;
+      }
+    }
+    ctx.landing.tick(raid);
+    animals.update(dt, t, hour >= 6 && hour < 18, raid, elapsed);
+    const flag = document.getElementById("raid");
+    flag.hidden = !raid || hypot(player.x - raid.x, player.z - raid.z) > 20;
+    if (raid) {
+      flag.textContent =
+        "⚔  " + raid.name + "   ·   Supplies " + raid.health + "%";
+      flag.style.setProperty("--remaining", raid.health + "%");
+    }
+  }
+  return {
+    voices,
+    sleep(skipped) {
+      voices.reset();
+      // Skip the night without launching or resolving raids off screen.
+      next += skipped;
+      dawn();
+      prevHour = 6;
+    },
+    snapshot() {
+      return {
+        next,
+        defenses,
+        looted: [...looted],
+        sighting: animals.snapshot(),
+        raid: raid && {
+          town: raid.town,
+          sea: raid.sea === true,
+          health: raid.health,
+          elapsed: raid.elapsed,
+          raiders: raid.raiders.map((a) => actors.indexOf(a)),
+        },
+      };
+    },
+    restore(state, hour) {
+      voices.reset();
+      prevHour = hour;
+      animals.restore(state.sighting);
+      for (const a of friends) {
+        a.navigation = a.alarm = null;
+        a.fleeing = a.evacuating = false;
+      }
+      next = state.next;
+      defenses = state.defenses;
+      looted.clear();
+      for (const id of state.looted) looted.add(id);
+      raid = null;
+      for (const a of actors) a.boarding = a.raiding = false;
+      if (state.raid) {
+        const [x, z, name] = towns[state.raid.town];
+        const raiders = state.raid.raiders.map((id) => actors[id]);
+        raid = { ...state.raid, x, z, name, raiders };
+        for (const a of raiders) a.raiding = true;
+        if (raid.sea && raid.elapsed < 8.1) raiders[0].boarding = true;
+      }
+    },
+    tick,
+    stock: animals.stock,
+    drive: animals.drive,
+    knockDown,
+    threat,
+    routine,
+    work,
+    siege,
+    launch,
+    looted,
+    get raid() {
+      return raid;
+    },
+    get defenses() {
+      return defenses;
+    },
+  };
+}

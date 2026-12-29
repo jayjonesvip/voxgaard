@@ -1,0 +1,28 @@
+const icons = {
+  heart:
+    '<path fill="#451d20" d="M0 4h2V2h5v2h2V2h5v2h2v6h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0z"/><path fill="#f4413d" d="M1 5h2V3h3v2h4V3h3v2h2v4h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1z"/><path fill="#ffb59c" d="M3 5h3v1H4v2H3z"/>',
+  bolt: '<path fill="#53f4cc" stroke="#0e3e35" d="M8 0h6l-4 6h4L4 16l2-7H2z"/>',
+  people:
+    '<path d="M6 1h4v5H6zM0 4h4v4H0zm12 0h4v4h-4zM5 7h6v2h1v6H4V9h1zM0 9h3v5H0zm13 0h3v5h-3z"/>',
+  pause: '<path d="M4 3h3v10H4zm5 0h3v10H9z"/>',
+  bag: '<path stroke="currentColor" fill="none" d="M6 4V1h4v3M2 6l2-3h8l2 3v8H2zM2 7l6 2 6-2"/><path d="M7 7h2v4H7zM0 8h2v5H0zm14 0h2v5h-2z"/>',
+  shield:
+    '<path d="M8 1l6 2v5q0 4-6 7-6-3-6-7V3z" fill="none" stroke="currentColor"/><path d="M8 3l4.5 1.3V8q0 2.6-4.5 5z"/>',
+  blade:
+    '<path d="M6 8l6-6 3-1-1 3-6 6zM2 7l1-1 7 7-1 1zM1 13l4-4 2 2-4 4H1z"/>',
+  sword:
+    '<path fill="#91b1be" d="M4 9h2V7h2V5h2V3h2V1h4v4h-2v2h-2v2h-2v2H6z"/><path fill="#fff" d="M5 8h1V6h2V4h2V2h2V1h3v1h-1v2h-2v2h-2v2H8v2H5z"/><path fill="#a36533" d="M1 13h2v-2h2V9h2v3H5v2H3v2H1z"/><path fill="#ffcd57" d="M2 6h3v2h2v2h2v2h2v2H8v-2H6v-2H4V8H2zM0 13h3v3H0z"/>',
+  bread:
+    '<path fill="#9b4b24" d="M1 9h2V7h2V5h2V3h6v1h2v6h-2v2h-3v2H7v1H2v-2H1z"/><path fill="#ef9d38" d="M1 9h2V7h2V5h2V3h6v1h2v3h-2v2h-3v2H8v2H2v-1H1z"/><path fill="#ffda79" d="M1 9h4v2H1zm3-3h3v1h1v2H6V8H4zm4-3h3v1h1v2h-2V5H8z"/>',
+  horn: '<path fill="#36212a" d="M4 1h11v6h-1v2h-1v2h-2v2H9v1H6v1H2v-1H1v-2H0V9h2v2h3V9h1V7H5V5H4z"/><path fill="#be692d" d="M5 4h9v3h-1v2h-1v2h-2v1H8v1H6v1H2v-2h4v-2h1V8H6V6H5z"/><path fill="#ffdb91" d="M5 4h8v2h-1v2h-1v2H9v1H7V9H6V6H5z"/><path fill="#fff5cb" d="M6 5h3v2H8v2H7V7H6z"/><path fill="#a3bbc9" d="M4 1h11v4H4zM0 9h2v2h2v3H2v-1H1v-1H0z"/><path fill="#eefaff" d="M4 1h11v2H4zM0 9h2v2H0z"/><path fill="#df263a" d="M5 1h9v2H5zM8 4h3v3H8z"/><path fill="#ff8480" d="M6 1h4v1H6zM8 4h1v1H8z"/><path fill="#fbb636" d="M4 12h2v2H4zM7 4h1v3H7zm4 0h1v3h-1z"/>',
+};
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((e) =>
+    e.insertAdjacentHTML(
+      "afterbegin",
+      '<svg viewBox="0 0 16 16" fill="currentColor">' +
+        icons[e.dataset.icon] +
+        "</svg>",
+    ),
+  );

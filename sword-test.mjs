@@ -1,0 +1,100 @@
+import * as T from "three";
+import assert from "node:assert/strict";
+import {
+  swordRig,
+  contactTime,
+  chainTime,
+  attackDuration,
+} from "./swordplay.js";
+
+// Project the actual weapon hierarchy, independently of the world camera.
+const rig = swordRig(new T.Scene(), (items, parent) => {
+  const mesh = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshStandardMaterial(),
+    items.length,
+  );
+  parent.add(mesh);
+  return mesh;
+});
+for (const [width, height] of [
+  [320, 704],
+  [390, 844],
+  [390, 712],
+  [768, 1024],
+  [1280, 760],
+]) {
+  const ratio = width / height;
+  const camera = new T.PerspectiveCamera(90, ratio, 0.02, 10);
+  const point = (y) =>
+    rig.steel.localToWorld(new T.Vector3(0, y, 0)).project(camera);
+  const pose = (
+    t,
+    side = 1,
+    linked = false,
+    landed = false,
+    frame = 1 / 60,
+  ) => {
+    rig.animate(frame, t, ratio, side, linked, landed, 0, 0, 0, 0);
+    const p = point(16.5);
+    assert(Number.isFinite(p.x + p.y + p.z) && Math.abs(p.z) < 1);
+    return p;
+  };
+  const rest = pose(attackDuration);
+  const horn = rig.root.getObjectByName("Tonic horn");
+  rig.drink();
+  for (let k = 1; k <= 98; k++) {
+    assert(
+      rest.distanceTo(pose(attackDuration)) < 0.00001,
+      "Drinking moved the sword",
+    );
+    if (k < 29 || k > 65) continue;
+    assert(horn.visible);
+    // The lip, terminal and lowest bend should all fit on a portrait screen.
+    for (const coords of [
+      [0, 4.55, 0],
+      [6.65, -0.61, 0],
+      [3.52, -3.85, 0],
+    ]) {
+      const projected = horn
+        .localToWorld(new T.Vector3(...coords))
+        .project(camera);
+      assert(
+        projected.toArray().every((v) => Math.abs(v) < 1),
+        "Horn cropped during sip",
+      );
+    }
+  }
+  assert(!horn.visible);
+  for (const side of [1, -1]) {
+    const linked = side === -1;
+    pose(0.187, side, linked);
+    assert(point(-4).y > 0.3, "The hand must rise before the swipe");
+    assert(pose(contactTime - 0.045, side, linked).x * side > 0);
+    const edge = pose(contactTime, side, linked, true);
+    assert(
+      Math.abs(edge.x) * width < 0.01 && Math.abs(edge.y) * height < 0.01,
+      "Contact should cross the reticle",
+    );
+    assert(pose(contactTime + 0.065, side, linked, true).x * side < 0);
+    const end = pose(chainTime, side, linked, true);
+    assert(
+      end.distanceTo(pose(0, -side, true)) < 0.00001,
+      "Grip jumped between cuts",
+    );
+    assert(
+      rest.distanceTo(pose(attackDuration, side, linked)) < 0.00001,
+      "Recovery missed idle pose",
+    );
+    for (const fps of [20, 30, 60, 90]) {
+      for (let n = 0; n <= Math.ceil(attackDuration * fps); n++) {
+        const t = n / fps;
+        pose(t, side, linked, t >= contactTime, 1 / fps);
+        assert(point(36).toArray().every(Number.isFinite));
+      }
+    }
+  }
+}
+console.log(
+  "Tonic horn, sword lift, both cuts, center contact, chained swings and recovery passed at five viewport sizes.",
+);

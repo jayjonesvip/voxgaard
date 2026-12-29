@@ -1,0 +1,123 @@
+const { chromium } = require("playwright-core"),
+  es = require("esbuild"),
+  fs = require("node:fs"),
+  assert = require("node:assert/strict");
+const probe = `
+window.storiesView=(id,reverse=false)=>{
+  const [u,v]=towns[id];
+  player.x=u+1.01;player.z=v-7.85;yaw=(reverse?1:-1)*pi/2;pitch=-.07;
+  eye=ground(player.x,player.z)+1.65;
+  timeOfDay=[10.3,15.9,12.7,11.2][id];elapsedDay=(timeOfDay-8)*10;t=4.41;
+  life.restore({...life.snapshot(),raid:null,next:5000},timeOfDay);
+  update(0);renderGame();
+  return [can(player.x,player.z),r.getContext().getError(),carving?.title||""];
+};
+window.crest=id=>{
+  const [u,v]=towns[id];
+  player.x=u-3.39;player.z=v+5.32;yaw=-.169;pitch=.47;
+  eye=ground(player.x,player.z)+1.65;
+  update(0);renderGame();
+  return [can(player.x,player.z),r.getContext().getError()];
+};
+window.tell=standing=>{
+  const worker=actors.find(a=>a.friend&&a.id===6);
+  player.x=worker.x;player.z=worker.z+2.05;eye=ground(player.x,player.z)+1.65;
+  yaw=0;pitch=-.24;trust=standing;
+  update(0);renderGame();
+  return !!near;
+};
+window.noChange=()=>[bread,tonic,iron,trust,xp,elapsedDay];
+window.checkAlerts=()=>{
+  window.storiesView(0);
+  const b=patrol[0];
+  b.x=player.x;b.z=player.z+2;
+  update(0);
+  if(carving)throw Error("prompt in combat");
+  b.x=0;b.z=-34;
+  player.x=-4.9;
+  yaw=pi/2;update(0);
+  if(carving)throw Error("prompt through wall");
+};
+`;
+(async () => {
+  const b = await chromium.launch({
+    channel: "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const p = await b.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      offline: true,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.setContent(
+      fs.readFileSync("index.html", "utf8").split("<script>")[0],
+    );
+    const js = es.buildSync({
+      stdin: {
+        resolveDir: process.cwd(),
+        contents:
+          fs
+            .readFileSync("game.js", "utf8")
+            .replace(/requestAnimationFrame\(frame\);?\s*$/, "") + probe,
+      },
+      bundle: true,
+      write: false,
+      loader: { ".mp3": "base64" },
+    }).outputFiles[0].text;
+    await p.addScriptTag({ content: js });
+
+    p.setDefaultTimeout(4500);
+    fs.mkdirSync("views", { recursive: true });
+    const resume = () =>
+      p.getByRole("button", { name: "Resume", exact: true }).tap();
+    for (const [id, title] of [
+      "Odin’s ravens",
+      "Freyr’s golden boar",
+      "Thor goes fishing",
+      "The world tree",
+    ].entries()) {
+      const shot = await p.evaluate((id) => window.storiesView(id), id);
+      assert.deepEqual(shot, [true, 0, title]);
+      const before = await p.evaluate(() => window.noChange());
+      await p.screenshot({ path: "views/lore-panel" + id + ".png" });
+      if (id % 2 === 0) await p.tap("#talk");
+      else await p.keyboard.press("e");
+      assert.equal(await p.innerText(".saga h1"), title);
+      await p.screenshot({ path: "views/lore-tale" + id + ".png" });
+      await resume();
+      assert.deepEqual(await p.evaluate(() => window.noChange()), before);
+      assert.equal(
+        (await p.evaluate((id) => window.storiesView(id, true), id))[2],
+        "",
+      );
+      assert.deepEqual(await p.evaluate((id) => window.crest(id), id), [
+        true,
+        0,
+      ]);
+      await p.screenshot({ path: "views/lore-banner" + id + ".png" });
+    }
+    await p.evaluate(() => window.checkAlerts());
+    await p.setViewportSize({ width: 320, height: 568 });
+    assert(await p.evaluate(() => window.tell(52)));
+    await p.tap("#talk");
+    await p.getByText("Tell me a tale").tap();
+    assert.equal(await p.innerText(".saga h1"), "Odin’s ravens");
+    await p.screenshot({ path: "views/lore-small.png" });
+    await p.getByText("Back to Inga").tap();
+    assert.equal(await p.locator("#panel h1").innerText(), "Inga");
+    await resume();
+    await p.evaluate(() => window.tell(10));
+    await p.tap("#talk");
+    assert.equal(await p.getByText("Tell me a tale").count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(
+      "All four carvings, touch and keyboard, dialogue, combat and trust passed",
+    );
+  } finally {
+    await b.close();
+  }
+})();

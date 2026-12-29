@@ -1,0 +1,166 @@
+const fs = require("fs"),
+  { chromium } = require("playwright-core"),
+  es = require("esbuild"),
+  assert = require("node:assert/strict");
+const probe = `
+store=openStore(actors,can,canRestore);initial=snapshot();enterGame(initial);
+const check=(v,m)=>{if(!v)throw Error(m)};
+const stage=(x,z,y,h,p=-.14)=>{
+ Object.assign(player,{x,z});yaw=y;eye=ground(x,z)+1.65;pitch=p;elapsedDay=((h+16)%24)*10;start();update(0);renderGame()
+};
+const advance=n=>{for(let j=0;j<n;j++)update(.05);renderGame()};
+const reload=()=>{const old=store.parse(JSON.stringify(snapshot()));check(old,"save rejected");enterGame(old)};
+window.first=()=>{
+ stage(11,-14,2.7,8,-.53);check(!sea.focus?.ferry||sea.focus.label.includes("mooring"),"early");
+ stage(11,-14,2.7,12,-.53);interact();check(!$("panel").innerText.includes("Sail to"),"trust");close();
+ trust=100;hud();update(0);interact();check(!$("panel").innerText.includes("Sail to")&&!sea.state.introduced,"high trust bypass");close();
+ const old=snapshot();delete old.passage.introduced;old.passage.ride=8;enterGame(store.parse(JSON.stringify(old)));check(!sea.state.introduced&&!sea.state.ride&&!sea.state.island,"old outbound bypass");
+ stage(48.35,-90.3,0,17,-.26);trust=84;check(sea.focus?.keeper,"elder");interact();check(!sea.state.introduced,"early unlock");close();
+ trust=85;interact();check(sea.state.introduced&&$("panel").innerText.includes("Skarvik"),"story");close();reload();check(sea.state.introduced,"intro restored");
+ stage(11,-14,2.7,12,-.53);hud();update(0);renderGame();check(scene.getObjectByName("Fishing rod").visible,"rod absent");return [sea.land.area,sea.actors.map(a=>[a.name,a.x,a.z,ground(a.x,a.z),sea.open(a.x,a.z)])]
+};
+window.crossing=()=>{advance(190);check(sea.state.ride>9&&!scene.getObjectByName("Fishing rod").visible,"no ride");reload();check(sea.state.ride>9,"ride reload");advance(9)};
+window.arrive=()=>{advance(208);check(sea.state.island&&!sea.state.ride,"arrival");advance(5);reload();check(sea.state.island&&player.x===152&&scene.getObjectByName("Fishing rod").visible,"island reload");return [player.x,player.z]};
+window.visit=()=>{stage(194,-13.7,0,13);check(sea.focus?.a?.id===0,"widow");interact();check($("panel").innerText.includes("blue stone"),"hostility");close();renderGame()};
+window.cairn=()=>{stage(213,37,Math.PI,.5);check(sea.state.boss>0,"draugr");advance(6)};
+window.finish=()=>{
+ armor=3;blade=3;updateBlade();for(let i=0;i<16&&sea.state.boss;i++){strike();advance(14)}
+ check(sea.state.slain,"victory "+hp);check(sea.state.trust.every(v=>v===100),"trust");reload();check(sea.state.slain,"slain reload");
+ for(let i=1;i>=0;i--){
+ const a=sea.actors[i];stage(a.x,a.z+1.55,0,1);check(sea.focus?.a===a,"approach "+i+" "+a.x+" "+a.z);interact();check($("panel").innerText.includes(i?"my axe":"place at my fire"),"gratitude");if(i)close()
+ }
+};
+window.back=()=>{close();trust=0;sea.state.introduced=false;stage(152,-14,0,3);interact();check($("panel").innerText.includes("Return to Voxgaard"),"stranded");$("panel").querySelector("button").click();advance(409);check(!sea.state.island&&!sea.state.ride&&can(player.x,player.z),"home");reload()};
+window.extra=()=>{
+ const base=snapshot();check(ground(152,-14)===0,"pier");
+ const malformed=structuredClone(base);malformed.passage.trust[0]=101;check(!store.parse(JSON.stringify(malformed)),"bad save accepted");
+ keys.w=1;advance(100);keys.w=0;check(player.x>172,"pier exit");
+ enterGame(base);
+ stage(202.5,-14.1,0,14);interact();check(fish===base.fish+1&&sea.state.trust[0]===0&&trust===85,"fish");
+ stage(219,40,Math.PI,14);interact();check(armorPercent()===5,"grave");reload();check(armorPercent()===5,"vambrace");
+ enterGame(base);
+ stage(194,-13.7,0,14);strike();advance(10);check(sea.state.grudge[0]===1&&trust===85,"personal grudge");
+ enterGame(base);
+ let audit=[];Object.assign(player,{x:260,z:-20});
+ for(let j=1;j<=2400;j++){
+ let at=elapsedDay+j/10;
+ sea.tick(.1,t+j/10,at,(8+at/10)%24,level,yaw,pitch);
+ if(j%200===0)audit.push(sea.actors.slice(0,2).map(a=>[a.job,Math.round(a.x),Math.round(a.z)]));
+ if(j===676){
+ const party=sea.actors.slice(13).filter(a=>a.active);check(party.length>=3&&party.length<=5,"crew");
+ check(party.every(a=>sea.open(a.x,a.z)),"landing on obstacle")
+ }
+ }
+ enterGame(base);return audit;
+};
+window.sceneAt=stage;
+window.checkEast=()=>{
+ const before={...player};player.x=10;player.z=-121;
+ const walkTo=(x,z)=>{for(let i=0;i<100&&Math.hypot(player.x-x,player.z-z)>.01;i++)move(player,clamp(x-player.x,-.08,.08),clamp(z-player.z,-.08,.08));
+ check(Math.hypot(player.x-x,player.z-z)<.02,"pass blocked "+x+" "+z+" from "+player.x+" "+player.z)};
+ const road=[];
+ for(let x=11;x<=44;x++){const k=Math.max(0,x-17);road.push([x,-121+Math.round(k*.79+1.9*Math.sin(k*.22))])}
+ road.push([45,-99],[47,-95],[48,-94],[49.6,-93],[49.6,-90],[48.35,-90]);
+ for(const p of road)walkTo(...p);for(const p of road.reverse())walkTo(...p);
+ Object.assign(player,before);
+ flood(0,0);const sites=[[12,-121],[22,-115],[45,-100],[48,-90],[42,-95],[53,-97],[56,-88]];
+ return sites.map(([x,z])=>[x,z,ground(x,z),can(x,z),steps[idx(x,z)]])
+};
+window.walkable=()=>{
+ const seen=new Set(["152,-14"]),queue=[[152,-14]];
+ for(const [x,z] of queue)for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
+ const id=u+","+v;if(!seen.has(id)&&sea.open(u,v)&&Math.abs(ground(u,v)-ground(x,z))<=.5){queue.push([u,v]);seen.add(id)}}
+ return [seen.size,[[195,-18],[240,25],[213,40],[233,-58],[260,-21],[192,27],[219,4]].map(q=>seen.has(q.join(",")))]
+};
+`;
+(async () => {
+  const b = await chromium.launch({
+    channel: "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  try {
+    const p = await b.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      offline: true,
+    });
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e.message));
+    await p.goto(
+      require("node:url").pathToFileURL(
+        require("node:path").resolve("README.md"),
+      ).href,
+    );
+    await p.setContent(
+      fs.readFileSync("index.html", "utf8").split("<script>")[0],
+    );
+    const js = es.buildSync({
+      stdin: {
+        resolveDir: process.cwd(),
+        contents:
+          fs
+            .readFileSync("game.js", "utf8")
+            .replace(/requestAnimationFrame\(frame\);?\s*$/, "") + probe,
+      },
+      bundle: true,
+      write: false,
+      loader: { ".mp3": "base64" },
+    }).outputFiles[0].text;
+    await p.addScriptTag({ content: js });
+
+    const shot = (name) =>
+      p.screenshot({ path: "views/skarvik-" + name + ".png" });
+    const [area, spawns] = await p.evaluate(() => first());
+    console.log(area);
+    assert(spawns.every((row) => row[4]));
+    await shot("pier");
+    await p.evaluate(() => sceneAt(8.1, -14.7, 2.63, 12, -0.26));
+    await shot("bjorn");
+    const east = await p.evaluate(() => checkEast());
+    console.log(east);
+    for (const [name, x, z, angle, h, pitch] of [
+      ["pass", 14, -121, 1.76, 11, -0.28],
+      ["descent", 30, -111, 2.45, 14, -0.4],
+      ["cove", 46, -86, 0, 15, -0.12],
+      ["torvald", 48.35, -90.38, 0, 18, -0.26],
+      ["fire", 47, -89, 0.22, 19, -0.25],
+      ["shore", 52, -88, 1.55, 12, -0.14],
+    ]) {
+      await p.evaluate((a) => sceneAt(...a), [x, z, angle, h, pitch]);
+      await shot(name);
+    }
+    await p.evaluate(() => sceneAt(11, -14, 2.7, 12, -0.53));
+    await p.tap("#talk");
+    await p.getByText("Sail to Skarvik").tap();
+    await p.evaluate(() => crossing());
+    await shot("boat");
+    console.log(await p.evaluate(() => arrive()));
+    await shot("arrival");
+    await p.keyboard.press("m");
+    await shot("map");
+    await p.keyboard.press("m");
+    const route = await p.evaluate(() => walkable());
+    console.log(route);
+    console.log(await p.evaluate(() => extra()));
+    await p.evaluate(() => visit());
+    await shot("croft");
+    await p.evaluate(() => sceneAt(219, 4, 0, 14));
+    await shot("lake");
+    await p.evaluate(() => sceneAt(236, 34, 0.34, 16));
+    await shot("tower");
+    await p.evaluate(() => cairn());
+    await shot("barrows");
+    await p.evaluate(() => finish());
+    await shot("thanks");
+    await p.evaluate(() => back());
+    assert.deepEqual(errors, []);
+    assert(route[1].every(Boolean));
+    assert(east.every((a) => a[3] && a[4] >= 0));
+    console.log(
+      "Crossing, trust, saves, island, Draugr, gratitude and return passed",
+    );
+  } finally {
+    await b.close();
+  }
+})();
