@@ -1,0 +1,234 @@
+import * as T from "three";
+import { sword } from "./models.mjs";
+import { forgeX as x, forgeZ as z } from "./wilds.mjs";
+const smooth = T.MathUtils.smoothstep;
+const blows = [1.58, 2.35, 3.05, 3.85, 4.6];
+export const forgeDuration = 6.8;
+const tint = new T.Color();
+// Preserve the attack rig's blade dimensions and tip. The fuller, guard,
+// grip and setting share a finish with the blade on Arne's anvil.
+export function finishSword(m, tier) {
+  const paint = (i, c) => m.setColorAt(i, tint.setHex(c));
+  sword().blade.forEach((b, i) => paint(i, b[6]));
+  if (tier > 1) {
+    const gold = tier === 3;
+    paint(2, gold ? 0xffb642 : 0x2397ae);
+    paint(1, gold ? 0xffecab : 0xb8f6ff);
+    paint(3, gold ? 0xc88b38 : 0x47788e);
+    paint(6, gold ? 0xffeba0 : 0xd4efff);
+    paint(9, gold ? 0xd88019 : 0x526887);
+    paint(10, gold ? 0xff4321 : 0x48ffff);
+    for (let i = 12; i < 20; i++) paint(i, gold ? 0xc48846 : 0x386079);
+  }
+  m.instanceColor.needsUpdate = true;
+}
+
+export function smithScene({
+  smith,
+  rig,
+  shield,
+  mesh,
+  camera,
+  ground,
+  audio,
+  fx,
+  scene,
+}) {
+  const y = ground(x, z),
+    work = new T.Group();
+  scene.add(work);
+  const billet = mesh(sword().blade, work);
+  billet.scale.setScalar(0.022);
+  const hammer = mesh(
+    [
+      [0, 0, 0.21, 0.061, 0.067, 0.67, 0x804625],
+      [0, 0, 0.43, 0.09, 0.095, 0.064, 0xdb983e],
+      [0, 0, 0.55, 0.19, 0.24, 0.18, 0x354257],
+      [0, -0.118, 0.55, 0.196, 0.042, 0.19, 0xb7c4cf],
+      [0, 0.12, 0.55, 0.16, 0.04, 0.155, 0x7b94a8],
+      [0, 0, 0.55, 0.2, 0.056, 0.09, 0xefac4d],
+    ],
+    work,
+  );
+  const panel = document.getElementById("forging");
+  const fill = panel.querySelector("i"),
+    message = panel.querySelector("b"),
+    count = panel.querySelector("span");
+  const hand = new T.Vector3(),
+    hit = new T.Vector3(x - 0.47, y + 1.1, z);
+  const normal = new T.Quaternion(),
+    viewpoint = new T.Vector3();
+  let elapsed = null,
+    targetTier = 1;
+  function reset() {
+    elapsed = null;
+    work.visible = false;
+    panel.hidden = true;
+    rig.root.position.set(0, 0, 0);
+    rig.root.visible = true;
+    document.getElementById("hud").classList.remove("atSmith");
+  }
+  reset();
+  function begin(seconds, tier) {
+    elapsed = seconds;
+    work.visible = true;
+    panel.hidden = false;
+    document.getElementById("hud").classList.add("atSmith");
+    targetTier = tier + 1;
+    if (seconds > 6.36) finishSword(rig.steel, targetTier);
+    finishSword(billet, seconds < 4.6 ? tier : targetTier);
+    panel.querySelector("small").textContent =
+      "SOUTHWATCH  ◆  TIER " + (tier + 1);
+  }
+  function tick(dt, t, player, eye, yaw, pitch) {
+    const prev = elapsed;
+    elapsed = Math.min(forgeDuration, elapsed + dt);
+    const s = elapsed,
+      take = smooth(s, 0.08, 0.86),
+      offer = smooth(s, 4.96, 5.92),
+      receive = smooth(s, 5.94, 6.45);
+    const cut = smooth(s, 0.06, 0.82) * (1 - smooth(s, 6.08, 6.8));
+    const completed = blows.filter((at) => s >= at).length;
+    const last = blows[completed - 1] ?? -1;
+    const next = blows[completed] ?? 99;
+    const rebound = Math.exp(-14 * (s - last));
+    const lift =
+      smooth(s, next - 0.65, next - 0.21) * (1 - smooth(s, next - 0.21, next)) +
+      0.12 * Math.sin((s - last) * 20) * rebound;
+    const strike = last > prev;
+    const phase =
+      s < 1
+        ? "Taking your sword"
+        : s < 4.85
+          ? "Forging the blade"
+          : "Sword reforged";
+    message.textContent = phase;
+    count.textContent = completed + " / 5";
+    fill.style.transform = "scaleX(" + completed / 5 + ")";
+    panel.style.opacity = String(
+      smooth(s, 0, 0.38) * (1 - smooth(s, 6.32, 6.8)),
+    );
+    rig.root.visible = s < 0.38 || s > 6.36;
+    if (prev <= 6.36 && s > 6.36) finishSword(rig.steel, targetTier);
+    rig.root.position.y =
+      -1.55 * smooth(s, 0, 0.38) * (1 - smooth(s, 6.28, 6.8));
+    shield.visible = false;
+    const { group, parts } = smith;
+    smith.gear.forEach((m) => (m.visible = false));
+    smith.horn.visible = false;
+    smith.faceRig.show(offer > 0.4 ? "welcome" : "wary", t);
+    group.position.set(
+      x - 0.15 - 0.11 * offer,
+      y - 0.025 * rebound,
+      z + 0.8 - 0.08 * offer,
+    );
+    group.rotation.set(
+      0.06 - 0.09 * lift,
+      Math.PI - 0.04 * offer,
+      0.035 * lift,
+      "YXZ",
+    );
+    parts.arm.rotation.set(
+      -1.56 + 0.55 * take - 0.54 * offer + 0.62 * receive,
+      0.35 + 0.03 * offer,
+      0,
+      "YXZ",
+    );
+    parts.off.rotation.set(
+      -0.28 - 0.9 * take - 0.97 * lift + 0.97 * offer,
+      0,
+      0.1,
+    );
+    parts.left.rotation.x = parts.right.rotation.x = 0;
+    group.updateMatrixWorld(true);
+    hammer.visible = s > 0.79 && s < 5.26;
+    hammer.position.set(0, -4.76, 2.7).applyMatrix4(parts.off.matrixWorld);
+    // Aim the hammer from the moving fist at the blade. Rotate around the wrist on the backswing.
+    const head = hand.set(x - 0.47, y + 1.211, z + 0.02).sub(hammer.position);
+    const length = head.length();
+    const angle = Math.atan2(head.y, Math.hypot(head.x, head.z));
+    hammer.scale.z = (length + (0.52 - length) * lift) / 0.55;
+    hammer.rotation.set(
+      -angle * (1 - lift) - 1.48 * lift + 0.76 * offer,
+      Math.PI + Math.atan2(-head.x, -head.z) * (1 - lift) - 0.3 * lift,
+      0,
+      "YXZ",
+    );
+    billet.visible = s > 0.28 && s < 6.37;
+    hand.set(0, -4.76, 2.7).applyMatrix4(parts.arm.matrixWorld);
+    const show = 1 - take + offer;
+    billet.rotation.set(-0.65 * show, 0, Math.PI / 2 - 0.98 * show);
+    billet.rotateY(1.42 * (1 - show));
+    // Place the handle through the smith's palm, then extend it to the player.
+    billet.position
+      .set(0, 0.162, 0)
+      .applyQuaternion(billet.quaternion)
+      .add(hand);
+    billet.position.lerp(head.set(x + 0.05, y + 1.073, z + 0.057), 1 - show);
+    billet.position.z -= 0.63 * receive;
+    billet.position.x -= 0.34 * receive;
+    billet.position.y += 0.13 * receive;
+    const heat = smooth(s, 0.5, 1.18) * (1 - smooth(s, 4.6, 5.32));
+    if ((prev < 4.6 && s >= 4.6) || (prev < 5.32 && s >= 5.32))
+      finishSword(billet, targetTier);
+    if (s < 5.32) {
+      for (let i = 0; i < 5; i++) {
+        tint.setHex(
+          [
+            0xf4ffff,
+            0xc8e9f1,
+            s < 4.6
+              ? targetTier === 2
+                ? 0x65869c
+                : 0x2397ae
+              : targetTier === 3
+                ? 0xffb642
+                : 0x2397ae,
+            0x89b7cd,
+            0xffffff,
+          ][i],
+        );
+        if (heat)
+          tint
+            .lerp(new T.Color(i % 2 ? 0xffac24 : 0xff5e13), heat)
+            .multiplyScalar(1 + heat * (1.1 + rebound));
+        billet.setColorAt(i, tint);
+      }
+      billet.instanceColor.needsUpdate = true;
+    }
+    if (strike) {
+      fx.burst(hit, "spark", 20);
+      audio.brush(2400, 240, 0.095, 0.18);
+      audio.tone(1080 + completed * 39, 721, 0.29, 0.13);
+      audio.tone(380, 97, 0.13, 0.15);
+    }
+    if (prev < 5.1 && s >= 5.1) audio.brush(4600, 640, 0.43, 0.12);
+    const distance =
+      Math.min(1.4, Math.max(0.83, 0.58 / camera.aspect)) -
+      0.06 * take +
+      0.07 * offer;
+    viewpoint.set(
+      x - 0.34 - 0.86 * distance,
+      y + 1.18 + 0.67 * distance - 0.23 * offer,
+      z + 0.26 - 1.42 * distance,
+    );
+    camera.position.copy(viewpoint);
+    camera.lookAt(x - 0.31, y + 1.16 + 0.1 * offer + 0.014 * rebound, z + 0.29);
+    normal.setFromEuler(new T.Euler(pitch, -yaw, 0, "YXZ"));
+    camera.quaternion.slerp(normal, 1 - cut);
+    camera.position.lerp(hand.set(player.x, eye, player.z), 1 - cut);
+    camera.updateMatrixWorld();
+    return s >= forgeDuration;
+  }
+  return {
+    begin,
+    tick,
+    reset,
+    get elapsed() {
+      return elapsed;
+    },
+    get active() {
+      return elapsed !== null;
+    },
+  };
+}

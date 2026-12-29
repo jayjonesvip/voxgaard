@@ -164,6 +164,9 @@ function road(x, z) {
 import {
   forgeX,
   forgeZ,
+  southHomes,
+  inYard,
+  vikingGround,
   size,
   depth,
   x0,
@@ -249,6 +252,7 @@ const grass = [0x82aa41, 0x83a838, 0x93b747, 0x749c3c, 0x94b341],
 const hallFloors = towns.flatMap(([x, z]) =>
   halls(x, z).map(([u, v]) => [x + u, z + v]),
 );
+hallFloors.push(...southHomes);
 const topColors = new Uint32Array(stride);
 const details = [],
   roadTiles = new Uint8Array(stride);
@@ -271,6 +275,7 @@ for (let x = x0 + 1; x < x0 + size - 1; x++)
       lane =
         !s &&
         (((x < -108 || z >= 49) && trailDistance(x, z) < 1.52) ||
+          (x >= -71 && x <= -54 && abs(z - 94) <= 1) ||
           (abs(x - forgeX) <= 4 && abs(z - forgeZ - 1) <= 2))
           ? 1
           : inEast(x, z)
@@ -693,6 +698,30 @@ for (const [townId, [a, b]] of towns.entries()) {
     seed = saveSeed;
   }
 }
+// The southern homes share the normal interiors, beds and collision rules.
+const beforeHomes = seed;
+for (const [x, z] of southHomes) hall(x, z);
+seed = beforeHomes;
+for (const [x, z] of [
+  [-67, 95.9],
+  [-54, 96.7],
+]) {
+  const y = ground(x, z);
+  box(x, y + 0.39, z, 1.68, 0.78, 0.65, wood);
+  box(x, y + 0.83, z, 1.8, 0.13, 0.7, log);
+  solid(x, z, 1.7, 0.68);
+  for (let r = 0; r < 2; r++)
+    for (let i = -2; i <= 2; i++)
+      box(
+        x + i * 0.28,
+        y + 0.98 + r * 0.17,
+        z,
+        0.26,
+        0.16,
+        0.49,
+        x === -67 ? 0xc28139 : 0x71442c,
+      );
+}
 flush();
 for (let i = 0; i < 90; i++) {
   let z = -rand() * 9 - 1.5,
@@ -882,7 +911,7 @@ import {
   attackDuration,
 } from "./swordplay";
 // Permanent villager IDs, including Thyra and Svala.
-const villageWomen = new Set([0, 2, 4, 6, 8, 11, 13]);
+const villageWomen = new Set([0, 2, 4, 6, 8, 11, 13, 14]);
 const stories = [
   [
     "Astrid",
@@ -935,6 +964,16 @@ const stories = [
     "See the antlers above our beds? I carved those last winter. By day we sit on those planks to mend our tools. At night we spread out the fleeces and sleep there.",
   ],
   ...elders,
+  [
+    "Liv",
+    "Baker",
+    "If Arne’s banked his fire, find a bed in either house. I’ll have the first loaves out when he lifts his hammer at dawn.",
+  ],
+  [
+    "Oddvar",
+    "Woodworker",
+    "I built both halls facing south. Even in winter the sun gets in through the open doors. There’s a spare bed by each fire.",
+  ],
 ];
 let band;
 let actors = [],
@@ -990,7 +1029,7 @@ function spawn(x, z, size, id, rank = null, slot = null) {
     group = new T.Group(),
     parts = {},
     data =
-      id >= 10
+      id >= 10 && id < 14
         ? elderFigure(id)
         : figure(
             friend,
@@ -999,8 +1038,22 @@ function spawn(x, z, size, id, rank = null, slot = null) {
               : pick([0xb64b18, 0xd55c17, 0xc8601b]),
             friend
               ? [
-                  0x227877, 0x335387, 0x9d6741, 0x537d59, 0x9d4862, 0x646593,
-                  0xc88122, 0x406978, 0x206a80, 0x9c3945,
+                  0x227877,
+                  0x335387,
+                  0x9d6741,
+                  0x537d59,
+                  0x9d4862,
+                  0x646593,
+                  0xc88122,
+                  0x406978,
+                  0x206a80,
+                  0x9c3945,
+                  null,
+                  null,
+                  null,
+                  null,
+                  0x3c8486,
+                  0x964729,
                 ][id]
               : rank.coat,
             rank,
@@ -1033,7 +1086,7 @@ function spawn(x, z, size, id, rank = null, slot = null) {
   tag.className = "tag" + (friend ? "" : " enemy");
   if (friend)
     tag.textContent =
-      (id >= 10 ? "◆ Elder " : "◆ ") +
+      (id >= 10 && id < 14 ? "◆ Elder " : "◆ ") +
       stories[id][0] +
       (id === 7 ? " · Blacksmith" : "");
   else {
@@ -1064,7 +1117,8 @@ function spawn(x, z, size, id, rank = null, slot = null) {
     size,
     id,
     friend,
-    elder: id >= 10,
+    elder: id >= 10 && id < 14,
+    allowed: friend ? null : vikingGround,
     rank,
     followUp: false,
     group,
@@ -1254,6 +1308,8 @@ hunter(-10, -106, 0.86, 1);
 const beforeElders = seed;
 for (const [i, [x, z]] of towns.entries())
   spawn(x - 3.53, z - 2.86, 0.82, 10 + i);
+spawn(-67, 97, 0.82, 14);
+spawn(-54, 97.75, 0.88, 15);
 seed = beforeElders;
 const view = new T.Scene(),
   vc = new T.PerspectiveCamera(90, 1, 0.02, 10),
@@ -1488,7 +1544,7 @@ const patrol = actors.filter((a) => !a.friend);
 // The roads stay clear near the starting beach and the village centers.
 const posts = [
   ...[-132, -148].map((x) => [x, westTrail(x)]),
-  ...[79, 97].map((z) => [southTrail(z), z]),
+  ...[79, 110].map((z) => [southTrail(z), z]),
   [0.2, -34],
   [0, -46],
   [-26, -82],
@@ -1532,6 +1588,7 @@ function replenish() {
     const d = dist(player.x, player.z, x, z);
     if (
       d < 24 ||
+      !vikingGround(x, z) ||
       !can(x, z, 0.36) ||
       steps[idx(Math.round(x), Math.round(z))] < 0 ||
       actors.some((a) => a.life > 0 && dist(a.x, a.z, x, z) < 10)
@@ -1764,7 +1821,7 @@ let swordSide = 1,
   swordLanded = false,
   queuedCut = false;
 function strike() {
-  if (paused || sea.state.ride || energy < 13) return;
+  if (paused || forging.active || sea.state.ride || energy < 13) return;
   if (cool > 0) {
     // Buffer one deliberate tap before the next cut or the end of recovery.
     const elapsed = attackDuration - cool;
@@ -1822,6 +1879,7 @@ function ambush() {
         const z = Math.round(player.z - radius * cos(angle));
         const routeLength = steps[idx(x, z)];
         if (
+          !vikingGround(x, z) ||
           !(routeLength > 0 && routeLength < 24) ||
           !can(x, z, 0.45) ||
           actors.some((a) => a.life > 0 && dist(x, z, a.x, a.z) < 2)
@@ -2004,7 +2062,7 @@ function contact(crate) {
   hud();
 }
 function use(i) {
-  if (paused) return;
+  if (paused || forging.active) return;
   if (!i) return strike();
   if (hp >= maxHealth(level)) return note("Already at full health");
   if (i === 1 ? !bread : !tonic) return note("None left");
@@ -2079,7 +2137,19 @@ function close() {
   captureMouse();
   persist();
 }
+import { smithScene, finishSword } from "./forge";
 const smith = actors.find((a) => a.friend && a.id === 7);
+const forging = smithScene({
+  smith,
+  rig,
+  shield,
+  mesh,
+  camera,
+  ground,
+  audio,
+  fx,
+  scene,
+});
 
 function atForge() {
   return (
@@ -2087,6 +2157,7 @@ function atForge() {
     !sea.state.ride &&
     timeOfDay >= 6 &&
     timeOfDay < 19 &&
+    !forging.active &&
     !smith.alarm &&
     !smith.fright &&
     dist(smith.x, smith.z, forgeX, forgeZ) < 1.45 &&
@@ -2095,6 +2166,7 @@ function atForge() {
   );
 }
 function menu(kind, site) {
+  if (forging.active && kind !== "pause") return;
   dismissAtlas?.();
   dismissAtlas = null;
   paused = true;
@@ -2158,7 +2230,7 @@ function menu(kind, site) {
     if (!atForge()) {
       p.insertAdjacentHTML(
         "beforeend",
-        "<p>“Meet me at Southwatch, south of Birch Hollow. Look for the hanging sword beside the trail. I work from dawn until seven in the evening, when it’s safe.”</p>",
+        "<p>“Meet me at Southwatch, south of Birch Hollow. Look for the hanging sword beside the trail. I work from dawn until seven in the evening, and both houses have beds if you arrive late.”</p>",
       );
       btn("Check supplies", () => menu("bag"));
     } else if (blade >= 3)
@@ -2187,18 +2259,13 @@ function menu(kind, site) {
             return;
           iron -= cost;
           bread--;
-          blade++;
-          updateBlade();
+          start();
+          hitPending = false;
+          cool = raise = 0;
+          rig.reset();
+          forging.begin(0, tier);
           hud();
           close();
-          fx.burst(
-            new T.Vector3(forgeX - 0.4, ground(forgeX, forgeZ) + 1.12, forgeZ),
-            "spark",
-            22,
-          );
-          for (let i = 0; i < 3; i++)
-            audio.tone(1020 + i * 135, 660, 0.21, 0.11, i * 0.19);
-          note("Arne reforged your sword · Tier " + blade);
         },
         iron < cost || bread < 1,
       );
@@ -2339,6 +2406,7 @@ function menu(kind, site) {
             "My mother came through that gate. She still sets a bowl for you, Rope-Cutter.",
             "Call out ‘Rope-Cutter’ here and the children will come running to meet you.",
             "The Jarl can keep his silver. You’ll always have a roof here, Rope-Cutter.",
+            "There’s a bed by the fire for you, Rope-Cutter.",
           ][a.town] +
           "”</p>",
       );
@@ -2357,7 +2425,8 @@ function menu(kind, site) {
         close();
         note("Supplies added");
       });
-    btn("Tell me a tale", () => menu("lore", lore.sites[a.town]));
+    if (a.town !== 4)
+      btn("Tell me a tale", () => menu("lore", lore.sites[a.town]));
   } else if (kind === "dead") {
     p.innerHTML =
       "<h1>You fell</h1>" +
@@ -2379,7 +2448,7 @@ function menu(kind, site) {
       `<p>${kills} Vikings defeated · ${life.defenses} raids stopped</p>
        <p class="${store?.available ? "saveInfo" : "warning"}">${store?.available ? "Saved on this device · " + new Date(store.current.savedAt).toLocaleTimeString() : "Autosave unavailable. Download a backup before you close the game."}</p>`;
     btn("Resume", close).className = "resume";
-    btn("Island map", () => menu("atlas"));
+    if (!forging.active) btn("Island map", () => menu("atlas"));
     btn(store?.available ? "Save & quit" : "Main menu", showTitle);
     btn("Download backup", () => store?.download());
     p.insertAdjacentHTML(
@@ -2388,7 +2457,7 @@ function menu(kind, site) {
       <p>Stand beside a bed inside a house and tap Rest until dawn or press R. Wake at 06:00 with full health and stamina for free.</p>
       <p>Move with the stick and drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
       <p>Explore the island at your own pace. Patrols return on distant roads. Most are your level or lower. Each level gives you 10 health and 3 damage.</p>
-      <p>Visit Arne at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Bring iron and a loaf for each sword upgrade. Armor can be reinforced in your satchel.</p>
+      <p>Visit Arne at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade. If Arne has closed, you can sleep in either house. Armor can be reinforced in your satchel.</p>
       <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "Bjorn moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
@@ -2543,13 +2612,19 @@ document.addEventListener("pointerlockchange", () => {
   if (!locked && wasLocked && mouseMode && active && !paused) menu("pause");
 });
 viewCanvas.onmousemove = (e) => {
-  if (paused || !active || !mouseMode) return;
+  if (paused || forging.active || !active || !mouseMode) return;
   yaw += e.movementX * 0.004;
   pitch = clamp(pitch - e.movementY * 0.004, -1.1, 1.1);
 };
 // Mouse events report each button independently, even when both are down.
 viewCanvas.onmousedown = (e) => {
-  if (paused || !active || !mouseMode || (e.button !== 0 && e.button !== 2))
+  if (
+    paused ||
+    forging.active ||
+    !active ||
+    !mouseMode ||
+    (e.button !== 0 && e.button !== 2)
+  )
     return;
   e.preventDefault();
   captureMouse();
@@ -2570,7 +2645,7 @@ addEventListener("mouseup", (e) => {
   }
 });
 viewCanvas.onpointerdown = (e) => {
-  if (paused || e.pointerType === "mouse") return;
+  if (paused || forging.active || e.pointerType === "mouse") return;
   r.domElement.setPointerCapture(e.pointerId);
   look = {
     id: e.pointerId,
@@ -2603,7 +2678,7 @@ oncontextmenu = (e) => e.preventDefault();
 onkeydown = (e) => {
   if (!$("landing").hidden) return;
   let k = e.key.toLowerCase();
-  if (e.repeat) return;
+  if (e.repeat || (forging.active && k !== "escape")) return;
   if (k === "m" && hp) {
     if (dismissAtlas) close();
     else if (!paused) menu("atlas");
@@ -2754,6 +2829,7 @@ function pose(a, walking, angle, dt) {
   }
 }
 function raiderAI(a, d, dx, dz, face, dt) {
+  if (inYard(player.x, player.z)) return false;
   if (!a.awake && d >= 10) return false;
   const seen = clear(a, 0.06);
   if (d < 10 && seen) a.awake = true;
@@ -2848,7 +2924,7 @@ function warnOfVikings() {
   let nearest = 12,
     angle = 0,
     found = false;
-  if (started && hp && !sea.state.ride) {
+  if (started && hp && !sea.state.ride && !inYard(player.x, player.z)) {
     const island = sea.state.island;
     for (const a of island ? sea.actors : patrol) {
       if (
@@ -2900,6 +2976,22 @@ function warnOfVikings() {
 }
 function update(dt) {
   t += dt;
+  // Pause world simulation during the handoff. The same fixed clock drives
+  // the smith, particles and lighting. Only the last frame grants the tier.
+  if (forging.active) {
+    fx.update(dt);
+    const done = forging.tick(dt, t, player, eye, yaw, pitch);
+    world.update(t, timeOfDay, dt);
+    if (!done) return;
+    forging.reset();
+    blade++;
+    updateBlade();
+    release();
+    hud();
+    note("Arne reforged your sword · Tier " + blade);
+    persist();
+    dt = 0;
+  }
   if (noticeTime > 0 && (noticeTime -= dt) <= 0) $("notice").textContent = "";
   if (rewardTime > 0 && (rewardTime -= dt) <= 0) $("reward").hidden = true;
   const away = sea.state.island || sea.state.ride;
@@ -3048,12 +3140,14 @@ function update(dt) {
           : nearFjord(x, z) && z < -43
             ? "Raven Fjord"
             : "Voxgaard");
+    const sheltered = inYard(x, z);
     const alert =
       trolls.actor.awake ||
-      patrol.some(
-        (a) =>
-          !a.boarding && a.life > 0 && dist(x, z, a.x, a.z) < 6 && clear(a),
-      );
+      (!sheltered &&
+        patrol.some(
+          (a) =>
+            !a.boarding && a.life > 0 && dist(x, z, a.x, a.z) < 6 && clear(a),
+        ));
     ready = T.MathUtils.damp(ready, alert ? 1 : 0, 5, dt);
     near = null;
     let speaker = null,
@@ -3089,7 +3183,17 @@ function update(dt) {
         d = hypot(dx, dz),
         face = (dz * cos(yaw) - dx * sin(yaw)) / d;
       group.visible = d < 53;
-      const roaming = !friend && started && band.update(a, dt, elapsedDay, d);
+      const protectedYard = !friend && sheltered;
+      if (protectedYard) {
+        a.awake = false;
+        a.wind = 0;
+        a.followUp = false;
+        a.hesitate = 0;
+      }
+      const roaming =
+        !friend &&
+        started &&
+        band.update(a, dt, elapsedDay, protectedYard ? 60 : d);
       if (d > 53 && !a.friend && !a.raiding && !a.withdraw) {
         tag.hidden = true;
         band.stow(a);
@@ -3300,6 +3404,7 @@ function snapshot() {
     watch: band.snapshot(),
     pests: pests.snapshot(),
     troll: trolls.snapshot(),
+    forging: forging.elapsed,
     brokenCrates,
   };
 }
@@ -3312,10 +3417,10 @@ function persist() {
   lastSave = performance.now();
 }
 function updateBlade() {
-  steel.setColorAt(2, color.set([0, 0x65869c, 0x329eb7, 0xe9af37][blade]));
-  steel.instanceColor.needsUpdate = true;
+  finishSword(steel, blade);
 }
 function enterGame(state) {
+  forging.reset();
   active = false;
   release();
   fx.reset();
@@ -3437,11 +3542,16 @@ function enterGame(state) {
   active = true;
   captureMouse();
   update(0);
+  if (state.forging != null) {
+    forging.begin(state.forging, blade);
+    update(0);
+  }
   restartClock();
   persist();
   if (!store.available) note("Autosave unavailable · Back up in Pause");
 }
 function showTitle() {
+  forging.reset();
   active = false;
   paused = true;
   unlockMouse();

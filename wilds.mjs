@@ -19,6 +19,14 @@ export const southTrail = (z) =>
       : -63 + 5 * sin((z - 64) * 0.095);
 export const forgeX = -60,
   forgeZ = 98;
+export const southHomes = [
+  [-70, 88],
+  [-55, 88],
+];
+export const inYard = (x, z) => (x - forgeX) ** 2 + (z - forgeZ) ** 2 <= 8 ** 2;
+// Keep a buffer beyond axe reach. Patrols can pass around the village.
+export const vikingGround = (x, z) =>
+  (x - forgeX) ** 2 + (z - forgeZ) ** 2 > 13 ** 2;
 export const landmarks = [
   [-159, Math.round(westTrail(-159)), "Crowstone"],
   [Math.round(southTrail(108)), 108, "Southwatch"],
@@ -47,7 +55,7 @@ export function extend(x, z, base, raw) {
     base,
     floor(min(shore * 0.56, -base * 0.55 + max(0, -raw - 8) * 0.25, hills)),
   );
-  const rim = max(0, abs(x - forgeX) - 4, abs(z - forgeZ) - 4);
+  const rim = max(0, -74 - x, x + 51, 83 - z, z - 102);
   return rim < 6 ? min(5 + rim, max(5 - rim, h)) : h;
 }
 export function trailDistance(x, z) {
@@ -104,7 +112,7 @@ export function outcrops({ pine, ground, solid, box, scatter }) {
   for (let x = x0 + 2; x < 25; x += 2)
     for (let z = -66; z < 126; z += 2) {
       if (
-        hypot(x - forgeX, z - forgeZ) < 8 ||
+        (x >= -77 && x <= -48 && z >= 80 && z <= 102) ||
         (x >= -123 && z <= 75) ||
         ground(x, z) < 0.5 ||
         trailDistance(x, z) < 3 ||

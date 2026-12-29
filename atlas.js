@@ -1,4 +1,4 @@
-import { landmarks, forgeX, forgeZ } from "./wilds.mjs";
+import { southHomes, landmarks, forgeX, forgeZ } from "./wilds.mjs";
 import { towns, camps, halls } from "./layout.mjs";
 import { ashwick } from "./cut-rope";
 import { midZ, span } from "./fjord";
@@ -527,6 +527,11 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
     );
   }
   word("N", cx, cz + 0.2, 7, foam, "Cinzel");
+  for (const [x, z] of southHomes) {
+    box(x - 2.7, z - 4, 5.4, 8, "#382e27");
+    box(x - 2.35, z - 3.7, 4.7, 7.4, "#b86640");
+    box(x - 0.22, z - 3.7, 0.44, 7.4, foam);
+  }
   box(forgeX - 1, forgeZ - 1, 5, 3, "#512720");
   box(forgeX - 0.7, forgeZ - 0.7, 4.4, 2.4, "#dc8844");
   word("Forge", forgeX + 12, forgeZ, 4, foam, "Barlow");

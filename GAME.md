@@ -98,7 +98,7 @@ Choose **Pause** and **Island map**, or press **M** during play. Pinch, scroll o
 
 Voxgaard spans 233 metres east to west and 265 metres north to south. The terrain has 31,332 square metres of land and reaches 22 metres above sea level. These numbers use the one-metre terrain cells at or above sea level, excluding open water and the bridge and pier decks. The map shows relief, contours every two metres, spot heights, woodland, settlements, camps, ruins and existing roads. The full-size export in **Voxgaard-Topography.png** has no player marker.
 
-Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Arne works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. If you hurt him, he needs until dawn to forgive you.
+Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Arne works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. He takes your blade and returns it after five hammer strikes. An interrupted upgrade resumes from the last autosave. Vikings keep clear of the forge yard. If the forge is closed, sleep for free in either of the two halls just north of it. If you hurt him, he needs until dawn to forgive you.
 
 Forest trolls hunt from 18:00 until 06:00. They are two to four levels above you, can outrun you and hit hard. Stay on the roads or rest until dawn. Villagers start warning you at 16:00.
 
@@ -203,13 +203,13 @@ Run node clip.cjs --horns with FFmpeg on PATH to recreate it.
 
 ## Village life
 
-The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes four minutes of simulation time and stops in menus. Find Astrid at the loom, Inga in the barley, Arne at the bench and Leif on the pier. Ten workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
+The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes four minutes of simulation time and stops in menus. Find Astrid at the loom, Inga in the barley, Arne at the Southwatch forge and Leif on the pier. Liv and Oddvar tend the stalls near the forge. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
 
 Animal movement reserves room for each animal’s head, feet and hindquarters even while turning or lowering its head to graze. Pigs, sheep and hens try another direction if a lantern, building, fence or neighbour blocks their path. A restored crate prompts a check for a clear spot nearby.
 
 Villagers can spot a living Viking within 5.7 metres, including one standing guard. Solid walls interrupt sight. When threatened, workers stow tools and put distance between themselves and the nearest attacker. They try a second hall if the first entrance is guarded. After the Viking leaves or falls, they wait a few seconds before returning to their current task. During raids they stay in cover. Saved positions now occupied by a bed move to a nearby clear spot on first load.
 
-All eleven halls have stone-edged fires, suspended cooking pots, timber benches with folded fleeces, wool bedding and carved stag headboards. Look for dyed yarn in the weaver’s house and painted shields or tool racks above the sleeping platforms. The two side aisles and the space by each entrance stay open. 
+All thirteen halls have stone-edged fires, suspended cooking pots, timber benches with folded fleeces, wool bedding and carved stag headboards. Look for dyed yarn in the weaver’s house and painted shields or tool racks above the sleeping platforms. The two side aisles and the space by each entrance stay open.
 
 Rats dart between the storehouses and snakes wind through the grass and across trails. Get within three metres, look down and use the sword when the animal’s label appears. Rats earn 1 trust and snakes earn 2, up to 100. You can recover trust even if villagers have stopped giving you supplies. Pests leave your raider tally, XP and iron unchanged. They return after at least 82 seconds of play once you move away. Saving and reopening preserves that delay.
 

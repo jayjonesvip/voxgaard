@@ -1,10 +1,20 @@
-import { x0, z0, size, depth, forgeX, forgeZ } from "./wilds.mjs";
+import {
+  x0,
+  z0,
+  size,
+  depth,
+  forgeX,
+  forgeZ,
+  vikingGround,
+  inYard,
+} from "./wilds.mjs";
+import { forgeDuration } from "./forge.js";
 import { trollHealth } from "./trolls.js";
 import { legacyCredit, levelForXP, maxHealth, rankAt } from "./progression.mjs";
 
 import { crateSites, crateWidth, towns } from "./layout.mjs";
 import { dens, pestDelay } from "./pests.js";
-export const layoutVersion = 8;
+export const layoutVersion = 9;
 const key = "frostholm.watch.v1";
 export const actorFields = [
   "x",
@@ -101,12 +111,13 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     // Elders are appended after the original island roster, never inserted.
     if (
       Array.isArray(s.actors) &&
-      s.actors.length === 20 &&
-      actors.length === 24 &&
-      !s.watch
+      ((s.actors.length === 20 && !s.watch) ||
+        (s.actors.length === 24 &&
+          (s.layout === undefined || s.layout <= 8))) &&
+      actors.length === 26
     ) {
       const roster = originalActors ?? actors.map(captureActor);
-      s.actors.push(...roster.slice(20).map((a) => ({ ...a })));
+      s.actors.push(...roster.slice(s.actors.length).map((a) => ({ ...a })));
     }
     if (s.brokenCrates === undefined) {
       // Old saves can have characters standing where a roadside crate now sits.
@@ -131,6 +142,16 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(x, x0, x0 + size - 1) &&
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
+    if (
+      s.forging != null &&
+      (!num(s.forging, 0, forgeDuration) ||
+        s.blade >= 3 ||
+        !s.hp ||
+        s.passage?.ride ||
+        s.passage?.island ||
+        !inYard(s.x, s.z))
+    )
+      return null;
     const giant = s.troll;
     if (
       giant !== undefined &&
@@ -152,7 +173,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 4 ||
         s.layout === 5 ||
         s.layout === 6 ||
-        s.layout === 7) &&
+        s.layout === 7 ||
+        s.layout === 8) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {
@@ -166,19 +188,21 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout >= 4 ? (x, z, w) => can(x, z, w, s.brokenCrates) : canRestore;
       // Move only obstructed characters, starting with the closest clear spot.
       function clearPosition(p, kx, kz) {
+        const valid = (x, z, w) =>
+          (p.id !== -1 || vikingGround(x, z)) && free(x, z, w);
         const u = p[kx],
           v = p[kz];
         if (
           !num(u, x0, x0 + size - 1) ||
           !num(v, z0, z0 + depth - 1) ||
-          free(u, v, 0.3)
+          valid(u, v, 0.3)
         )
           return;
         for (let radius = 0.5; radius <= 32; radius += 0.5)
           for (let i = 0; i < 48; i++) {
             const x = u + Math.cos((i * Math.PI) / 24) * radius,
               z = v + Math.sin((i * Math.PI) / 24) * radius;
-            if (free(x, z, 0.42)) {
+            if (valid(x, z, 0.42)) {
               p[kx] = x;
               p[kz] = z;
               return;
@@ -192,7 +216,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       }
       // Move only the former joiner. Keep his personal trust and the player's progress.
       const smith = s.actors.find((a) => a.id === 7);
-      if (smith)
+      if (smith && s.layout !== 8)
         Object.assign(smith, {
           x: forgeX,
           z: forgeZ + 1,
@@ -299,6 +323,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         !actorFlags.every((k) => typeof a[k] === "boolean") ||
         !position(a.x, a.z) ||
         !position(a.homeX, a.homeZ) ||
+        (!friend &&
+          (!vikingGround(a.x, a.z) || !vikingGround(a.homeX, a.homeZ))) ||
         !num(a.size, 0.7, 1.05) ||
         !num(a.life, 0, friend ? 42 : rankAt(a.level).hp) ||
         (friend &&

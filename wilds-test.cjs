@@ -30,7 +30,7 @@ window.checkWilds=()=>{
  throw Error("broken trail from "+x+","+z+" at "+JSON.stringify(todo.sort((a,b)=>b[1]-a[1]).slice(0,6)));
  }
  roadTrip(-108,-2,-159,2);roadTrip(-63,48,-67,106);
- const legacy=JSON.parse(JSON.stringify(initial));legacy.layout=7;delete legacy.troll;
+ const legacy=JSON.parse(JSON.stringify(initial));legacy.layout=7;legacy.actors=legacy.actors.slice(0,24);delete legacy.troll;
  Object.assign(legacy.actors.find(a=>a.id===7),{x:4,z:-5.9,homeX:4,homeZ:-5.9,personalTrust:95});
  const migrated=store.parse(JSON.stringify(legacy))?.actors.find(a=>a.id===7);
  check(migrated?.x===forgeX&&migrated.z===forgeZ+1&&migrated.personalTrust===95,"migration");
@@ -39,11 +39,25 @@ window.checkWilds=()=>{
  for(let i=0;i<180;i++)life.routine(smith,1/30,h,i/30,null,false);
  check(abs(smith.x-forgeX-(h===20?2.95:0))<.25,"shift "+h);
  }
+ // A Viking already winding up loses aggro on entering the yard.
+ enterGame(initial);Object.assign(player,{x:forgeX,z:forgeZ-7.9});start();
+ const pursuer=patrol[0];Object.assign(pursuer,{x:forgeX,z:forgeZ-13.1,awake:true,wind:.01,attackYaw:0});
+ check(!move(pursuer,0,.25),"yard boundary");update(.03);
+ check(!pursuer.wind&&!pursuer.awake&&hp===100&&threat.hidden,"safe yard");
+ check(posts.every(([x,z])=>vikingGround(x,z)),"safe posts");
+ const old=JSON.parse(JSON.stringify(initial));old.layout=8;old.actors.length=24;Object.assign(old.actors[0],{x:forgeX,z:forgeZ+1});
+ const safe=store.parse(JSON.stringify(old));check(safe?.actors.length===26&&vikingGround(safe.actors[0].x,safe.actors[0].z),"old patrol relocated");
  enterGame(initial);Object.assign(player,{x:forgeX-2.25,z:forgeZ+.8});yaw=pi/2;update(0);
  const button=()=>$("panel").querySelector("button");
  check(near===smith&&atForge()&&trust===0,"forge access");
  iron=6;bread=0;interact();check(button().disabled,"no bread");close();
- bread=2;for(let tier=2;tier<=3;tier++){interact();let buy=button();buy.click();buy.click();check(blade===tier&&bread===3-tier,"forge transaction");}
+ bread=2;for(let tier=2;tier<=3;tier++){interact();let buy=button();buy.click();buy.click();check(forging.active&&blade===tier-1&&bread===3-tier,"one payment");
+ for(let i=0;i<120;i++)update(1/60);
+ check(!rig.root.visible&&blade===tier-1&&$("forging").querySelector("span").textContent==="1 / 5","hammering");
+ strike();check(!hitPending,"no strike while forging");
+ load();check(!rig.root.visible&&forging.active,"forge resume");
+ for(let i=0;i<300;i++)update(1/60);
+ check(!forging.active&&rig.root.visible&&blade===tier&&bread===3-tier,"sword returned");}
  check(iron===0,"iron");load();check(blade===3&&bread===0,"upgraded sword retained");
  enterGame(initial);near=actors.find(a=>a.friend&&!a.elder&&a!==smith);timeOfDay=17;menu("talk");check(/troll/i.test($("panel").innerText),"warning");close();
  enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=100;timeOfDay=18;started=true;update(0);

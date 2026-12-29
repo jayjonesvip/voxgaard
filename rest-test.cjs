@@ -76,12 +76,15 @@ window.checkWake=()=>{
     const [count, bad] = await p.evaluate(() => inspectBeds());
     console.log(count + " houses", bad);
     assert.deepEqual(bad, []);
-    assert.equal(count, 15);
+    assert.equal(count, 17);
     await p.keyboard.press("r");
     assert(await p.isHidden("#modal"));
     for (const [i, elapsed, expected] of [
       [0, 120, 220],
       [11, 210, 220],
+      [12, 155, 220],
+      [15, 220, 460],
+      [16, 440, 460],
       [13, 220, 460],
       [14, 440, 460],
     ]) {

@@ -73,7 +73,7 @@ const gone=!enemy.group.visible&&!enemy.parts.axe.visible
 let fight=[kills,iron,hp,trust]
 player.x=forgeX-2.25;player.z=forgeZ+.8;yaw=pi/2;update(0);interact()
 let loaves=bread;$('panel').querySelector('button').click()
-let upgrade=[blade,iron,loaves-bread];yaw=0
+advance(138);let upgrade=[blade,iron,loaves-bread];yaw=0
 trust=30;let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20)
 menu('talk');$('panel').querySelector('button').click();let gift=[a.helped,bread,tonic,iron]
 advance(20);strike();advance(20);strike();advance(6);let penalty=[trust,a.life,xp,a.fright,a.personalTrust];trust=25

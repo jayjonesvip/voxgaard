@@ -185,15 +185,16 @@ export function village(ctx) {
     block(-0.4, 0.955, 0, 0.72, 0.13, 0.36, 0x6f8090);
     block(-0.4, 1.035, 0, 0.73, 0.035, 0.37, 0xb9ccd1);
     block(-0.815, 0.99, 0, 0.16, 0.09, 0.18, iron);
-    block(-0.4, 1.071, 0.035, 0.55, 0.043, 0.085, 0xff9732);
-    block(-0.09, 1.071, 0.035, 0.18, 0.05, 0.06, 0x49332b);
+
     // Hanging sword sign, facing the main road.
-    block(-0.49, 2.72, 0, 1.39, 0.105, 0.13, wood);
-    block(-0.84, 2.22, 0, 0.1, 0.86, 0.52, 0x783529);
-    for (const y of [1.8, 2.64]) block(-0.84, y, 0, 0.13, 0.067, 0.59, honey);
-    block(-0.906, 2.3, 0, 0.026, 0.47, 0.078, 0xffefce);
-    block(-0.906, 2.03, 0, 0.029, 0.068, 0.33, 0xffc753);
-    block(-0.906, 1.926, 0, 0.03, 0.15, 0.06, 0xffc753);
+    block(0.4, 2.72, 1.18, 0.14, 0.14, 2.46, wood);
+    block(-0.39, 2.72, 2.26, 1.72, 0.14, 0.14, wood);
+    block(-0.84, 2.22, 2.26, 0.1, 0.86, 0.52, 0x783529);
+    for (const y of [1.8, 2.64])
+      block(-0.84, y, 2.26, 0.13, 0.067, 0.59, honey);
+    block(-0.906, 2.3, 2.26, 0.026, 0.47, 0.078, 0xffefce);
+    block(-0.906, 2.03, 2.26, 0.029, 0.068, 0.33, 0xffc753);
+    block(-0.906, 1.926, 2.26, 0.03, 0.15, 0.06, 0xffc753);
 
     // Open-sided timber shelter on the far side of the firebox.
     for (const s of [-1, 1]) {
@@ -266,10 +267,21 @@ export function village(ctx) {
     ],
   ];
   stations[7] = [[0, 1, PI]];
+  // Coordinates are relative to the forge.
+  stations[14] = [
+    [-7, -1, PI],
+    [-4, -3.5, -PI / 2],
+  ];
+  stations[15] = [
+    [6, -0.25, PI],
+    [1.7, -3, PI / 2],
+  ];
+  jobs[14] = ["trading", "carrying grain"];
+  jobs[15] = ["carpentry", "carrying logs"];
   for (const a of friends) {
     a.town =
-      a.id === 7
-        ? -1
+      a.id === 7 || a.id >= 14
+        ? 4
         : a.elder
           ? a.id - 10
           : a.id >= 8
@@ -307,7 +319,7 @@ export function village(ctx) {
   // If the assigned doorway is guarded, use the other hall. Both refuge
   // points lie off the center aisle. Commit to one while the danger lasts.
   function refuge(a, home, enemy) {
-    if (a.id === 7) return home;
+    if (a.town === 4) return home;
     const [x, z] = towns[a.town];
     const north = home[1] < 0;
     const clearance = (doorX, doorZ) =>
@@ -432,13 +444,17 @@ export function village(ctx) {
       a.activity = "getting up";
       return false;
     }
-    let [x, z] = a.id === 7 ? [forgeX, forgeZ] : towns[a.town],
+    let [x, z] = a.town === 4 ? [forgeX, forgeZ] : towns[a.town],
       home =
         a.id === 7
           ? [2.95, 1, -PI / 2]
-          : a.elder
-            ? shelters[4]
-            : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
+          : a.id === 14
+            ? [-11.55, -7.7, PI / 2]
+            : a.id === 15
+              ? [6.55, -7.7, -PI / 2]
+              : a.elder
+                ? shelters[4]
+                : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
     const resting = hour >= 19 || hour < 6;
     const alarm = raid?.town === a.town || !!a.alarm;
     const slot =
