@@ -152,6 +152,7 @@ export const recipes = {
 };
 export const freshGear = () => ({
   owned: [],
+  viking: false,
   ring: null,
   necklace: null,
   cloak: null,
@@ -168,6 +169,7 @@ export function validGear(g) {
   const integer = (x, lo, hi) => Number.isSafeInteger(x) && x >= lo && x <= hi;
   return (
     !!g &&
+    typeof g.viking === "boolean" &&
     Array.isArray(g.owned) &&
     g.owned.length <= dropIds.length &&
     new Set(g.owned).size === g.owned.length &&

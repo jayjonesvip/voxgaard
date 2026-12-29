@@ -377,12 +377,16 @@ export function groundLoot({
     spawn,
     // Keep the special item clear of the guaranteed iron pile.
     roll(source, level, troll, gear, random = Math.random) {
-      const kind = specialDrop(level, troll, gear, drops, random);
+      // Only Viking kills enter this branch. Keep the first ring on the
+      // player's approach to the iron so one pass collects both.
+      const first = !troll && !gear.viking;
+      if (first) gear.viking = true;
+      const kind = first ? "silver" : specialDrop(level, troll, gear, drops, random);
       if (!kind) return;
       let { x, z } = source;
       if (!troll) {
         const a = Math.atan2(player.z - z, player.x - x);
-        for (const offset of [1.35, -1.35, 0]) {
+        for (const offset of first ? [.65, -.65, 0] : [1.35, -1.35, 0]) {
           const u = x + 0.83 * cos(a + offset),
             v = z + 0.83 * sin(a + offset);
           if (open(u, v, 0.23) && abs(ground(u, v) - ground(x, z)) <= 0.5) {

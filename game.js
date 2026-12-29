@@ -1548,7 +1548,8 @@ onresize = () => {
   if (world) requestPaint();
 };
 resize();
-let noticeTime = 0,
+let relicTipTime = 0,
+  noticeTime = 0,
   rewardTime = 0,
   lastAward = -1,
   recentXP = 0,
@@ -1821,6 +1822,7 @@ const spoils = groundLoot({
   collect(kind, count) {
     if (treasures[kind]) {
       const before = maxHealth(level);
+      if (kind === "silver" && !owns(kind)) relicTipTime = 10;
       receive(charms, kind);
       hp += maxHealth(level) - before;
     }
@@ -2858,6 +2860,10 @@ function menu(kind, site) {
           charms.edge = elapsedDay + daySeconds;
         } else {
           charms[slot] = charms[slot] === id ? null : id;
+          if (id === "silver") {
+            relicTipTime = 0;
+            $("relicTip").hidden = true;
+          }
           healSeconds = quietSeconds = 0;
         }
         const scroll = body.scrollTop;
@@ -4106,6 +4112,12 @@ function update(dt) {
   }
   trolls.label();
   warnOfVikings();
+  // Let the pickup receipt play first and keep combat warnings unobstructed.
+  if (relicTipTime > 0) {
+    const safe = threat.hidden && $("quarry").hidden && !sea.state.ride;
+    if (safe) relicTipTime -= dt;
+    $("relicTip").hidden = !safe || relicTipTime > 8 || relicTipTime <= 0;
+  }
   marks.forEach((e, i) => {
     const a = (i * pi) / 36 - yaw;
     e.style.left = 50 + Math.atan2(sin(a), cos(a)) * 40 + "%";
@@ -4226,6 +4238,8 @@ function enterGame(state) {
   $("landing").hidden = $("modal").hidden = $("reward").hidden = true;
   $("hud").hidden = false;
   $("notice").textContent = "";
+  $("relicTip").hidden = true;
+  relicTipTime = 0;
   hurt.reset();
   noticeTime =
     rewardTime =

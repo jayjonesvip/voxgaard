@@ -8,11 +8,32 @@ const test=(ok,msg)=>{if(!ok)throw Error(msg)};
 const save=()=>{const s=store.parse(JSON.stringify(snapshot()));test(s,"invalid save "+forging.craft);enterGame(s)};
 const button=s=>Array.from($("panel").querySelectorAll("button")).find(b=>b.textContent.includes(s));
 const step=n=>{while(n-->0)update(1/60)};
+window.firstRelic=()=>{
+ const original=Math.random;
+ try{
+   Math.random=()=>.99999;
+   const hunter=patrol[0];
+   Object.assign(hunter,{x:0,z:-2,life:1,awake:true});
+   yaw=0;pitch=0;contact(null);
+   test(kills===1&&trust===3&&spoils.snapshot().some(d=>d.kind==="silver"),"guaranteed ring");
+   const old=snapshot();delete old.charms.viking;
+   test(store.parse(JSON.stringify(old)).charms.viking,"legacy kill");
+   save();test(charms.viking&&spoils.snapshot().length===2,"saved first drop");
+   start();keys.w=1;step(19);keys.w=0;step(138);renderGame();
+   test(owns("silver")&&iron===2,"ring and iron");
+   test(!$("relicTip").hidden,"first ring tip");
+ }finally{Math.random=original}
+};
 window.auditGear=()=>{
+ step(490);test($("relicTip").hidden,"tip timeout");
+ save();spoils.roll(player,1,false,charms,()=>.99999);
+ test(!spoils.snapshot().length&&owns("silver"),"no second guarantee");
+ enterGame(initial);
  // Exercise the real kill handlers with fixed rolls, including the base iron.
  const original=Math.random;
  try{
    Math.random=()=>0;
+   charms.viking=true;kills=1;
    const hunter=patrol[0];
    Object.assign(hunter,{x:0,z:-2,life:1,awake:true});
    yaw=0;pitch=0;contact(null);
@@ -21,7 +42,7 @@ window.auditGear=()=>{
    enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=125;timeOfDay=18;started=true;
    for(let i=0;i<100;i++)trolls.tick(1/60,t,elapsedDay,18,level,false);
    test(trolls.actor.life,"troll spawn");trolls.hit(10000,elapsedDay);
-   test(spoils.snapshot().some(d=>d.kind==="deep"),"troll bonus");
+   test(!charms.viking&&spoils.snapshot().some(d=>d.kind==="deep"),"troll bonus");
  }finally{Math.random=original}
  enterGame(initial);
  const legacy=snapshot();delete legacy.charms;delete legacy.relicWork;
@@ -164,6 +185,8 @@ window.showGear=()=>{
       }).outputFiles[0].text,
     });
     assert.deepEqual(errors, []);
+    await p.evaluate(() => firstRelic());
+    await p.screenshot({path:"views/first-relic.png"});
     assert(await p.evaluate(() => auditGear()));
     console.log("Pickups, equipment, powers, legends and saves passed");
     for (const job of ["king", "hide", "bone", "tooth"]) {

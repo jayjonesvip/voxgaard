@@ -164,7 +164,11 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
     // Pending drops belong to the world, never to the pack as well.
-    if (s.charms === undefined) s.charms = freshGear();
+    // Older kill totals also include the one Draugr on Skarvik.
+    const defeatedViking = s.kills > Number(!!s.passage?.slain);
+    if (s.charms === undefined) s.charms = { ...freshGear(), viking: defeatedViking };
+    else if (s.charms && typeof s.charms === "object" && s.charms.viking === undefined)
+      s.charms.viking = defeatedViking;
     if (
       !validGear(s.charms) ||
       s.charms.owned.includes("crown") !== (s.blade === 4) ||

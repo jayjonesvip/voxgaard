@@ -181,7 +181,7 @@ Walk within 1.55 metres of glowing loot to collect it. White marks ordinary supp
 
 ### Relics and rare drops
 
-Vikings can leave an extra item alongside their two iron. The odds rise from 2% at levels 1–2 to 5% at 3–4, 10% at 5–7, 15% at 8–10 and 20% above that. Skarvik hunters use the player’s level. Trolls have a 35% chance below level 8 and a 50% chance from level 8. Four percent of successful rolls try for a legendary item. Once a unique item has dropped, other finds replace repeats. Whetstones can stack and Stonehearts add 5 permanent health each up to 25.
+Your first Viking always drops a Silver arm ring alongside two iron. Equip it under Relics for 10% faster stamina recovery. Subsequent Vikings can leave an extra item alongside their two iron. The odds rise from 2% at levels 1–2 to 5% at 3–4, 10% at 5–7, 15% at 8–10 and 20% above that. Skarvik hunters use the player’s level. Trolls have a 35% chance below level 8 and a 50% chance from level 8. Four percent of successful rolls try for a legendary item. Once a unique item has dropped, other finds replace repeats. Whetstones can stack and Stonehearts add 5 permanent health each up to 25.
 
 Open Inventory, then All relics & materials. Equip one ring, one necklace and one cloak. Passive effects apply as soon as you pick up the item. A whetstone adds 15% damage for one day. A worn Severed Knot saves you from one lethal blow per dawn. At 75 trust, show the four Cut Rope relics to any village elder who is willing to talk. The Ferryman’s Coin keeps Jayvox on his midday and evening schedule every day. You still need Torvox’s introduction and 85 trust.
 
