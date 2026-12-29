@@ -798,18 +798,30 @@ export function passage(ctx) {
         "Blue wool, knotted around a pipe stem. The wood is carved with two words. Ember Cove.",
       );
     } else if (focus.keeper) {
-      if (!(level >= 5 && trust >= 85))
-        say(elderTitle(), "You are not worthy.");
-      else if (s.resent > 0)
+      if (s.resent > 0)
         say(
           elderTitle(),
           "Leave me be until dawn.",
           "Personal trust · " + (100 - s.resent) + "/100",
         );
-      else {
+      else if (level < 5 || trust < 85) {
+        const response = trust >= 85 ? "puff" : level >= 5 ? "study" : "shake";
+        elder.respond(response);
+        say(
+          elderTitle(),
+          {
+            shake:
+              "You are not yet worthy, stranger. Earn the troth of our people and temper your blade in battle. Then perhaps we shall speak.",
+            puff: "The people speak well of you. You have earned their troth, and mine. But what I know is meant for more seasoned warriors. Return when you have seen more battle.",
+            study:
+              "I see the makings of a fine warrior. But a strong sword does not make an honorable soul. Earn the troth of our people, and I shall share what I know.",
+          }[response],
+        );
+      } else {
+        elder.respond("sea");
         say(
           "Elder Torvox",
-          "Every child born on this island carries Vox in their name. Some carry it first, others last. We all carry the same promise in it. Our troth. Even those who have forgotten what it means.",
+          "You have earned both the respect of our people and the scars of a warrior. Sit by my fire, friend. There is something you should know about the waters beyond Voxgaard…”</p><p>“Every child born on this island carries Vox in their name. Some carry it first, others last. We all carry the same promise in it. Our troth. Even those who have forgotten what it means.",
           "",
           "Torvox",
           "Pipe-smoking elder",
@@ -913,6 +925,7 @@ export function passage(ctx) {
     land,
     resident,
     trustLabel,
+    elder,
     open,
     move,
     hit,
@@ -938,6 +951,7 @@ export function passage(ctx) {
       };
     },
     restore(data, elapsed) {
+      elder.finish();
       clock = elapsed;
       s = { ...fresh(), ...structuredClone(data ?? {}) };
       // Pre-introduction saves may resume on the far shore or on the way home.

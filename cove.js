@@ -217,6 +217,120 @@ export function keeper({ scene, mesh, player }) {
   );
   smoke.frustumCulled = false;
   const o = new T.Object3D();
+  const neck = new T.Group(),
+    portrait = new T.PerspectiveCamera(55, 1, 0.06, 216);
+  g.add(neck);
+  neck.add(parts.body);
+  neck.position.y = 12;
+  const duration = 3.4;
+  let response = "",
+    began = 0,
+    seatedYaw = 0,
+    idleTime = 0;
+  function finish() {
+    if (!response) return;
+    response = "";
+    g.rotation.y = seatedYaw;
+    seated(idleTime, 0, "welcome");
+  }
+  function respond(kind) {
+    response = kind;
+    began = performance.now();
+    seatedYaw = g.rotation.y;
+    g.rotation.y = 0;
+  }
+  function seated(t, u, mood) {
+    const ease = (a, b) => smoothstep(u, a, b);
+    const shake =
+      response === "shake"
+        ? sin(7.6 * u) * ease(0, 0.3) * (1 - ease(1.2, 1.8))
+        : 0;
+    const study =
+      response === "study" ? ease(0, 0.65) * (1 - ease(1.25, 2.1)) : 0;
+    const puff =
+      response === "puff" ? ease(0.25, 1.2) * (1 - ease(1.55, 2.7)) : 0;
+    const turn = response === "sea" ? ease(0.9, 2.25) : 0;
+    const lower =
+      response === "sea"
+        ? ease(0, 0.85)
+        : response === "shake"
+          ? 0.65 * ease(0, 0.32) * (1 - ease(1.55, 2.2))
+          : response === "study"
+            ? 0.45 * study
+            : 0;
+    const lean = 0.16 * turn + 0.09 * study;
+    const breath = 0.1 * sin(t * 3) + 0.23 * puff;
+    parts.torso.position.y = breath;
+    parts.torso.rotation.x = lean;
+    parts.torso.position.z = -6 * lean;
+    neck.position.set(0, 12 + breath, 6 * lean);
+    neck.rotation.set(
+      0.29 * study - 0.1 * puff + 0.06 * lower,
+      0.38 * shake - 0.33 * study + 0.94 * turn,
+      -0.09 * study,
+      "YXZ",
+    );
+    parts.body.position.y = -12;
+    parts.left.rotation.x = parts.right.rotation.x = -1.46;
+    parts.off.rotation.x = -1.62 + 0.65 * lower - 0.1 * puff;
+    parts.off.position.set(4.65, 12 + breath, 1 + 6 * lean);
+    pipe.position.set(
+      0.55 * lower,
+      breath - 3.85 * lower + 0.44 * puff,
+      6 * lean + 0.55 * lower,
+    );
+    man.face.show(mood, t, 0, u >= duration);
+    smoke.material.opacity = 0.32 + 0.22 * puff;
+    for (let i = 0; i < 9; i++) {
+      const a = (t * 0.51 + i / 9) % 1;
+      o.position
+        .set(
+          3.62 + a * (3 + sin(t * 2 + 4 * a)),
+          15.9 + 12 * a,
+          7.7 + a * sin(t + 5 * a),
+        )
+        .add(pipe.position);
+      o.scale.setScalar(
+        (0.42 + a * 1.75) * (1 + 0.65 * puff) * (1 - smoothstep(a, 0.7, 1)),
+      );
+      o.rotation.y = a * 3;
+      o.updateMatrix();
+      smoke.setMatrixAt(i, o.matrix);
+    }
+    smoke.instanceMatrix.needsUpdate = true;
+  }
+  function paint(renderer, now) {
+    // Only the elder moves during dialogue. Never advance the simulation.
+    const u = min(duration, max(0, (now - began) / 1000));
+    seated(
+      idleTime + u,
+      u,
+      response === "study"
+        ? "appraise"
+        : response === "shake"
+          ? "wary"
+          : response === "sea"
+            ? "chat"
+            : "welcome",
+    );
+    const w = innerWidth,
+      h = innerHeight,
+      wide = w > h;
+    const height = max(wide ? 2 : 3.85, ((wide ? 4 : 1.95) * h) / w);
+    portrait.fov = (360 / Math.PI) * Math.atan(height / 4.6);
+    portrait.setViewOffset(
+      w,
+      h,
+      wide ? w * 0.23 : 0,
+      wide ? 0 : h * 0.265,
+      w,
+      h,
+    );
+    portrait.position.set(48.35, 1.4, -90.06);
+    renderer.clear();
+    renderer.render(scene, portrait);
+    return u < duration;
+  }
   function tick(t, state, dt, yaw) {
     const d = hypot(player.x - 48.35, player.z + 92.7);
     g.visible = d < 49 && !state.island && !state.ride;
@@ -238,44 +352,33 @@ export function keeper({ scene, mesh, player }) {
       0,
     );
     man.pose(t, run, run ? 0 : -0.7);
-    if (!run) {
-      parts.left.rotation.x = parts.right.rotation.x = -1.46;
-      parts.off.rotation.x = -1.51 + 0.08 * sin(t * 2);
-    }
+    idleTime = t;
+    parts.torso.position.y = parts.body.position.y;
+    parts.body.position.y -= 12;
+    if (run) parts.off.position.set(5, 12, 0);
     pipe.visible = smoke.visible = !run;
-    man.face.show(
-      f > 5
-        ? "hurt"
-        : run
-          ? "afraid"
-          : state.resent > 0 && d < 5
-            ? "angry"
-            : d < 4
-              ? "welcome"
-              : "calm",
-      t,
-      d,
-    );
-    if (!run && d < 18) {
-      for (let i = 0; i < 9; i++) {
-        const a = (t * 0.51 + i / 9) % 1;
-        o.position.set(
-          3.62 + a * (3 + sin(t * 2 + 4 * a)),
-          15.9 + 12 * a,
-          7.7 + a * sin(t + 5 * a),
-        );
-        o.scale.setScalar((0.42 + a * 1.75) * (1 - smoothstep(a, 0.7, 1)));
-        o.rotation.y = a * 3;
-        o.updateMatrix();
-        smoke.setMatrixAt(i, o.matrix);
-      }
-      smoke.instanceMatrix.needsUpdate = true;
-    }
+    if (run) man.face.show(f > 5 ? "hurt" : "afraid", t, d);
+    else if (d < 18)
+      seated(
+        t,
+        0,
+        state.resent > 0 && d < 5 ? "angry" : d < 4 ? "welcome" : "calm",
+      );
+    else parts.left.rotation.x = parts.right.rotation.x = -1.46;
     return (
       !run &&
       d < 3.38 &&
       (48.35 - player.x) * sin(yaw) + (player.z + 92.36) * cos(yaw) > d * 0.67
     );
   }
-  return { tick, g };
+  return {
+    tick,
+    g,
+    respond,
+    finish,
+    paint,
+    get speaking() {
+      return !!response;
+    },
+  };
 }

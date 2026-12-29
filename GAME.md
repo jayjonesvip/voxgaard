@@ -30,7 +30,7 @@ Run `node pacing-test.cjs` for deterministic browser gameplay with controlled ca
 
 ## Skarvik and the crossing
 
-Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvox beside the shore fire at level 5 or higher with at least 85 village trust. Hearing his story unlocks Jayvox. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
+Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvox beside the shore fire at level 5 or higher with at least 85 village trust. Before you qualify, he shakes his head if you need both, takes a long puff if you need experience, or studies your sword if you need trust. Once you qualify he lowers his pipe and turns toward the sea. Hearing his story unlocks Jayvox. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
 
 The pier east of Raven’s Rest is Jayvox’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. Approach the end of the pier and talk to him at 85 village trust. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available. Saves also work in the boat.
 

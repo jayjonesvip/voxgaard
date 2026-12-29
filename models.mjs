@@ -480,7 +480,7 @@ export function sword() {
   return { blade: a };
 }
 
-export function elderFigure(id) {
+export function elderFigure(id, staff = true) {
   const woman = id % 2 === 1;
   const [dye, trim] = [
     [0x36496c, 0xcf9f52],
@@ -534,6 +534,8 @@ export function elderFigure(id) {
     b(s * 3.46, 12.33, 2.77, 2.13, 1.26, 0.85, 0xc8bba5, -s * 0.33);
     b(s * 3.14, 11.62, 3.3, 0.89, 0.89, 0.34, trim, 0.785);
   }
+  // The seated pipe smoker needs his free hand for the bowl.
+  if (!staff) return p;
   // A forked ash staff in the free hand.
   p.off.push(
     [5, 6.71, 3.43, 0.65, 13.25, 0.68, 0x77401e],

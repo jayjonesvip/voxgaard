@@ -9,7 +9,7 @@ export function islandFigure(kind) {
     stenvox = kind === "Stenvox";
   const data =
     kind === "Torvox"
-      ? elderFigure(12)
+      ? elderFigure(12, false)
       : elder
         ? elderFigure(11)
         : row
@@ -73,6 +73,17 @@ export function human(mesh, parent, kind) {
   if (kind !== "Jayvox") g.userData.grounded = true;
   g.scale.setScalar(dead ? 0.109 : stenvox ? 0.103 : elder ? 0.084 : 0.091);
   let parts = {};
+  // Keep the beard and facial instances together on a movable neck.
+  if (kind === "Torvox") {
+    const head = (b) => b[1] > 12.5 || b[2] >= 3.3;
+    const torso = data.body.filter((b) => !head(b));
+    parts.torso = mesh(torso, g, true, undefined, {
+      data: { ...data, body: torso },
+      key: "body",
+      seed: kind.charCodeAt(0),
+    });
+    data.body = data.body.filter(head);
+  }
   for (const [k, list] of Object.entries(data)) {
     const [x, y, z] = joints[k],
       par = k === "axe" ? parts.arm : k === "shield" ? parts.off : g;

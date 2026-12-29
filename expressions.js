@@ -8,6 +8,7 @@ const poses = {
   laugh: [0.12, -0.14, 0.46, 1.56, 0.73, 0.36, 0.22],
   chat: [0.14, -0.05, 0.99, 1.18, 0.49, 0.12, 0],
   afraid: [0.26, -0.36, 1.24, 0.68, 0.86, -0.06, 0],
+  appraise: [0.04, 0.13, 0.84, 1.3, 0.24, -0.07, 0],
   wary: [0.02, 0.21, 0.84, 1.26, 0.25, -0.18, 0],
   angry: [-0.09, 0.47, 0.78, 1.36, 0.31, -0.31, 0],
   hunt: [-0.07, 0.33, 0.84, 1.57, 0.39, -0.18, 0],
@@ -35,21 +36,25 @@ export function expression(body, blocks, seed = 0) {
     lastBlink = -1,
     lastGaze = -99,
     lastMouth = -1;
-  function show(name, time, d = 0) {
+  function show(name, time, d = 0, held = false) {
     if (d > 16) return;
     const [lift, slope, opening, width, height, smile, teeth] = poses[name];
     const t = time + phase * 17,
       beat = t % period;
-    const blink = d < 8 && opening > 0.1 && name !== "yell" && beat < 0.15;
+    const blink =
+      !held && d < 8 && opening > 0.1 && name !== "yell" && beat < 0.15;
     const shut = blink || opening < 0.1;
     const glancing = d < 8 && (name === "calm" || name === "wary");
-    const gaze = glancing
-      ? t % 5.8 < 0.85
-        ? 0.22
-        : t % 5.8 < 1.53
-          ? -0.19
-          : 0
-      : 0;
+    const gaze =
+      name === "appraise"
+        ? -0.24
+        : glancing
+          ? t % 5.8 < 0.85
+            ? 0.22
+            : t % 5.8 < 1.53
+              ? -0.19
+              : 0
+          : 0;
     const voice =
       (name === "chat" || name === "laugh" || name === "yell") && d < 10
         ? Math.round(sin(t * 16) * 2) * 0.08
@@ -73,6 +78,7 @@ export function expression(body, blocks, seed = 0) {
         case "brow":
           x *= 1 - max(slope, 0) * 0.29;
           y += lift + (name === "wary" && s > 0 ? 0.18 : 0);
+          if (name === "appraise" && s > 0) y += 0.58;
           angle = s * slope;
           w *= 1 + max(slope, 0) * 0.35;
           h *= 1 + max(slope, 0) * 0.67;

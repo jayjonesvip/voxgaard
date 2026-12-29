@@ -2364,7 +2364,15 @@ $("rest").textContent = navigator.maxTouchPoints
   ? "Rest until dawn"
   : "Rest until dawn · R";
 let dismissAtlas;
+function endPortrait() {
+  if (!sea.elder.speaking) return;
+  sea.elder.finish();
+  $("modal").classList.remove("fireside");
+  $("hud").hidden = false;
+  requestPaint();
+}
 function close() {
+  endPortrait();
   dismissAtlas?.();
   dismissAtlas = null;
   paused = false;
@@ -2455,6 +2463,7 @@ function atForge() {
   );
 }
 function menu(kind, site) {
+  endPortrait();
   if (forging.active && kind !== "pause") return;
   dismissAtlas?.();
   dismissAtlas = null;
@@ -2493,6 +2502,16 @@ function menu(kind, site) {
   }
   if (kind === "passage") {
     sea.talk(p, btn, close, trust, level);
+    if (sea.elder.speaking) {
+      const lines = document.createElement("div");
+      lines.className = "elderLines";
+      lines.tabIndex = 0;
+      lines.append(...p.querySelectorAll(":scope > :not(h1,button)"));
+      p.lastElementChild.before(lines);
+      $("modal").classList.add("fireside");
+      $("hud").hidden = true;
+      requestPaint();
+    }
     if (dirty) persist();
     return;
   }
@@ -4223,6 +4242,7 @@ function updateBlade() {
   finishSword(steel, blade);
 }
 function enterGame(state) {
+  endPortrait();
   state = { ...state };
   charms = structuredClone(state.charms ?? freshGear());
   quietSeconds = healSeconds = 0;
@@ -4528,7 +4548,8 @@ function frame(now) {
   const drawn = needsPaint && pacer.present(now);
   if (drawn) {
     needsPaint = false;
-    renderGame();
+    if (paused && sea.elder.speaking) needsPaint = sea.elder.paint(r, now);
+    else renderGame();
   }
   if (playing) {
     meter?.record(now, updates, drawn);

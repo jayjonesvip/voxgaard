@@ -11,15 +11,16 @@ const stage=(x,z,y,h,p=-.14)=>{
 const advance=n=>{for(let j=0;j<n;j++)update(.05);renderGame()};
 const reload=()=>{const old=store.parse(JSON.stringify(snapshot()));check(old,"save rejected");enterGame(old)};
 window.first=()=>{
+ enterGame(initial);
  stage(11,-14,2.7,8,-.53);check(!sea.focus?.ferry||sea.focus.label.includes("mooring"),"early");
  stage(11,-14,2.7,12,-.53);interact();check(!$("panel").innerText.includes("Sail to"),"trust");close();
  trust=100;hud();update(0);interact();check(!$("panel").innerText.includes("Sail to")&&!sea.state.introduced,"high trust bypass");close();
  const old=snapshot();delete old.passage.introduced;old.passage.ride=8;enterGame(store.parse(JSON.stringify(old)));check(!sea.state.introduced&&!sea.state.ride&&!sea.state.island,"old outbound bypass");
  stage(48.35,-90.3,0,17,-.26);check(sea.focus?.keeper&&!sea.focus.label.includes("Torvox"),"unnamed elder");
- for(const [rank,score] of [[1,0],[4,100],[5,84],[6,84]]){
+ for(const [rank,score,line] of [[1,0,"not yet worthy"],[4,84,"not yet worthy"],[4,85,"seasoned warriors"],[4,100,"seasoned warriors"],[5,84,"honorable soul"],[6,84,"honorable soul"]]){
   level=rank;xp=xpFloor(level);trust=score;interact();
   const refusal=$("panel").innerText;
-  check(!sea.state.introduced&&refusal.includes("You are not worthy.")&&!/Torvox|Every child|Jayvox|Ashwick|Skarvik|85/.test(refusal),"early unlock "+rank+" "+score);close();
+  check(!sea.state.introduced&&refusal.includes(line)&&sea.elder.speaking&&!/Torvox|Every child|Jayvox|Ashwick|Skarvik|85/.test(refusal),"early unlock "+rank+" "+score);close();
  }
  level=5;xp=xpFloor(level);
  trust=85;sea.state.resent=15;interact();check(!sea.state.introduced&&$("panel").innerText.includes("Leave me be"),"personal trust");close();sea.state.resent=0;
@@ -69,6 +70,25 @@ window.extra=()=>{
  enterGame(base);return audit;
 };
 window.sceneAt=stage;
+window.liveElder=()=>{
+ enterGame(initial);level=5;xp=xpFloor(5);trust=85;
+ stage(48.35,-90.3,0,17,-.26);
+ const clock=elapsedDay;
+ booted=true;
+ interact();
+ window.doneSpeaking=()=>paused && !needsPaint && scheduled===null && elapsedDay===clock;
+};
+window.previewElder=(rank,score)=>{
+ enterGame(initial);level=rank;xp=xpFloor(rank);trust=score;
+ stage(48.35,-90.3,0,17,-.26);
+ interact();
+ const clock=elapsedDay;
+ check(sea.elder.speaking&&paused,"portrait");
+ const now=performance.now();
+ check(sea.elder.paint(r,now+550),"gesture");
+ check(!sea.elder.paint(r,now+3600)&&elapsedDay===clock,"paused finish");
+ sea.elder.paint(r,now+(score<85?650:rank<5?1300:2300));
+};
 window.checkEast=()=>{
  const before={...player};player.x=10;player.z=-121;
  const walkTo=(x,z)=>{for(let i=0;i<100&&Math.hypot(player.x-x,player.z-z)>.01;i++)move(player,clamp(x-player.x,-.08,.08),clamp(z-player.z,-.08,.08));
@@ -123,6 +143,19 @@ window.walkable=()=>{
       loader: { ".mp3": "base64" },
     }).outputFiles[0].text;
     await p.addScriptTag({ content: js });
+    for (const [rank, score] of [
+      [4, 84],
+      [4, 85],
+      [5, 84],
+      [5, 85],
+    ]) {
+      await p.evaluate(([a, b]) => previewElder(a, b), [rank, score]);
+      await p.screenshot({
+        path: "views/elder-" + rank + "-" + score + ".png",
+      });
+      await p.getByRole("button", { name: "Leave", exact: true }).tap();
+    }
+
 
     const shot = (name) =>
       p.screenshot({ path: "views/skarvik-" + name + ".png" });
@@ -178,6 +211,12 @@ window.walkable=()=>{
     await p.evaluate(() => finish());
     await shot("thanks");
     await p.evaluate(() => back());
+    await p.setViewportSize({ width: 1100, height: 650 });
+    await p.evaluate(() => liveElder());
+    await p.waitForFunction(() => doneSpeaking(), null, {timeout:10000});
+    await p.screenshot({ path: "views/elder-wide.png" });
+    await p.getByRole("button", { name: "Leave", exact: true }).tap();
+    assert(await p.isVisible("#hud"));
     assert.deepEqual(errors, []);
     assert(route[1].every(Boolean));
     assert(east.every((a) => a[3] && a[4] >= 0));
