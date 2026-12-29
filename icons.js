@@ -1,4 +1,16 @@
 const icons = {
+  iron: '<path fill="#485767" d="M0 9l4-5 8-2 4 5v4l-10 3-6-2z"/><path fill="#b2cad2" d="M0 9l4-5 8-2 4 5-10 3z"/><path fill="#ecf6f3" d="M2 8l2-4 8-2 1 2-8 2-1 2z"/><path fill="#7895a6" d="M6 10l10-3v3L6 13z"/>',
+  armor:
+    '<path fill="#65331f" d="M2 2h4v2h4V2h4v3h2v4h-3v6H3V9H0V5h2z"/><path fill="#b96532" d="M4 3h2v2h4V3h2v11H4z"/><path fill="#e9964e" d="M2 3h2v4H0V5h2zm10 0h2v2h2v2h-4zM5 6h6v2H5z"/><path fill="#603d32" d="M3 10h10v2H3z"/><path fill="#ffce74" d="M7 10h2v2H7zM4 3h2v2H4zm6 0h2v2h-2z"/>',
+  board:
+    '<path fill="#efbe68" d="M5 0h6v1h2v2h2v2h1v6h-1v2h-2v2h-2v1H5v-1H3v-2H1v-2H0V5h1V3h2V1h2z"/><path fill="#87402b" d="M5 2h6v1h2v2h1v6h-1v2h-2v1H5v-1H3v-2H2V5h1V3h2z"/><path fill="#38988a" d="M5 2h3v6H2V5h1V3h2zm3 6h6v3h-1v2h-2v1H8z"/><path fill="#243745" d="M6 5h4v1h1v4h-1v1H6v-1H5V6h1z"/><path fill="#abc3cd" d="M6 6h4v4H6z"/><path fill="#fff2ce" d="M6 6h3v1H7v2H6z"/>',
+  fish: '<path fill="#75b9c7" d="M0 4l4 3 3-3h6v2h2v2h1v2h-2v1h-2v1H7L4 9l-4 3z"/><path fill="#d4e7df" d="M5 8h10v2h-2v1H7z"/><path fill="#132833" d="M11 6h2v2h-2z"/><path fill="#548198" d="M7 2h3v2H7zM7 12h3v2H7z"/>',
+  map: '<path d="M1 3l5-2 4 2 5-2v12l-5 2-4-2-5 2zM6 1v12m4-10v12" fill="none" stroke="currentColor" stroke-linejoin="round"/>',
+  exit: '<path d="M8 2H2v12h6M5 8h10m-4-4 4 4-4 4" stroke="currentColor" fill="none" stroke-width="1.5"/>',
+  backup:
+    '<path d="M8 1v9m-4-4 4 4 4-4M2 10v4h12v-4" stroke="currentColor" stroke-width="1.5" fill="none"/>',
+  book: '<path d="M1 2l5 1 2 2 2-2 5-1v10l-5 1-2 2-2-2-5-1zM8 5v10" stroke="currentColor" fill="none"/>',
+  play: '<path d="M4 2l10 6-10 6z"/>',
   heart:
     '<path fill="#451d20" d="M0 4h2V2h5v2h2V2h5v2h2v6h-2v2h-2v2h-2v2H6v-2H4v-2H2v-2H0z"/><path fill="#f4413d" d="M1 5h2V3h3v2h4V3h3v2h2v4h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1z"/><path fill="#ffb59c" d="M3 5h3v1H4v2H3z"/>',
   bolt: '<path fill="#53f4cc" stroke="#0e3e35" d="M8 0h6l-4 6h4L4 16l2-7H2z"/>',
@@ -16,13 +28,13 @@ const icons = {
     '<path fill="#9b4b24" d="M1 9h2V7h2V5h2V3h6v1h2v6h-2v2h-3v2H7v1H2v-2H1z"/><path fill="#ef9d38" d="M1 9h2V7h2V5h2V3h6v1h2v3h-2v2h-3v2H8v2H2v-1H1z"/><path fill="#ffda79" d="M1 9h4v2H1zm3-3h3v1h1v2H6V8H4zm4-3h3v1h1v2h-2V5H8z"/>',
   horn: '<path fill="#36212a" d="M4 1h11v6h-1v2h-1v2h-2v2H9v1H6v1H2v-1H1v-2H0V9h2v2h3V9h1V7H5V5H4z"/><path fill="#be692d" d="M5 4h9v3h-1v2h-1v2h-2v1H8v1H6v1H2v-2h4v-2h1V8H6V6H5z"/><path fill="#ffdb91" d="M5 4h8v2h-1v2h-1v2H9v1H7V9H6V6H5z"/><path fill="#fff5cb" d="M6 5h3v2H8v2H7V7H6z"/><path fill="#a3bbc9" d="M4 1h11v4H4zM0 9h2v2h2v3H2v-1H1v-1H0z"/><path fill="#eefaff" d="M4 1h11v2H4zM0 9h2v2H0z"/><path fill="#df263a" d="M5 1h9v2H5zM8 4h3v3H8z"/><path fill="#ff8480" d="M6 1h4v1H6zM8 4h1v1H8z"/><path fill="#fbb636" d="M4 12h2v2H4zM7 4h1v3H7zm4 0h1v3h-1z"/>',
 };
+export function icon(name) {
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">' +
+    icons[name] +
+    "</svg>"
+  );
+}
 document
   .querySelectorAll("[data-icon]")
-  .forEach((e) =>
-    e.insertAdjacentHTML(
-      "afterbegin",
-      '<svg viewBox="0 0 16 16" fill="currentColor">' +
-        icons[e.dataset.icon] +
-        "</svg>",
-    ),
-  );
+  .forEach((e) => e.insertAdjacentHTML("afterbegin", icon(e.dataset.icon)));

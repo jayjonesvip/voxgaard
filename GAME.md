@@ -10,6 +10,8 @@ A successful block costs 1 durability. Huscarls, Jarls and the Draugr cost 2, an
 
 ## Installation
 
+Run `node build.cjs` and deploy the generated docs folder together. The game and its service worker share a build ID. Each new worker stages the matching HTML for offline launch before offering Update & restart in Pause and on the title screen. The game checks on launch, on reconnect, when the page becomes visible and every 15 minutes while visible.
+
 Serve the docs directory from the site root over HTTPS or localhost. Choose Install Voxgaard on the title screen, then open the installed app and start or continue a game. The welcome pack grants 2 bread and 1 tonic once per local profile. Keep a backup before changing browsers. The service worker caches the game for offline launches. Opening the standalone HTML file directly still works without installation.
 
 ## Frame pacing and diagnostics
@@ -167,7 +169,7 @@ Run node clip.cjs --steering with FFmpeg on PATH to reproduce the scripted encou
 
 ## Viking camps and village property
 
-Each of the seven mainland camps has a red crate marked with ivory crossed axes. Breaking one costs no trust and independently rolls a 25% chance of an ambush. A guard nearby can respond, or a hunter can approach from behind. The encounter uses the existing patrol limit. Within 12 metres a red arc points toward a pursuing Viking, with a direction and distance below the crosshair. A close opponent already in your sights yields the warning to flankers.
+Each of the seven mainland camps has a red crate marked with ivory crossed axes. Breaking one costs no trust and independently rolls a 25% chance of an ambush. A guard nearby can respond, or a hunter can approach from behind. The encounter uses the existing patrol limit. Within 12 metres a red warning below the compass shows the direction and distance of a pursuing Viking. A close opponent already in your sights yields the warning to flankers.
 
 Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the workbench in Raven’s Rest. Get close, look down until “Village crate” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
 

@@ -42,7 +42,14 @@ import { longship } from "./landing";
 import { forestTrolls, woodWarning } from "./trolls";
 import { campsites } from "./camps";
 import { trees, groundCover, skerries, crafts } from "./nature";
-import "./icons";
+import {
+  sheet,
+  equipment,
+  provisions,
+  action,
+  toggle,
+  resumeButton,
+} from "./menus";
 import { environment, profiles } from "./world";
 import { createPacer, STEP_SECONDS, diagnostics } from "./pacing.mjs";
 import { figureFinish } from "./character-surfaces";
@@ -1393,6 +1400,15 @@ function refreshShield() {
   wearMarks.count = 4 * Math.floor((100 - percent) / 20);
   wearMarks.visible = wearMarks.count > 0;
 }
+function shieldSparks(count) {
+  // Project the upper lip of the view-model shield into the world camera.
+  // Both cameras share the viewport but have different fields of view.
+  const rim = shield.localToWorld(new T.Vector3(1.25, 5, 0));
+  const distance = 1.38;
+  const scale = distance * Math.tan(camera.fov * Math.PI / 360) / -rim.z;
+  rim.set(rim.x * scale, rim.y * scale, -distance);
+  fx.burst(camera.localToWorld(rim), "block", count);
+}
 function blockImpact(cost, wear) {
   energy -= cost;
   const before = condition(shieldPoints, shieldTier);
@@ -1856,11 +1872,7 @@ function receiveBlow(a, power, baseCost = 7) {
     parried = 0.28;
     impact = 0.15;
     sound(965, 360, 0.18);
-    fx.burst(
-      camera.localToWorld(new T.Vector3(-0.16, -0.06, -1.34)),
-      "block",
-      12,
-    );
+    shieldSparks(12);
     return;
   }
   const before = hp;
@@ -2176,6 +2188,7 @@ function use(i) {
   sound(430, 680, 0.15);
   note(i === 1 ? "Ate bread" : "Drank tonic");
 }
+const walkSpeed = 4, guardSpeed = 2; // metres per second at full input
 let keys = {},
   stickX = 0,
   stickY = 0,
@@ -2239,7 +2252,33 @@ function close() {
 }
 import { smithScene, finishSword } from "./forge";
 import { installMenu, welcomePack } from "./install";
-installMenu();
+let pendingRelease = null;
+function restartForUpdate() {
+  if (!pendingRelease || !store || (active && !paused)) return;
+  if (active) persist();
+  if (!store.available && store.current) {
+    const status = active
+      ? $("panel").querySelector(".saveInfo,.warning")
+      : $("saveStatus");
+    if (status) {
+      status.className = "warning";
+      status.textContent =
+        "Autosave unavailable. Download a backup in Pause before restarting.";
+      status.scrollIntoView({ block: "nearest" });
+    }
+    return;
+  }
+  location.replace("/?build=" + pendingRelease);
+}
+$("titleUpdate").onclick = restartForUpdate;
+installMenu((version) => {
+  pendingRelease = version;
+  $("titleUpdate").hidden = !version;
+  const button = $("pauseUpdate");
+  if (button) button.hidden = !version;
+  if (version && active && !paused)
+    note("Update ready · Open Pause to restart");
+});
 let installPack = false;
 const smith = actors.find((a) => a.friend && a.id === 7);
 const ketvox = actors.find((a) => a.id === 12);
@@ -2319,6 +2358,7 @@ function menu(kind, site) {
       p.append(b);
       return b;
     };
+  delete p.dataset.sheet;
   p.scrollTop = 0;
   if (kind === "rest") {
     p.innerHTML =
@@ -2349,6 +2389,16 @@ function menu(kind, site) {
     return;
   }
   const next = xpFloor(level + 1) - xpCredit;
+  const openSheet = (title, stats) =>
+    sheet(p, kind, title, {
+      level,
+      hp,
+      cap: maxHealth(level),
+      xp,
+      next,
+      base: xpFloor(level) - xpCredit,
+      stats,
+    });
   const summary = `<div class="hero"><span>${xp} XP total</span><b>Level ${level}</b><br>${hp} / ${maxHealth(level)} health · ${next - xp} XP to level ${level + 1}</div>`;
   if (
     near?.personalTrust < 100 &&
@@ -2629,48 +2679,84 @@ function menu(kind, site) {
     lore.show(p, site, near && stories[near.id][0]);
     if (near) btn("Back to " + stories[near.id][0], () => menu("talk"));
   } else if (kind === "bag") {
+    const body = openSheet("Inventory", [
+      ["iron", iron + " iron"],
+      ["people", trust + " trust"],
+      ["blade", kills + " defeated"],
+    ]);
     const tailor = villager(16),
-      smithName = villager(7);
-    p.innerHTML = `<h1>Inventory</h1>${summary}
-    <p>${iron} iron · ${trust} village trust · ${kills} raiders defeated</p>
- ${sea.state.island ? "<p>" + sea.resident(0) + " · " + sea.state.trust[0] + " trust<br>" + sea.resident(1) + " · " + sea.state.trust[1] + " trust</p>" : ""}
-    ${sea.state.taken & 4 ? "<p>Three pieces of grave silver</p>" : ""}${sea.state.taken & 8 ? "<p>Barrow vambrace equipped · +5% armor</p>" : ""}
-    <hr><p>Iron sword · Tier ${blade}<br>${swordDamage(level, blade)} damage per strike</p>`;
-    p.insertAdjacentHTML(
-      "beforeend",
-      blade >= 3
-        ? "<p>Fully upgraded</p>"
-        : `<p class="welcome">Sword upgrade · ${blade * 2} iron + 1 bread<br>Visit ${people.label("Voxjar", "the blacksmith")} at Southwatch. Follow the trail south from Birch Hollow and look for the hanging sword. Open 06:00–19:00. No village trust needed.</p>`,
-    );
-    p.insertAdjacentHTML(
-      "beforeend",
-      "<p>Armor · " +
-        armorNames[armor] +
-        " · Tier " +
-        armor +
-        "<br>" +
-        armorPercent() +
-        "% damage reduction</p>",
-    );
-    if (armor < 3)
-      p.insertAdjacentHTML(
-        "beforeend",
-        `<p class="welcome">${armor < 2 ? armorNames[armor + 1] + " · " + (armor + 2) + " iron<br>" + tailor + " · East Birch Hollow" : mailRings ? "Mail rings × 1 · Fitting included<br>" + tailor + " · East Birch Hollow" : "Mail rings · 4 iron · " + smithName + " in Southwatch<br>Fitting · " + tailor + " in Birch Hollow"} · 06:00–19:00</p>`,
-      );
-    p.insertAdjacentHTML(
-      "beforeend",
-      `<p>${shieldNames[shieldTier]} shield · Tier ${shieldTier}<br>${shieldPoints ? "Durability " + shieldPoints + " / " + shieldCapacity[shieldTier] : "Broken · Cannot block"}${damaged ? "<br>Repair · 1 iron + 1 bread · " + villager(12) + " in Stone Bay" : ""}<br>${shieldTier === 1 ? "Standard block cost" : (shieldTier - 1) * 20 + "% less stamina per block"}</p>` +
-        (shieldTier < 3
-          ? `<p class="welcome">${villager(12)} · Stone Bay · 50 trust<br>${shieldTier * 2} iron + ${shieldTier} bread · 06:00–19:00</p>`
-          : ""),
-    );
-    p.insertAdjacentHTML(
-      "beforeend",
-      "<p>Bread × " + bread + " (+25 health) · Tonic × " + tonic + " (+55)</p>",
-    );
+      smithName = villager(7),
+      shieldMaker = villager(12);
+    const durability = condition(shieldPoints, shieldTier);
+    equipment(body, [
+      {
+        symbol: "sword",
+        name: "Iron sword",
+        tier: blade,
+        stat: swordDamage(level, blade) + " damage per strike",
+        info:
+          blade >= 3
+            ? "Fully upgraded"
+            : `<b>Upgrade · ${blade * 2} iron + 1 bread</b><br>Visit ${people.label("Voxjar", "the blacksmith")} at Southwatch. Follow the trail south from Birch Hollow to the hanging sword.<br>06:00–19:00 · No trust needed`,
+      },
+      {
+        symbol: "armor",
+        name: armor
+          ? armorNames[armor] + (armor < 3 ? " armor" : "")
+          : "Unarmored",
+        tier: armor,
+        stat: armorPercent() + "% damage reduction",
+        extra:
+          armor === 0
+            ? `<span class="maker">${tailor} · Birch Hollow</span>`
+            : "",
+        info:
+          armor >= 3
+            ? "Fully upgraded"
+            : (armor < 2
+                ? `<b>${armorNames[armor + 1]} · ${armor + 2} iron</b>`
+                : mailRings
+                  ? "Mail rings × 1 · Fitting included"
+                  : "<b>Mail rings · 4 iron</b> · " +
+                    smithName +
+                    " in Southwatch<br>Fitting included") +
+              `<br>${tailor} · East Birch Hollow · 06:00–19:00`,
+      },
+      {
+        symbol: "board",
+        name: shieldNames[shieldTier] + " shield",
+        tier: shieldTier,
+        stat: shieldPoints
+          ? `Durability ${shieldPoints} / ${shieldCapacity[shieldTier]}`
+          : "<strong class='broken'>Broken · Cannot block</strong>",
+        extra: `<span class="gauge" data-wear="${$("block").dataset.wear}"><i style="width:${durability}%"></i></span>`,
+        info:
+          (shieldTier === 1
+            ? "Standard block cost"
+            : (shieldTier - 1) * 20 + "% less stamina per block") +
+          (damaged ? "<br><b>Repair · 1 iron + 1 bread</b>" : "") +
+          (shieldTier < 3
+            ? `<br>Upgrade · ${shieldTier * 2} iron + ${shieldTier} bread · ${shieldTrust} trust`
+            : "<br>Fully upgraded") +
+          `<br>${shieldMaker} · Stone Bay · 06:00–19:00`,
+      },
+    ]);
+    const consume = (i) => {
+      if (!paused) return;
+      close();
+      use(i);
+      persist();
+    };
+    const supplies = [
+      ["Bread", "bread", bread, 25, () => consume(1)],
+      ["Tonic", "horn", tonic, 55, () => consume(2)],
+    ];
     if (fish)
-      btn(
-        "Eat salt fish × " + fish + "  ·  +20 health",
+      supplies.push([
+        "Salt fish",
+        "fish",
+        fish,
+        20,
         () => {
           fish--;
           hp = min(maxHealth(level), hp + 20);
@@ -2679,8 +2765,25 @@ function menu(kind, site) {
           sound(430, 660, 0.15);
           note("Ate salt fish");
         },
-        hp >= maxHealth(level),
+      ]);
+    provisions(body, supplies, hp >= maxHealth(level));
+    if (sea.state.island)
+      body.insertAdjacentHTML(
+        "beforeend",
+        `<p>${sea.resident(0)} · ${sea.state.trust[0]} trust<br>${sea.resident(1)} · ${sea.state.trust[1]} trust</p>`,
       );
+    if (sea.state.taken & 4)
+      body.insertAdjacentHTML(
+        "beforeend",
+        "<p>Three pieces of grave silver</p>",
+      );
+    if (sea.state.taken & 8)
+      body.insertAdjacentHTML(
+        "beforeend",
+        "<p>Barrow vambrace equipped · +5% armor</p>",
+      );
+    resumeButton(p, btn("Resume", close));
+    return;
   } else if (kind === "talk" && near?.elder) {
     p.innerHTML = greeting(
       (first ? "" : role(near.id) + " · ") + trust + " trust",
@@ -2791,15 +2894,31 @@ function menu(kind, site) {
     btn("Return to Raven’s Rest", () => enterGame(snapshot()));
     return;
   } else {
-    p.innerHTML =
-      "<h1>Paused</h1>" +
-      summary +
-      `<p>${kills} Vikings defeated · ${life.defenses} raids stopped</p>
-       <p class="${store?.available ? "saveInfo" : "warning"}">${store?.available ? "Saved on this device · " + new Date(store.current.savedAt).toLocaleTimeString() : "Autosave unavailable. Download a backup before you close the game."}</p>`;
-    btn("Resume", close).className = "resume";
-    if (!forging.active) btn("Island map", () => menu("atlas"));
-    btn(store?.available ? "Save & quit" : "Main menu", showTitle);
-    btn("Download backup", () => store?.download());
+    const body = openSheet("Paused", [
+      ["blade", kills + " Vikings defeated"],
+      ["board", life.defenses + " raids stopped"],
+    ]);
+    const restart = btn("Update & restart", restartForUpdate);
+    restart.id = "pauseUpdate";
+    restart.hidden = !pendingRelease;
+    body.prepend(restart);
+    const actions = document.createElement("div");
+    actions.className = "pauseActions";
+    body.append(actions);
+    if (!forging.active)
+      actions.append(
+        action(
+          btn("Island map", () => menu("atlas")),
+          "map",
+        ),
+      );
+    actions.append(
+      action(
+        btn(store?.available ? "Save & quit" : "Main menu", showTitle),
+        "exit",
+      ),
+    );
+    body.insertAdjacentHTML("beforeend", "<h2>Settings</h2>");
     p.insertAdjacentHTML(
       "beforeend",
       `<details><summary>How to play</summary>
@@ -2816,7 +2935,7 @@ function menu(kind, site) {
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
-      <p>Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. A red arc around your aim shows which way to turn toward an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
@@ -2827,8 +2946,11 @@ function menu(kind, site) {
       '<p class="welcome">“' + warning + "”</p>",
     );
   if (kind === "pause") {
+    const body = p.querySelector(".sheetBody");
     const settings = document.createElement("div");
     settings.id = "settings";
+    settings.setAttribute("role", "group");
+    settings.setAttribute("aria-label", "Graphics quality");
     settings.innerHTML = "<p>Graphics quality</p>";
     profiles.forEach((name, index) => {
       const b = document.createElement("button");
@@ -2837,29 +2959,48 @@ function menu(kind, site) {
       b.onclick = () => {
         world.setLevel(index);
         requestPaint();
-        menu("pause");
+        refreshOptions();
       };
       settings.append(b);
     });
-    p.append(settings);
-    btn(
-      "Depth of field & motion blur  ·  " + (world.lens ? "On" : "Off"),
-      () => {
-        world.toggleLens();
-        requestPaint();
-        menu("pause");
-      },
+    body.append(settings);
+    const lens = btn("Depth of field & motion blur", () => {
+      world.toggleLens();
+      requestPaint();
+      refreshOptions();
+    });
+    const soundButton = btn("Sound", () => {
+      audio.toggle();
+      refreshOptions();
+    });
+    function refreshOptions(save = true) {
+      settings
+        .querySelectorAll("button")
+        .forEach((b, i) => b.setAttribute("aria-pressed", i === world.level));
+      lens.textContent = "Depth of field & motion blur";
+      toggle(lens, world.lens);
+      soundButton.textContent = audio.muted ? "Sound off" : "Sound on";
+      toggle(soundButton, !audio.muted);
+      if (save) persist();
+      status.className = store.available ? "saveInfo" : "warning";
+      status.textContent = store.available
+        ? "Saved on this device · " +
+          new Date(store.current.savedAt).toLocaleTimeString()
+        : "Autosave unavailable. Download a backup before you close the game.";
+    }
+    const guide = p.querySelector("details");
+    guide.className = "guide";
+    action(guide.querySelector("summary"), "book");
+    const backup = action(
+      btn("Download backup", () => store.download()),
+      "backup",
     );
-  }
-  if (kind === "pause")
-    btn(
-      audio.muted ? "Sound off · Tap to unmute" : "Sound on · Tap to mute",
-      () => {
-        audio.toggle();
-        menu("pause");
-      },
-    );
-  else btn("Resume", close);
+    backup.className = "backup";
+    const status = document.createElement("div");
+    body.append(lens, soundButton, guide, backup, status);
+    refreshOptions(false);
+    resumeButton(p, btn("Resume", close));
+  } else btn("Resume", close);
 }
 $("pause").onclick = () => menu("pause");
 $("bag").onclick = () => menu("bag");
@@ -3201,8 +3342,7 @@ function raiderAI(a, d, dx, dz, face, dt) {
           if (rank.level >= 3) a.wait += 0.65;
           parried = 0.26;
           impact = 0.19;
-          const p = camera.localToWorld(new T.Vector3(-0.16, -0.065, -1.42));
-          fx.burst(p, "block", 16);
+          shieldSparks(16);
           sound(970, 670, 0.24, 0.11);
           sound(464, 334, 0.3, 0.09);
           audio.brush(3400, 400, 0.2, 0.21);
@@ -3402,7 +3542,7 @@ function update(dt) {
   pitch = clamp(pitch + dt * (key("arrowup") - key("arrowdown")), -1.1, 1.1);
   let f = key("w") - key("s") + stickY,
     s = key("d") - key("a") + stickX,
-    speed = (dt * (guard ? 2 : 4.6)) / max(1, hypot(f, s));
+    speed = (dt * (guard ? guardSpeed : walkSpeed)) / max(1, hypot(f, s));
   const previousStep = floor(bob / pi);
   if (!sea.state.ride)
     bob +=

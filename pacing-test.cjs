@@ -24,17 +24,19 @@ window.exercise=hz=>{
  enterGame(initial);renders=0;
  const person=actors.find(a=>a.friend);person.wait=10;
  keys.w=1;strike();
- let ticks=0,contact,recovered,expired,walk,pose;
+ let ticks=0,contact,recovered,expired,walk,guardWalk,halfStickWalk,pose;
  const simulate=update;
  update=dt=>{
    simulate(dt);ticks++;
    if(!hitPending&&!contact){contact=ticks;pose=[...rig.steel.parent.position.toArray(),...rig.steel.parent.quaternion.toArray(),camera.rotation.z,bob]}
    if(!cool&&!recovered)recovered=ticks;
    if(person.wait<=1e-9&&!expired)expired=ticks;
-   if(ticks===60){walk=Math.hypot(player.x,player.z);keys.w=0}
+   if(ticks===60){walk=Math.hypot(player.x,player.z);keys.w=0;startGuard();stickY=-1}
+   if(ticks===120){guardWalk=walk+player.z;guard=false;stickY=-.5}
+   if(ticks===180){halfStickWalk=walk-guardWalk+player.z;stickY=0}
  };
  for(let i=1;i<=hz*10;i++)pump(1000+i*1000/hz);
- const result={hz,ticks,contact,recovered,expired,walk,pose,energy,elapsedDay,renders,metrics:window.voxgaardPerformance()};
+ const result={hz,ticks,contact,recovered,expired,walk,guardWalk,halfStickWalk,pose,energy,elapsedDay,renders,metrics:window.voxgaardPerformance()};
  function visibility(value){
    Object.defineProperty(document,"hidden",{configurable:true,value});
    document.dispatchEvent(new Event("visibilitychange"));
@@ -112,7 +114,9 @@ window.exercise=hz=>{
       assert.equal(r.recovered, 48);
       assert.equal(r.energy, 100);
       assert(Math.abs(r.elapsedDay - 10) < 1e-8);
-      assert(Math.abs(r.walk - 4.6) < 1e-8);
+      assert(Math.abs(r.walk - 4) < 1e-8);
+      assert(Math.abs(r.guardWalk - 2) < 1e-8);
+      assert(Math.abs(r.halfStickWalk - 2) < 1e-8);
       assert.equal(r.renders, Math.min(hz, 60) * 10);
       assert.equal(r.metrics.skipped, hz * 10 - r.renders);
       assert.equal(r.metrics.ups, 60);

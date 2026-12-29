@@ -2,6 +2,10 @@ const fs = require("node:fs"),
   http = require("node:http"),
   assert = require("node:assert/strict"),
   { chromium } = require("playwright-core");
+const version = fs
+  .readFileSync("docs/index.html", "utf8")
+  .match(/name="voxgaard-build" content="(\w+)"/)[1];
+let deployed = version;
 const server = http.createServer((req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   const file = "docs" + (path === "/" ? "/index.html" : path);
@@ -17,7 +21,9 @@ const server = http.createServer((req, res) => {
     return;
   }
   res.writeHead(200, { "content-type": type });
-  res.end(fs.readFileSync(file));
+  if (file === "docs/index.html" || file === "docs/sw.js")
+    res.end(fs.readFileSync(file, "utf8").replace(version, deployed));
+  else res.end(fs.readFileSync(file));
 });
 (async () => {
   const b = await chromium.launchPersistentContext("", {
@@ -37,8 +43,8 @@ const server = http.createServer((req, res) => {
       p.evaluate(() => JSON.parse(localStorage.getItem("frostholm.watch.v1")));
     await p.goto(url);
     await p.waitForSelector("#newGame");
-    await p.evaluate(async () => {
-      await navigator.serviceWorker.ready;
+    await p.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
+      timeout: 15000,
     });
     const manifest = await p.evaluate(async () =>
       (await fetch(document.querySelector('link[rel="manifest"]').href)).json(),
@@ -86,7 +92,31 @@ const server = http.createServer((req, res) => {
     assert.equal(gift.bread, start.bread + 2);
     assert.equal(gift.tonic, start.tonic + 1);
     assert.equal(gift.installPack, true);
+    // Publish another fingerprint while a standalone game is open. A connection
+    // recovery should stage the release without navigating or resetting play.
+    deployed = "a23b48c4de561789";
+    await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    await p.waitForSelector("#titleUpdate:not([hidden])", {
+      state: "attached",
+      timeout: 18000,
+    });
+    assert(await p.isVisible("#hud"));
+    assert(await p.isHidden("#modal"));
+    assert.equal(
+      await p.getAttribute('meta[name="voxgaard-build"]', "content"),
+      version,
+    );
+    await p.tap("#pause");
+    await p.waitForSelector("#pauseUpdate");
     await p.context().setOffline(true);
+    await p.tap("#pauseUpdate");
+    await p.waitForSelector("#continueGame");
+    assert.equal(
+      await p.getAttribute('meta[name="voxgaard-build"]', "content"),
+      deployed,
+    );
+    assert(await p.isHidden("#titleUpdate"));
+    assert.equal((await getSave()).xp, gift.xp);
     await p.reload();
     await p.waitForSelector("#continueGame");
     await p.tap("#continueGame");
@@ -101,7 +131,7 @@ const server = http.createServer((req, res) => {
     assert.equal((await getSave()).bread, start.bread);
     assert.deepEqual(errors, []);
     console.log(
-      "Manifest icons, offline launch and one-time standalone reward passed",
+      "Manifest, live update, offline restart, saved progress and one-time reward passed",
     );
   } finally {
     await b.close();

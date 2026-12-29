@@ -278,39 +278,42 @@ export function swordRig(view, mesh) {
       smoothstep(-pose[1], 0, 0.74) *
       (1 - smoothstep(pose[2], -0.6, -0.12)) *
       (1 - brace);
-    const pulse = smoothstep(recoil, 0, 0.27);
+    // Lead with the lower rim. Let the elbow absorb the blow over the first
+    // few frames, then settle behind the boss while the guard is held.
+    const pulse = smoothstep(recoil, 0, 0.22) * (1 - smoothstep(recoil, 0.22, 0.28));
+    const tilt = smoothstep(raise, 0.16, 0.98);
     const resting = 1 - brace;
     const drinking = smoothstep(Math.min(sip, 1.58 - sip), 0, 0.14);
     const drop = Math.max(
       drinking,
       broken ? 1 - smoothstep(recoil, 0, 0.2) : 0,
     );
-    const reach = 0.81 - 0.055 * brace - 0.08 * pulse + 0.021 * step * resting;
+    const reach = 0.81 - 0.033 * brace - 0.086 * pulse + 0.021 * step * resting;
     shield.scale.setScalar(
       0.04 * Math.pow(T.MathUtils.clamp(ratio / 0.46, 0.5, 2.2), 0.57),
     );
     shield.rotation.set(
-      -0.16 - 0.15 * brace - 0.19 * pulse,
-      0.79 - 0.54 * brace + 0.135 * pulse + 0.09 * cut,
-      -0.18 + 0.28 * brace + 0.046 * step * resting + 0.12 * pulse,
+      -0.16 + 0.78 * tilt + 0.13 * pulse,
+      0.79 - 0.69 * brace - 0.13 * pulse + 0.09 * cut * resting,
+      -0.18 + 0.24 * brace + 0.046 * step * resting - 0.085 * pulse,
       "YXZ",
     );
     shield.position.set(
       Math.min(ratio, 1.36) *
         reach *
         (-0.78 +
-          0.52 * brace -
-          0.11 * wide -
+          0.68 * brace -
+          0.11 * wide * (1 - brace * 0.56) -
           0.025 * step * resting -
           0.115 * cut * resting -
           0.12 * sweep),
       reach *
         (-0.486 +
-          0.161 * brace -
+          (0.308 - 0.07 * wide) * brace -
           0.024 * step * resting +
           0.007 * Math.sin(time * 2) -
           0.115 * cut * resting +
-          0.032 * pulse -
+          0.082 * pulse -
           0.315 * sweep) -
         drop,
       -reach,
@@ -340,9 +343,9 @@ export function swordRig(view, mesh) {
       // of the frame. The forearm keeps its volume as the wrist turns over.
       const cross = smoothstep(-pose[4], -24, 89);
       const ex = off
-        ? -(0.19 + 0.34 * width) + 0.07 * brace
+        ? -(0.19 + 0.34 * width) + 0.12 * brace
         : 0.37 + 0.34 * width;
-      const ey = off ? -0.74 + 0.21 * brace : -0.62 + 0.5 * cross;
+      const ey = off ? -0.74 + 0.31 * brace : -0.62 + 0.5 * cross;
       toElbow.set(ex, ey, -0.25).sub(arm.position);
       arm.quaternion.setFromUnitVectors(down, toElbow.normalize());
       arm.scale.setScalar(unit);

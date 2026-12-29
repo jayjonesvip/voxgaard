@@ -51,6 +51,18 @@ for (const [width, height] of [
       assert(left.visible&&rig.shield.visible);
     }
   }
+  const bracePose = (raise, recoil) => {
+    rig.animate(1/60,attackDuration,ratio,1,false,false,0,0,0,raise,recoil);
+    return [-5,0,5].map(y=>rig.shield.localToWorld(new T.Vector3(0,y,0)));
+  };
+  const idle = bracePose(0,0);
+  const held = bracePose(1,0);
+  const hit = bracePose(1,0.22);
+  assert(held[0].z < held[2].z, "bottom rim should point toward the attacker");
+  assert(held[0].y > idle[0].y && held[2].y > 0, "guard should cover the front");
+  assert(Math.abs(held[1].clone().project(camera).x) < 0.2, "guard off centre");
+  assert(hit[1].z > held[1].z && hit[0].y > held[0].y, "missing impact recoil");
+  assert(held[1].distanceTo(bracePose(1,0)[1]) < 1e-6, "guard did not settle");
   pose(attackDuration);
   const horn = rig.root.getObjectByName("Tonic horn");
   rig.drink();

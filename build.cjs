@@ -21,14 +21,23 @@ let js = es.buildSync({
   minify: true,
   write: false,
 }).outputFiles[0].text;
+const html = fs
+  .readFileSync("template.html", "utf8")
+  .replace("<!--SITE_HEAD-->", () => site.head("home"))
+  .replace("CINZEL", font("cinzel", 700))
+  .replace("BARLOW", font("barlow-condensed", 600))
+  .replace("GAMECODE", () => js.replace(/<\/script/gi, "<\\/script"));
+const version = require("node:crypto")
+  .createHash("sha256")
+  .update(html)
+  .digest("hex")
+  .slice(0, 16);
 fs.writeFileSync(
   "index.html",
-  fs
-    .readFileSync("template.html", "utf8")
-    .replace("<!--SITE_HEAD-->", () => site.head("home"))
-    .replace("CINZEL", font("cinzel", 700))
-    .replace("BARLOW", font("barlow-condensed", 600))
-    .replace("GAMECODE", () => js.replace(/<\/script/gi, "<\\/script")),
+  html.replace(
+    "<head>",
+    `<head><meta name="voxgaard-build" content="${version}">`,
+  ),
 );
 require("./notices.cjs");
 
@@ -37,5 +46,5 @@ fs.copyFileSync("index.html", "Voxgaard.html");
 if (!process.argv.includes("--diagnostics")) {
   fs.mkdirSync("docs", { recursive: true });
   fs.copyFileSync("index.html", "docs/index.html");
-  site.publish();
+  site.publish(version);
 }

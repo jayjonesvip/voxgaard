@@ -7,7 +7,7 @@ const web =
   location.hostname === "localhost" ||
   location.hostname === "127.0.0.1";
 let promptEvent = null;
-export function installMenu() {
+export function installMenu(onRelease) {
   if (!web) return;
   const button = document.getElementById("installGame"),
     hint = document.getElementById("installHint");
@@ -43,8 +43,63 @@ export function installMenu() {
         "Use your browser’s Install app or Add to Home Screen option. On iPhone, tap Share → Add to Home Screen and open as a web app. Launch from the icon for 2 bread and 1 tonic.";
     };
   }
-  if ("serviceWorker" in navigator)
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) watchReleases(onRelease);
+}
+
+function watchReleases(onRelease) {
+  const sw = navigator.serviceWorker;
+  const version = document.querySelector(
+    'meta[name="voxgaard-build"]',
+  )?.content;
+  if (!version) return;
+  const url = new URL(location.href);
+  if (url.searchParams.get("build") === version) {
+    url.searchParams.delete("build");
+    history.replaceState(history.state, "", url);
+  }
+  // A controller change stages a new launch. Never reload a running game.
+  const askVersion = () => sw.controller?.postMessage("voxgaard-version");
+  sw.addEventListener("controllerchange", askVersion);
+  sw.addEventListener("message", (event) => {
+    const msg = event.data;
+    if (
+      event.source !== sw.controller ||
+      msg?.type !== "voxgaard-version" ||
+      !/^[0-9a-f]{16}$/.test(msg.version)
+    )
+      return;
+    onRelease(msg.version === version ? null : msg.version);
+  });
+  sw.register("/sw.js", { updateViaCache: "none" })
+    .then((registration) => {
+      let checking = false;
+      const check = async () => {
+        if (
+          document.hidden ||
+          !navigator.onLine ||
+          checking ||
+          registration.installing
+        )
+          return;
+        checking = true;
+        try {
+          await registration.update();
+        } catch {
+        } finally {
+          checking = false;
+        }
+      };
+      document.addEventListener("visibilitychange", check);
+      addEventListener("online", check);
+      addEventListener("pageshow", (e) => {
+        if (e.persisted) {
+          askVersion();
+          check();
+        }
+      });
+      setInterval(check, 15 * 60 * 1000);
+    })
+    .catch(() => {});
 }
 // A save marker travels with backups. The local marker also covers New Game.
 export function welcomePack(state, store) {

@@ -41,7 +41,8 @@ window.back=()=>{close();trust=0;sea.state.introduced=false;stage(152,-14,0,3);i
 window.extra=()=>{
  const base=snapshot();check(ground(152,-14)===0,"pier");
  const malformed=structuredClone(base);malformed.passage.trust[0]=101;check(!store.parse(JSON.stringify(malformed)),"bad save accepted");
- keys.w=1;advance(100);keys.w=0;check(player.x>172,"pier exit");
+ // Walk the same 23 metres from the landing at the current walking speed.
+ keys.w=1;advance(Math.ceil(23/(walkSpeed*.05)));keys.w=0;check(player.x>172,"pier exit");
  enterGame(base);
  stage(202.5,-14.1,0,14);interact();check(fish===base.fish+1&&sea.state.trust[0]===0&&trust===85,"fish");
  stage(219,40,Math.PI,14);interact();check(armorPercent()===5,"grave");reload();check(armorPercent()===5,"vambrace");

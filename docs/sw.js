@@ -1,36 +1,73 @@
-// The whole game is one HTML file. Always prefer the live build and keep
-// the most recent successful copy for launches without a connection.
-const cacheName = "voxgaard-launch-v1";
+// The single-file game and this worker carry the same content fingerprint.
+// Install only after the matching game is available on the Pages CDN.
+const version = "cb4a4b90296cbd0d";
+const cacheName = "voxgaard-launch-" + version;
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.add("/")));
+  event.waitUntil(
+    (async () => {
+      const response = await fetch("/?build=" + version, { cache: "no-store" });
+      if (
+        !response.ok ||
+        response.redirected ||
+        !response.headers.get("content-type")?.includes("text/html")
+      )
+        throw Error("Build unavailable");
+      const html = await response.clone().text();
+      if (
+        !html.includes(`<meta name="voxgaard-build" content="${version}">`) ||
+        !html.includes("</body></html>")
+      )
+        throw Error("Build still deploying");
+      const cache = await caches.open(cacheName);
+      await cache.put("/", response);
+      await self.skipWaiting();
+    })(),
+  );
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      for (const key of await caches.keys()) {
+        if (key.startsWith("voxgaard-launch-") && key !== cacheName)
+          await caches.delete(key);
+      }
+    })(),
+  );
+});
+self.addEventListener("message", (event) => {
+  if (event.data === "voxgaard-version")
+    event.source?.postMessage({ type: "voxgaard-version", version });
 });
 self.addEventListener("fetch", (event) => {
   const req = event.request,
     url = new URL(req.url);
   if (
     req.mode !== "navigate" ||
+    req.method !== "GET" ||
     url.origin !== self.location.origin ||
     !["/", "/index.html"].includes(url.pathname)
   )
     return;
-  const response = fetch(req);
-  event.waitUntil(
-    response
-      .then((r) => {
-        if (
-          !r.ok ||
-          r.redirected ||
-          !r.headers.get("content-type")?.includes("text/html")
-        )
-          return;
-        const copy = r.clone();
-        return caches.open(cacheName).then((cache) => cache.put("/", copy));
-      })
-      .catch(() => {}),
-  );
+  // Cold starts prefer the live game. Never overwrite the verified offline copy
+  // with an error page or a partially propagated release.
   event.respondWith(
-    response.catch(
-      async () => (await caches.match("/", { cacheName })) || Response.error(),
-    ),
+    (async () => {
+      const cache = await caches.open(cacheName);
+      if (url.searchParams.get("build") === version) {
+        const staged = await cache.match("/");
+        if (staged) return staged;
+      }
+      let response;
+      try {
+        response = await fetch(req, { cache: "no-cache" });
+        if (
+          response.ok &&
+          response.headers.get("content-type")?.includes("text/html")
+        )
+          return response;
+      } catch {}
+      return (await cache.match("/")) || response || Response.error();
+    })(),
   );
 });

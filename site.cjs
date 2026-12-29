@@ -102,10 +102,13 @@ ${key === "home" ? '<link rel="manifest" href="/manifest.webmanifest"><link rel=
 <meta name="twitter:image:alt" content="${alt}">
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": data })}</script>`;
 }
-function publish() {
+function publish(version) {
+  const worker = fs
+    .readFileSync("site/sw.js", "utf8")
+    .replace("__BUILD_ID__", version);
+  fs.writeFileSync("docs/sw.js", worker);
   for (const file of [
     "manifest.webmanifest",
-    "sw.js",
     "icon-192.png",
     "icon-512.png",
     "maskable-512.png",
