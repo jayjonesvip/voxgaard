@@ -1871,10 +1871,13 @@ function contact(crate) {
     a.tag.hidden = true;
     kills++;
     iron += 2;
-    trust = min(100, trust + 5);
+    const gained = min(100 - trust, 3);
+    trust += gained;
     gainXP(a.rank.xp);
     a.returnAt = elapsedDay + 42 + rand() * 20;
-    note("+2 iron   ·   +5 trust   ·   " + kills + " defeated");
+    note(
+      `+2 iron   ·   ${gained ? `+${gained} trust` : "Trust at maximum"}   ·   ${kills} defeated`,
+    );
   }
   hud();
 }
@@ -2193,7 +2196,7 @@ function menu(kind, site) {
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
-      <p>Look down and slash rats for 2 trust or snakes for 3. A label appears when they’re in reach.</p>
+      <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
       <p>Breaking a village crate costs ${crateCost} trust, even when empty. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 2 / 3 heal · Esc pause</p></details>`,

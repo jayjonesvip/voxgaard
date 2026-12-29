@@ -112,7 +112,7 @@ const { chromium } = require("playwright-core"),
         state.town !== town ||
         (protect &&
           (state.defenses !== 1 ||
-            state.trust !== 20 ||
+            state.trust !== 18 ||
             state.xp !== 60 ||
             state.level !== 1)) ||
         (!protect &&

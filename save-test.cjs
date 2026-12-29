@@ -60,7 +60,7 @@ const read = (p) =>
     assert(
       saved.z < -18 &&
         saved.xp === 30 &&
-        saved.trust === 5 &&
+        saved.trust === 3 &&
         saved.kills === 1,
     );
     assert.equal(saved.actors[0].life, 0);

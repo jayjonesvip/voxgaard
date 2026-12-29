@@ -107,7 +107,7 @@ close();iron=3;menu('bag');panel.querySelectorAll('button')[1].click();close();l
     assert(out.fight[0] >= 1);
     assert.equal(out.upgrade[0], 2);
     assert(out.gift[0]);
-    assert.equal(out.fight[3], 5);
+    assert.equal(out.fight[3], 3);
     assert.equal(out.penalty[0], 30);
     assert.equal(out.penalty[4], 85);
     assert.equal(out.penalty[1], 42);

@@ -159,7 +159,7 @@ export function vermin({ mesh, scene, ground, can, player, clear, audio, fx }) {
       angle: i * 1.57,
       phase: 0,
       name: adder ? "Snake" : "Rat",
-      reward: adder ? 3 : 2,
+      reward: adder ? 2 : 1,
     };
   });
   const label = document.getElementById("quarry");
