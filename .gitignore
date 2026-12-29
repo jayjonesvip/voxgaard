@@ -1,6 +1,7 @@
 node_modules/
 index.html
 !docs/index.html
+!docs/*/index.html
 Voxgaard.html
 views/*
 !views/character-base/

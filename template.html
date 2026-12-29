@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Voxgaard · The Legend of the Cut Rope</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><!--SITE_HEAD--><style>
 @font-face{font-family:Cinzel;src:url(CINZEL)}@font-face{font-family:Barlow;src:url(BARLOW)}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#162631;color:#fff5d8;font:18px Barlow;overflow:hidden}canvas,#hud,#flash,#modal{position:fixed;inset:0;width:100%;height:100%}#hud,#flash{pointer-events:none}#hud{box-shadow:inset 0 0 11vmin #08182655}button{cursor:pointer;pointer-events:auto;font:inherit;color:inherit;border:none;background:none;padding:0}svg{width:64%;height:64%;filter:drop-shadow(1px 2px 1px #0007)}#hud>*{position:absolute}#stats{top:24px;left:25px;width:clamp(150px,21vw,282px);filter:drop-shadow(0 3px 3px #10182388)}.meter{display:flex;align-items:center;height:27px;margin-bottom:3px}.meter svg{width:31px;height:31px;z-index:1}.track{background:#151f26;border:2px solid #ecd098;flex:1;height:18px;margin-left:-4px;transform:skew(-12deg);padding:2px}.fill{height:100%;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#401f23aa calc(10% - 2px) 10%),linear-gradient(#ff7661 20%,#dd3432 23% 75%,#ae2326 75%)}.meter+ .meter{width:84%;height:18px}.meter+.meter svg{height:23px}.meter+.meter .track{height:12px;border-width:1px}#energy{background:#50d9bb}#trust{display:inline-flex;align-items:center;background:#11212bd9;border:1px solid #edcd9055;padding:3px 10px 3px 6px;margin:8px 0;gap:6px;letter-spacing:1px;font-size:15px}#trust svg{width:21px;height:21px}
 #nav{top:19px;left:50%;transform:translateX(-50%);width:min(32vw,410px);text-align:center;text-shadow:1px 2px 3px #152631,0 0 5px #152631}#scale{position:relative;height:32px;background:linear-gradient(90deg,transparent,#12243496 30% 70%,transparent);mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent);overflow:hidden}#scale i{position:absolute;bottom:5px;width:1px;height:6px;background:#fff0cf}#scale b{position:absolute;transform:translateX(-50%);font:17px Cinzel;top:4px}#place{font:18px Cinzel;letter-spacing:3px;margin-top:11px;white-space:nowrap}#nav:after{content:'';position:absolute;top:23px;left:calc(50% - 1px);background:#ffcf6d;width:2px;height:8px;box-shadow:0 0 2px #352417}
@@ -127,6 +127,11 @@ details{margin:12px 0}summary{cursor:pointer;color:#ffe2ad}#panel .resume{backgr
 #hud.island #trust span{display:none}
 #hud.island #rep{font:15px Barlow;letter-spacing:.2px}
 body.mouseAim #hud :is(#stick,#attack,#block){display:none}
+#landing nav{display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;border-top:1px solid #dfb47750}
+#landing nav span{color:#80ccc2;font-size:9px}
+#landing nav a{display:inline-flex;align-items:center;color:#ffe1a8;min-height:44px;text-underline-offset:4px;text-decoration-color:#d6b47988;padding:0 6px}
+#landing nav a:hover,#landing nav a:focus-visible{color:white;text-decoration-color:currentColor}
+@media(max-height:680px){#landing header{margin-bottom:8px}#landing nav{font-size:16px}}
 </style></head><body>
 <div id="flash" aria-hidden="true"><div id="bruise"></div>
 <svg id="cleave" viewBox="0 0 800 500" preserveAspectRatio="none">
@@ -146,14 +151,14 @@ body.mouseAim #hud :is(#stick,#attack,#block){display:none}
 <button id="attack" class="round" aria-label="Strike" data-icon="blade"></button><button id="block" class="round" aria-label="Guard" data-icon="shield"></button>
 <div id="belt"><button class="tile" aria-label="Sword" data-icon="sword"></button><button class="tile" aria-label="Eat bread" data-icon="bread"><small id="bread"></small></button><button class="tile" aria-label="Drink tonic" data-icon="horn"><small id="tonic"></small></button></div>
 <div id="voice" role="status" hidden></div><div id="messages" role="status"><div id="reward" hidden></div><div id="notice"></div></div><button id="talk" hidden></button><button id="rest" hidden></button></div><div id="modal" hidden><article id="panel"></article></div>
-<main id="landing" hidden>
+<main id="landing">
 <header><svg viewBox="0 0 250 54" fill="none" stroke="#ffd791" stroke-width="2">
 <defs><g id="hemp"><path d="M3 27h26l8-5h53l10 5h9m-106 0h26l8 5h53l10-5" stroke-width="2.4"/><path d="M36 32l7-10m3 10 7-10m3 10 7-10m3 10 7-10m3 10 7-10m3 10 6-9"/><path d="M96 24l8-5 10 2 4-4m-18 10 12 1 5-3m-21 6 7 4 8-1 5 4" stroke-width="3"/><path d="M86 20v14m5-14v14" stroke="#7adbd0" stroke-width="3"/></g></defs>
 <use href="#hemp"/><use href="#hemp" transform="translate(250) scale(-1 1)"/>
 <path fill="#fff1bf" stroke="none" d="M136 1l-7 24-17 28 9-27z"/>
 <path d="M104 15l21-13 5 3m16 10-8-5m-34 29 7 4m9 6 5 3 21-13"/>
 </svg><h1>Voxgaard</h1><div>The Legend of the Cut Rope</div></header>
-<section><div id="choices">
+<section><div id="choices" hidden>
 <p id="saveDetail" hidden></p>
 <button id="continueGame">Continue Game</button>
 <button id="newGame">New Game</button>
@@ -162,5 +167,7 @@ body.mouseAim #hud :is(#stick,#attack,#block){display:none}
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
 </div>
 <div id="confirmGame" hidden><p id="confirmText"></p><button id="cancelGame" class="primary">Cancel</button><button id="replaceGame">Replace save</button></div>
+<noscript><p>Enable JavaScript and WebGL 2 to play Voxgaard.</p></noscript>
+<nav aria-label="Game information"><a href="https://voxgaard.com/about/">About the Game</a><span aria-hidden="true">◆</span><a href="https://voxgaard.com/how-to-play/">How to Play</a></nav>
 </section></main>
 <script>GAMECODE</script></body></html>

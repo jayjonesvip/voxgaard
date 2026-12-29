@@ -1,7 +1,7 @@
 # voxgaard
 voxel viking game
 
-[Play Voxgaard — The Legend of the Cut Rope](https://jayjonesvip.github.io/voxgaard/)
+[Play Voxgaard — The Legend of the Cut Rope](https://voxgaard.com/) · [About the Game](https://voxgaard.com/about/) · [How to Play](https://voxgaard.com/how-to-play/)
 
 Open the link in a WebGL 2 browser. The game supports portrait touch controls and desktop play. Progress saves in the current browser. Use the Pause menu to transfer a backup from an offline copy.
 
@@ -13,4 +13,4 @@ Run `npm ci` and `npm run build` with Node.js installed. Open `index.html` local
 
 ## Publishing
 
-GitHub Pages serves `docs/` from `main`. A release build updates `docs/index.html` with all assets embedded. Commit the rebuilt page alongside source changes. Diagnostic builds leave the published page untouched.
+GitHub Pages serves `docs/` from `main`. A release build updates `docs/index.html` with all assets embedded. Edit the guide content and styles in `site/` and search metadata in `site.cjs`. The same build regenerates both guides, robots.txt and the sitemap. Keep the gameplay screenshots in `docs/` and commit the rebuilt files alongside source changes. Run `node site-test.cjs` to check navigation and metadata locally. Diagnostic builds leave the published page untouched.

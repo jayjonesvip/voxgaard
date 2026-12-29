@@ -1,5 +1,6 @@
 const fs = require("fs"),
   es = require("esbuild");
+const site = require("./site.cjs");
 const font = (n, w) =>
   "data:font/woff2;base64," +
   fs.readFileSync(
@@ -24,6 +25,7 @@ fs.writeFileSync(
   "index.html",
   fs
     .readFileSync("template.html", "utf8")
+    .replace("<!--SITE_HEAD-->", () => site.head("home"))
     .replace("CINZEL", font("cinzel", 700))
     .replace("BARLOW", font("barlow-condensed", 600))
     .replace("GAMECODE", () => js.replace(/<\/script/gi, "<\\/script")),
@@ -35,4 +37,5 @@ fs.copyFileSync("index.html", "Voxgaard.html");
 if (!process.argv.includes("--diagnostics")) {
   fs.mkdirSync("docs", { recursive: true });
   fs.copyFileSync("index.html", "docs/index.html");
+  site.publish();
 }
