@@ -583,7 +583,7 @@ export function passage(ctx) {
       s.trust = [100, 100];
       s.grudge = [0, 0];
       stenvox.anger = 0;
-      ctx.reward(210, 6, true);
+      ctx.reward(210, 6, a);
       note("Draugr laid to rest · Both trust you");
     } else {
       const raider = crew.indexOf(a),
@@ -604,7 +604,7 @@ export function passage(ctx) {
       ctx.reward(
         raider >= 0 ? 60 : rat ? 5 : 18,
         raider >= 0 ? 2 : 0,
-        raider >= 0,
+        a,
       );
       note(
         a.name + " defeated" + (earned ? " · +" + value + " local trust" : ""),
@@ -620,7 +620,7 @@ export function passage(ctx) {
       who = a.i === 1 ? 1 : 0;
     change(who, -cost);
     if (!a.crate && !a.fish) change(1, -cost);
-    ctx.loot(a.i);
+    ctx.loot(a.i, a);
     note(
       (a.fish
         ? "Salt fish"
@@ -896,7 +896,7 @@ export function passage(ctx) {
       if (!grudge && like && s.gift[i] !== day)
         btn(i ? "Accept iron" : "Share supper", () => {
           s.gift[i] = day;
-          ctx.loot(i ? 1 : 0, true);
+          ctx.gift(i);
           close();
         });
       if (!grudge && s.trust[i] < 100 && s.gift[i] !== day && ctx.bread() > 0)

@@ -72,8 +72,22 @@ window.smash=()=>{
  step(13);
  check(brokenCrates===sample.bit,"wrong target "+brokenCrates);
  check(can(sample.x,sample.z),"collision remained");
+ check(bread===first.bread&&spoils.snapshot()[0]?.kind==="bread","bread should land before pickup");
+ step(42);
+ const state=snapshot(),loaded=store.parse(JSON.stringify(state));
+ check(loaded && loaded.bread===first.bread && loaded.drops.length===1,"pending pickup not saved");
+ for(const field of [{kind:"bad"},{count:-1},{x:9000},{z:null}]){
+   const drops=[{...state.drops[0],...field}];
+   check(!store.parse(JSON.stringify({...state,drops})),"invalid pickup");
+ }
+ enterGame(loaded);
+ check(spoils.snapshot().length===1,"missing drop after resume");
+ keys.w=1;step(18);keys.w=0;
+ check(!spoils.snapshot().length,"pickup persisted during collection");
+ const packed=store.parse(JSON.stringify(snapshot()));
+ check(packed&&packed.drops.length===0&&packed.bread===first.bread+1,"duplicate after save");
  check(bread===first.bread+1&&iron===first.iron&&tonic===first.tonic,"loot");
- check($("bread").textContent===String(bread)&&$("notice").textContent.includes("+1 bread"),"feedback");
+ check($("bread").textContent===String(bread)&&$("pickup").textContent.includes("+1 bread"),"feedback");
  check(trust===first.trust-3&&xp===0&&kills===0,"reward leaked to progression");
 };
 window.raidCrate=(index=0)=>{
@@ -98,7 +112,7 @@ window.campStrike=()=>{
   Math.random=()=>.2;
   step(1);
   check(brokenCrates===crateSites.find(c=>c.viking).bit && trust===50,"camp strike");
-  check($("notice").textContent.includes("Ambush!")&&bread===first.bread+1,"camp loot and alarm");
+  check($("notice").textContent.includes("Ambush!")&&bread===first.bread&&spoils.snapshot()[0]?.kind==="bread","camp loot and alarm");
   const hunter=patrol.find(a=>a.awake&&dist(a.x,a.z,player.x,player.z)<12);
   check(hunter&&!threat.hidden,"pursuit warning");
  }finally{Math.random=original}

@@ -23,6 +23,7 @@ import {
 } from "./layout.mjs";
 import { dens, pestDelay } from "./pests.js";
 export const layoutVersion = 10;
+export const maxDrops = 64;
 const key = "frostholm.watch.v1";
 export const actorFields = [
   "x",
@@ -161,6 +162,17 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(x, x0, x0 + size - 1) &&
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
+    // Pending drops belong to the world, never to the pack as well.
+    if (s.drops === undefined) s.drops = [];
+    if (
+      !Array.isArray(s.drops) ||
+      s.drops.length > maxDrops ||
+      !s.drops.every(d =>
+        d && ["bread", "tonic", "iron"].includes(d.kind) &&
+        int(d.count, 1, d.kind === "iron" ? 6 : 1) &&
+        (position(d.x, d.z) || (num(d.x, 146, 301) && num(d.z, -84, 83)))
+      )
+    ) return null;
     if (s.installPack !== undefined && typeof s.installPack !== "boolean")
       return null;
     if (s.mailRings === undefined) s.mailRings = false;

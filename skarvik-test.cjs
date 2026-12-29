@@ -32,6 +32,8 @@ window.visit=()=>{stage(194,-13.7,0,13);check(sea.focus?.a?.id===0&&sea.focus.la
 window.cairn=()=>{stage(213,37,Math.PI,.5);check(sea.state.boss>0,"draugr");advance(6)};
 window.finish=()=>{
  armor=3;blade=3;updateBlade();for(let i=0;i<16&&sea.state.boss;i++){strike();advance(14)}
+ const metal=iron+spoils.snapshot().filter(d=>d.kind==="iron").reduce((n,d)=>n+d.count,0);
+ check(metal===6,"Draugr iron drop");
  check(sea.state.slain,"victory "+hp);check(sea.state.trust.every(v=>v===100),"trust");reload();check(sea.state.slain,"slain reload");
  for(let i=1;i>=0;i--){
  const a=sea.actors[i];stage(a.x,a.z+1.55,0,1);check(sea.focus?.a===a,"approach "+i+" "+a.x+" "+a.z);interact();check($("panel").innerText.includes(i?"my axe":"place at my fire"),"gratitude");if(i)close()
@@ -43,6 +45,11 @@ window.extra=()=>{
  const malformed=structuredClone(base);malformed.passage.trust[0]=101;check(!store.parse(JSON.stringify(malformed)),"bad save accepted");
  // Walk the same 23 metres from the landing at the current walking speed.
  keys.w=1;advance(Math.ceil(23/(walkSpeed*.05)));keys.w=0;check(player.x>172,"pier exit");
+ enterGame(base);
+ stage(190,-15.1,0,14,-.53);strike();advance(19);
+ check((sea.state.taken&1)&&bread===base.bread&&spoils.snapshot().some(d=>d.kind==="bread"),"Skarvik crate drop");
+ reload();keys.w=1;advance(6);keys.w=0;
+ check(bread===base.bread+1&&!spoils.snapshot().some(d=>d.kind==="bread"),"island pickup");
  enterGame(base);
  stage(202.5,-14.1,0,14);interact();check(fish===base.fish+1&&sea.state.trust[0]===0&&trust===85,"fish");
  stage(219,40,Math.PI,14);interact();check(armorPercent()===5,"grave");reload();check(armorPercent()===5,"vambrace");

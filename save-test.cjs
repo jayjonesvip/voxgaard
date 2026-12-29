@@ -47,8 +47,10 @@ const read = (p) =>
     await p.waitForFunction(
       () => document.getElementById("xpText").textContent === "30 / 120 XP",
     );
-    await p.keyboard.up("w");
     await p.keyboard.up("Space");
+    // Walk onto the fallen Viking's ingot before checking the saved pack.
+    await p.waitForFunction(() => document.getElementById("pickup").textContent.includes("+2 iron"));
+    await p.keyboard.up("w");
     await p.tap("#bag");
     assert.equal(await p.getByText("Reinforce armor", { exact: false }).count(),0);
     const bag=await p.locator("#panel").innerText();
@@ -70,6 +72,7 @@ const read = (p) =>
     assert.equal(saved.blade, 1);
     assert.equal(saved.armor, 0);
     assert.equal(saved.iron, 2);
+    assert.deepEqual(saved.drops, []);
     await browser.close();
     p = await open();
     assert(await p.isEnabled("#continueGame"));

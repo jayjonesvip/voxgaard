@@ -70,6 +70,10 @@ advance(24)
 const down=enemy.group.rotation.x<-1.5&&enemy.group.scale.y===enemy.size*.1
 advance(130)
 const gone=!enemy.group.visible&&!enemy.parts.axe.visible
+const pile=spoils.snapshot()[0]
+if(iron!==0||pile?.kind!=="iron"||pile.count!==2)throw Error("Missing Viking drop")
+keys.w=1;for(let i=0;i<45&&!iron;i++)advance(1);keys.w=0
+if(iron!==2||spoils.snapshot().length)throw Error("Uncollected iron")
 let fight=[kills,iron,hp,trust]
 player.x=forgeX-2.25;player.z=forgeZ+.8;yaw=pi/2;update(0);interact()
 let loaves=bread;$('panel').querySelector('button').click()

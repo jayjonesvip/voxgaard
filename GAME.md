@@ -177,6 +177,8 @@ Look for a wooden X on the side of a crate. Two stand by the roadside lanterns i
 
 Run node clip.cjs --crates with FFmpeg on PATH to record a new one. The sword swings are scripted and the loot uses the normal random rolls.
 
+Walk within 1.55 metres of glowing loot to collect it. Iron glows blue, bread glows gold and tonic horns glow red. A chime and an item count confirm each pickup. Uncollected drops stay in the save, with room for the latest 64. XP and trust change at the moment of the strike.
+
 Each crate has a 35% chance to contain one item. The chances per crate are 16% for bread, 13% for iron and 6% for tonic. The others are empty. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
 
 At Raven’s Rest, face the six hanging fish on the drying rack beside the pier. Aim at a fish and tap **Steal fish** or press **E**. Each fish costs **5 trust**. Open the satchel and choose **Eat salt fish** to recover up to 20 health. You can carry fish overnight. Empty strings stay empty through saving and reloading until the rack refills at 06:00. Both theft and crate damage affect the trust that controls elder memories and village assistance.

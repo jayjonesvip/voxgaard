@@ -33,6 +33,7 @@ import {
 } from "./fjord.js";
 import { highPass } from "./peak";
 import { damageFeedback } from "./damage";
+import { groundLoot } from "./loot";
 import { createCrates, crateLoot, rollsAmbush } from "./crates";
 import { vermin } from "./pests";
 import { terrain, scatter } from "./terrain";
@@ -1723,6 +1724,18 @@ function start() {
   started = true;
 }
 const fx = effects(scene, ground, audio);
+const spoils = groundLoot({
+  scene, camera, player, ground, audio, fx,
+  receipt: $("pickup"),
+  open: (x, z, radius) => x > 145 ? sea.open(x, z, radius) : can(x, z, radius),
+  collect(kind, count) {
+    if (kind === "iron") iron += count;
+    if (kind === "bread") bread += count;
+    if (kind === "tonic") tonic += count;
+    if (kind === "fish") fish += count;
+    hud();
+  },
+});
 const hurt = damageFeedback(audio);
 let elapsedDay = 0,
   timeOfDay = 8;
@@ -1819,23 +1832,24 @@ sea = passage({
     bread--;
     hud();
   },
-  loot(i, gift = false) {
-    if (gift) {
-      if (i) iron += 2;
-      else bread += 2;
-    } else if (i === 4) fish++;
-    else if (i < 2) {
-      if (i) iron++;
-      else bread++;
-    } else {
-      iron += 3;
-      tonic++;
+  loot(i, source) {
+    if (i === 4) spoils.spawn("fish", 1, source, true);
+    else if (i < 2) spoils.spawn(i ? "iron" : "bread", 1, source);
+    else {
+      spoils.spawn("iron", 3, source, true);
+      spoils.spawn("tonic", 1, source, true);
     }
+  },
+  gift(i) {
+    if (i) iron += 2;
+    else bread += 2;
     hud();
   },
-  reward(points, metal, enemy) {
-    iron += metal;
-    if (enemy) kills++;
+  reward(points, metal, source) {
+    if (metal) {
+      spoils.spawn("iron", metal, source);
+      kills++;
+    }
     gainXP(points);
   },
   depart(back) {
@@ -2024,14 +2038,11 @@ function breakCrate(crate) {
   audio.brush(2600, 210, 0.156, 0.28, 0.002);
   audio.brush(720, 90, 0.26, 0.17);
   sound(164, 51, 0.14, 0.12);
-  if (item === "iron") iron++;
-  if (item === "bread") bread++;
-  if (item === "tonic") tonic++;
   if (item) {
+    spoils.spawn(item, 1, crate);
     fx.burst(pos, "spark", 8);
-    sound(570, 986, 0.24, 0.073);
   }
-  const loot = item ? "Crate  ·  +1 " + item : "Empty crate";
+  const loot = item ? "Dropped " + item : "Empty crate";
   if (!crate.viking) return loseTrust(crateCost, loot);
   const alarm = rollsAmbush() && ambush();
   hud();
@@ -2164,13 +2175,13 @@ function contact(crate) {
   if (a.life <= 0) {
     a.tag.hidden = true;
     kills++;
-    iron += 2;
+    spoils.spawn("iron", 2, a);
     const gained = min(100 - trust, 3);
     trust += gained;
     gainXP(a.rank.xp);
     a.returnAt = elapsedDay + 42 + rand() * 20;
     note(
-      `+2 iron   ·   ${gained ? `+${gained} trust` : "Trust at maximum"}   ·   ${kills} defeated`,
+      `${gained ? `+${gained} trust` : "Trust at maximum"}   ·   ${kills} defeated`,
     );
   }
   hud();
@@ -2940,7 +2951,7 @@ function menu(kind, site) {
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
-      <p>Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Walk close to glowing loot to collect it. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
@@ -3015,10 +3026,10 @@ function interact() {
   if (sea.focus) return menu("passage");
   if (fishTarget && fishTarget === aimFish()) {
     start();
+    spoils.spawn("fish", 1, fishTarget, true);
     setFish(takenFish | fishTarget.bit);
     fishTarget = null;
     $("talk").hidden = true;
-    fish++;
     audio.brush(1100, 210, 0.18, 0.12);
     loseTrust(fishCost, "Stole 1 salt fish");
     return;
@@ -3894,6 +3905,7 @@ function update(dt) {
     runBlend,
   );
   shield.visible = !sea.state.ride;
+  spoils.tick(dt, t, hp > 0 && !sea.state.ride);
   updateFalls(t, x, z);
   world.update(t, timeOfDay, dt);
 }
@@ -3952,6 +3964,7 @@ function snapshot() {
     shieldTier,
     shieldWork: forging.shieldWork,
     brokenCrates,
+    drops: spoils.snapshot(),
   };
 }
 function persist() {
@@ -4076,6 +4089,7 @@ function enterGame(state) {
   pests.restore(state.pests);
   trolls.restore(hp ? state.troll : null);
   sea.restore(state.passage, elapsedDay);
+  spoils.restore(state.drops);
   if (!hp) {
     sea.state.island = false;
     sea.state.ride = 0;
