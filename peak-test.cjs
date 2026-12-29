@@ -136,8 +136,8 @@ window.saveOnMountain=()=>{
       still: roaming.filter(([, d, c]) => d < 0.01 || !c),
     });
     for (const [id, name, expected] of [
-      [0, "Rat", 52],
-      [12, "Snake", 53],
+      [0, "Rat", 2],
+      [12, "Snake", 3],
       [12, "Snake", 100],
     ]) {
       const [type, raw, visible] = await p.evaluate((i) => window.stage(i), id);

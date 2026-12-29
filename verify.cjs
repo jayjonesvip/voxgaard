@@ -73,7 +73,7 @@ const gone=!enemy.group.visible&&!enemy.parts.axe.visible
 let fight=[kills,iron,hp,trust]
 menu('bag');$('panel').querySelector('button').click();close()
 let upgrade=[blade,iron]
-let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20)
+trust=30;let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20)
 menu('talk');$('panel').querySelector('button').click();let gift=[a.helped,bread,tonic,iron]
 advance(20);strike();advance(20);strike();advance(6);let penalty=[trust,a.life,xp,a.fright,a.personalTrust];trust=25
 let b=actors[4];player.x=b.x-1.85;player.z=b.z;yaw=pi/2;advance(1);menu('talk');let refused=$('panel').innerText
@@ -107,12 +107,16 @@ close();iron=3;menu('bag');panel.querySelectorAll('button')[1].click();close();l
     assert(out.fight[0] >= 1);
     assert.equal(out.upgrade[0], 2);
     assert(out.gift[0]);
-    assert.equal(out.penalty[0], out.fight[3]);
+    assert.equal(out.fight[3], 5);
+    assert.equal(out.penalty[0], 30);
     assert.equal(out.penalty[4], 85);
     assert.equal(out.penalty[1], 42);
     assert(out.penalty[3] > 0);
     assert.equal(out.penalty[2], 30, "No XP for knocking down a villager");
-    assert(out.refused.includes("Leave"));
+    assert(
+      !out.refused.includes("Accept bread") &&
+        !out.refused.includes("Tell me a tale"),
+    );
     assert.deepEqual(out.defense, [1, 1]);
     assert.equal(out.healed, 90);
     assert.equal(errors.length, 0);

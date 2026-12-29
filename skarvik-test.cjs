@@ -15,7 +15,13 @@ window.first=()=>{
  stage(11,-14,2.7,12,-.53);interact();check(!$("panel").innerText.includes("Sail to"),"trust");close();
  trust=100;hud();update(0);interact();check(!$("panel").innerText.includes("Sail to")&&!sea.state.introduced,"high trust bypass");close();
  const old=snapshot();delete old.passage.introduced;old.passage.ride=8;enterGame(store.parse(JSON.stringify(old)));check(!sea.state.introduced&&!sea.state.ride&&!sea.state.island,"old outbound bypass");
- stage(48.35,-90.3,0,17,-.26);trust=84;check(sea.focus?.keeper,"elder");interact();check(!sea.state.introduced,"early unlock");close();
+ stage(48.35,-90.3,0,17,-.26);check(sea.focus?.keeper,"elder");
+ for(const [rank,score] of [[1,0],[4,100],[5,84],[6,84]]){
+  level=rank;xp=xpFloor(level);trust=score;interact();
+  const refusal=$("panel").innerText;
+  check(!sea.state.introduced&&refusal.includes("You are not worthy.")&&!/Bjorn|Ashwick|Skarvik|85/.test(refusal),"early unlock "+rank+" "+score);close();
+ }
+ level=5;xp=xpFloor(level);
  trust=85;interact();check(sea.state.introduced&&$("panel").innerText.includes("Skarvik"),"story");close();reload();check(sea.state.introduced,"intro restored");
  stage(11,-14,2.7,12,-.53);hud();update(0);renderGame();check(scene.getObjectByName("Fishing rod").visible,"rod absent");return [sea.land.area,sea.actors.map(a=>[a.name,a.x,a.z,ground(a.x,a.z),sea.open(a.x,a.z)])]
 };

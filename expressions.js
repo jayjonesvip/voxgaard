@@ -141,7 +141,7 @@ export function mood(a, chat, trust) {
     if (a.drop > 0.1) return "hurt";
     if (a.fright || a.alarm) return "afraid";
     if (a.furrowed) return "angry";
-    if (chat) return trust < 30 ? "wary" : trust >= 50 ? "welcome" : "chat";
+    if (chat) return trust <= 25 ? "wary" : trust >= 50 ? "welcome" : "chat";
     if (a.vocalMood) return a.vocalMood;
     return a.atHearth ? "welcome" : "calm";
   }

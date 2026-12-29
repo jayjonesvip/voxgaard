@@ -26,6 +26,20 @@ window.tell=standing=>{
   update(0);renderGame();
   return !!near;
 };
+window.trustBoundary=()=>{
+ const results=[];
+ for(const score of [0,25,26,29,30]){
+   trust=score;
+   for(const elder of [false,true]){
+     near=actors.find(a=>a.friend&&!!a.elder===elder);
+     menu("talk");
+     const text=$("panel").innerText;
+     results.push([text.includes(stories[near.id][2]),text.includes("Tell me a tale"),text.includes("Accept bread"),text.includes("Ashwick"),$("panel").querySelectorAll("button").length]);
+     close()
+   }
+ }
+ return results;
+};
 window.noChange=()=>[bread,tonic,iron,trust,xp,elapsedDay];
 window.checkAlerts=()=>{
   window.storiesView(0);
@@ -113,6 +127,18 @@ window.checkAlerts=()=>{
     await p.evaluate(() => window.tell(10));
     await p.tap("#talk");
     assert.equal(await p.getByText("Tell me a tale").count(), 0);
+    await resume();
+    const rows = await p.evaluate(() => window.trustBoundary());
+    for (const score of [0, 25, 26, 29, 30]) {
+      assert.deepEqual(rows.shift(), [
+        score > 25,
+        score > 25,
+        score >= 30,
+        false,
+        score >= 30 ? 3 : score > 25 ? 2 : 1,
+      ]);
+      assert.deepEqual(rows.shift(), [false, false, false, score > 25, 1]);
+    }
     assert.deepEqual(errors, []);
     console.log(
       "All four carvings, touch and keyboard, dialogue, combat and trust passed",

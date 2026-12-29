@@ -762,7 +762,7 @@ export function passage(ctx) {
       }
     }
   }
-  function talk(panel, btn, close, trust) {
+  function talk(panel, btn, close, trust, level) {
     if (!focus) return close();
     const say = (name, msg, info = "") =>
       (panel.innerHTML =
@@ -773,17 +773,13 @@ export function passage(ctx) {
         "Blue wool, knotted around a pipe stem. The wood is carved with two words. Ember Cove.",
       );
     } else if (focus.keeper) {
-      if (s.resent > 0)
+      if (!(level >= 5 && trust >= 85))
+        say("Elder Torvald", "You are not worthy.");
+      else if (s.resent > 0)
         say(
           "Elder Torvald",
           "Leave me be until dawn.",
           "Personal trust · " + (100 - s.resent) + "/100",
-        );
-      else if (trust < 85)
-        say(
-          "Elder Torvald",
-          "I’ve kept a man’s secret since the night Ashwick burned. Let me hear a few more good words about you first.",
-          trust + " / 85 village trust",
         );
       else {
         say(

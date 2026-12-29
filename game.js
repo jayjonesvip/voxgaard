@@ -80,6 +80,9 @@ const r = new T.WebGLRenderer({
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(70, 1, 0.06, 216);
 document.body.prepend(r.domElement);
+// Keep the static navigation available until WebGL starts. showTitle opens it
+// again when save data and the menu controls are ready.
+$("landing").hidden = true;
 r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFShadowMap;
 r.autoClear = false;
@@ -927,7 +930,7 @@ let actors = [],
   fishTarget = null,
   hp = maxHealth(level),
   energy = 100,
-  trust = 50,
+  trust = 0,
   iron = 0,
   blade = 1,
   armor = 0,
@@ -1978,7 +1981,7 @@ function menu(kind, site) {
     return;
   }
   if (kind === "passage") {
-    sea.talk(p, btn, close, trust);
+    sea.talk(p, btn, close, trust, level);
     if (dirty) persist();
     return;
   }
@@ -2005,6 +2008,20 @@ function menu(kind, site) {
     ["talk", "counsel", "memory", "lore"].includes(kind)
   ) {
     p.innerHTML = `<h1>${stories[near.id][0]}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
+    btn("Resume", close);
+    return;
+  }
+  if (kind === "talk" && near && trust <= 25) {
+    const [name, job] = stories[near.id];
+    const reply = near.elder
+      ? "I keep my counsel, stranger."
+      : [
+          "I’ve work to do. Let me be.",
+          "I don’t know you well enough.",
+          "Keep your questions for another day.",
+          "We’ve only just met, stranger.",
+        ][near.id % 4];
+    p.innerHTML = `<h1>${name}</h1><p>${job} · ${trust} trust</p><hr><p>“${reply}”</p>`;
     btn("Resume", close);
     return;
   }
@@ -2102,7 +2119,7 @@ function menu(kind, site) {
   } else if (kind === "talk" && near) {
     let a = near,
       [name, job, msg] = stories[a.id],
-      ok = trust >= 30;
+      canGive = trust >= 30;
     p.innerHTML =
       "<h1>" +
       name +
@@ -2111,9 +2128,7 @@ function menu(kind, site) {
       " · " +
       trust +
       " trust</p><hr><p>“" +
-      (ok
-        ? msg
-        : "We heard what you did. Leave us alone. Come back when you have earned our trust.") +
+      msg +
       "”</p>";
     if (trust >= 50)
       p.insertAdjacentHTML(
@@ -2127,12 +2142,12 @@ function menu(kind, site) {
           ][a.town] +
           "”</p>",
       );
-    if (ok && life.looted.has(a.town))
+    if (canGive && life.looted.has(a.town))
       p.insertAdjacentHTML(
         "beforeend",
         "<p>Our stores were raided. We can offer supplies again at dawn.</p>",
       );
-    else if (ok && !a.helped)
+    else if (canGive && !a.helped)
       btn("Accept bread, tonic & 1 iron", () => {
         a.helped = true;
         bread++;
@@ -2142,7 +2157,7 @@ function menu(kind, site) {
         close();
         note("Supplies added");
       });
-    if (ok) btn("Tell me a tale", () => menu("lore", lore.sites[a.town]));
+    btn("Tell me a tale", () => menu("lore", lore.sites[a.town]));
   } else if (kind === "dead") {
     p.innerHTML =
       "<h1>You fell</h1>" +
@@ -2174,13 +2189,13 @@ function menu(kind, site) {
       <p>Move with the stick and drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
       <p>Explore the island at your own pace. Patrols return on distant roads. Most are your level or lower. Each level gives you 10 health and 3 damage.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
-      <p>${sea.state.introduced ? "Bjorn moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at 85 village trust."}</p>
+      <p>${sea.state.introduced ? "Bjorn moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Look down and slash rats for 2 trust or snakes for 3. A label appears when they’re in reach.</p>
       <p>Breaking a village crate costs ${crateCost} trust, even when empty. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
-      <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. Villagers offer supplies each day at 30 trust or higher.</p>
+      <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 2 / 3 heal · Esc pause</p></details>`,
     );
   }

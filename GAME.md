@@ -16,7 +16,7 @@ Run `node pacing-test.cjs` for deterministic browser gameplay with controlled ca
 
 ## Skarvik and the crossing
 
-Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvald beside the shore fire at 85 village trust. Hearing his story unlocks Bjorn. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
+Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvald beside the shore fire at level 5 or higher with at least 85 village trust. Hearing his story unlocks Bjorn. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
 
 The pier east of Raven’s Rest is Bjorn’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. Approach the end of the pier and talk to him at 85 village trust. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available. Saves also work in the boat.
 
@@ -250,7 +250,7 @@ The fjord loop and raven calls were made with Sound. Web Audio plays the two cro
 - On desktop, use WASD to move and the mouse to aim. Left-click to attack or hold for repeated swings. Hold the right button to guard. Escape releases the mouse and pauses the game. Arrow keys, Space and Shift also work for looking, attacking and guarding. Press E to talk, I for inventory, and Escape to pause. Use 2 and 3 for food and tonic.
 - Explore Raven’s Rest, Birch Hollow, Stone Bay and Eagle’s Peak in any order. There are no assigned missions. Use the roads, lamps and compass to find your way, or go off the beaten path.
 - Each hunter drops two iron and earns five trust. Open the satchel to improve the sword or armor. Bread restores 25 health and a tonic restores 55.
-- Walk up to a named villager and face them. They flee nearby raiders and offer supplies once per in-game day, with fresh supplies at dawn. Hitting a villager reduces only their personal trust, by 15 for an elder or a woman and 5 for other men. They scowl up close and withhold all help and stories until 06:00, when personal trust returns to 100. Saving and continuing preserves the grudge. They scramble upright, flee and eventually return to their routines. They cannot die, and extra swings during recovery cost no additional trust. Older saves bring back any villagers previously lost. Workers offer gifts at 30 trust. Elders offer counsel at 75. Defending the villages can restore trust.
+- Walk up to a named villager and face them. They flee nearby raiders and offer supplies once per in-game day, with fresh supplies at dawn. Hitting a villager reduces only their personal trust, by 15 for an elder or a woman and 5 for other men. They scowl up close and withhold all help and stories until 06:00, when personal trust returns to 100. Saving and continuing preserves the grudge. They scramble upright, flee and eventually return to their routines. They cannot die, and extra swings during recovery cost no additional trust. Older saves bring back any villagers previously lost. New games start at zero village trust. Workers share stories above 25 trust and offer gifts at 30 trust. Elders offer counsel at 75. Defending the villages can restore trust.
 
 ## Setting and reading
 
@@ -310,7 +310,7 @@ Open the fifteen files in models/ in Blockbench as free models. They include one
 - Run node fjord-test.cjs to check both crossings, the rope rails, a pursuing Viking, the western trail with the bridge blocked, save migration and resuming on the deck. The test also captures the crossing by day and after dark in views/.
 - Run node peak-test.cjs to check the width of the pass, armor, blocks, damage feedback, pest movement and rewards, the trust cap, respawn delays and older bridge saves.
 - The Chrome tests exercised the touch controls, village paths, quiet start, sword, shield, death animation, equipment upgrades, healing and the trust penalty for knocking down a villager.
-- All four villages lost supplies in unattended raid simulations. In the Raven’s Rest and Eagle’s Peak defense tests, defeating the attacker increased trust from 50 to 70. A separate test checked rest at night and replenishment at dawn.
+- All four villages lost supplies in unattended raid simulations. In the Raven’s Rest and Eagle’s Peak defense tests, defeating the attacker increased trust from 0 to 20. A separate test checked rest at night and replenishment at dawn.
 
 - In a 390 × 844 Chrome viewport on Intel graphics the game measured 75 browser animation callbacks per second on all four presets over 90 intervals. The comparison checks reported no WebGL errors. This measures browser cadence in a short stationary scene. Sustained combat, thermal performance and physical phones have not been benchmarked.
 - Comparison pairs use the same position, orientation, hour, graphics preset and viewport. Two cameras are set beside props for framing and are outside the walkable grid in both versions.

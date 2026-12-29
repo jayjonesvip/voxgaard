@@ -60,7 +60,7 @@ const read = (p) =>
     assert(
       saved.z < -18 &&
         saved.xp === 30 &&
-        saved.trust === 55 &&
+        saved.trust === 5 &&
         saved.kills === 1,
     );
     assert.equal(saved.actors[0].life, 0);
@@ -122,7 +122,7 @@ const read = (p) =>
       fresh.xp === 0 &&
         fresh.kills === 0 &&
         fresh.z === 0 &&
-        fresh.trust === 50 &&
+        fresh.trust === 0 &&
         fresh.blade === 1,
     );
     await browser.close();

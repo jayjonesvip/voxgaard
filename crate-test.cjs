@@ -4,7 +4,7 @@ const { chromium } = require("playwright-core"),
   assert = require("node:assert/strict");
 const probe = `
 store=openStore(actors,can,canRestore);
-const first=snapshot();
+const first={...snapshot(),trust:50}; // Give theft and damage penalties room to apply.
 const aimAt=(x,z,tx,tz)=>{
  player.x=x;player.z=z;eye=ground(x,z)+1.65;
  yaw=Math.atan2(tx-x,z-tz);pitch=Math.atan2(ground(tx,tz)+.43-eye,hypot(tx-x,tz-z));

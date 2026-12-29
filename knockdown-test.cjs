@@ -4,7 +4,7 @@ const { chromium } = require("playwright-core"),
   assert = require("node:assert/strict");
 const probe = `
 store=openStore(actors,can,canRestore);
-initial=snapshot();
+initial={...snapshot(),trust:50}; // Verify personal penalties leave positive village trust intact.
 let subject;
 const check=(v,msg)=>{if(!v)throw Error(msg+" "+subject?.id)};
 const advance=n=>{for(let f=0;f<n;f++)update(1/60)};
