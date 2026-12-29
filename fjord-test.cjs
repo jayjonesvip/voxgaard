@@ -3,6 +3,28 @@ const { chromium } = require("playwright-core"),
   fs = require("fs"),
   assert = require("node:assert/strict");
 const probe = `
+window.timeBridge=()=>{
+  // Use the real stick mapping and keyboard update path on the unobstructed deck.
+  $("hud").hidden=false;
+  for(const a of patrol)a.life=0;
+  nextPatrolCheck=Infinity;
+  const times=[];
+  for(const touch of [false,true])for(const fast of [false,true]){
+    release();
+    const dir=touch?1:-1;
+    Object.assign(player,{x:0,z:midZ-dir*12});
+    yaw=touch?Math.PI:0;eye=ground(player.x,player.z)+1.65;
+    if(touch){
+      const r=$("stick").getBoundingClientRect();
+      joy({clientX:r.left+r.width/2,clientY:r.top+r.height*(fast?0:.2)});
+    }else{keys.w=1;keys.v=Number(fast)}
+    let frames=0;
+    while(dir*(player.z-midZ)<12-1e-7&&frames<700){update(1/60);frames++}
+    times.push(frames/60);
+  }
+  release();
+  return times;
+};
 window.bridgeCheck=()=>{
   const p=player, crossings=[],old=[p.x,p.z];
   route(actors[0]);
@@ -120,6 +142,10 @@ window.shot=(x,z,heading,tilt,hour,q)=>{
       assert.equal(status[2], 0);
       await page.screenshot({ path: "views/fjord-" + id + ".png" });
     }
+    await page.setViewportSize({width:390,height:844});
+    const times=await page.evaluate(()=>timeBridge());
+    console.log("Bridge crossing seconds, keyboard and touch",times);
+    assert.deepEqual(times,[10,5,10,5]);
     assert.deepEqual(errors, []);
     assert.equal(result.restored, true);
     assert(result.alternate > 100);

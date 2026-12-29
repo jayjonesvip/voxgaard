@@ -162,23 +162,25 @@ export function swordRig(view, mesh) {
     p[5] = elevation;
     p[6] = roll;
   }
-  function configure(ratio, side, linked, ready, bob, time, elapsed) {
+  function configure(ratio, side, linked, ready, bob, time, elapsed, run) {
     const width = Math.min(ratio, 1.07),
       wide = smoothstep(ratio, 0.55, 1.25);
     const unit =
       0.032 * Math.pow(T.MathUtils.clamp(ratio / 0.95, 0.24, 1), 0.53);
-    const idleX = 0.625 + 0.047 * ready + 0.014 * Math.sin(bob) + 0.18 * wide;
+    const step = Math.sin(bob), drive = run * Math.cos(bob);
+    const idleX = 0.625 + 0.047 * ready + (0.014 + 0.042 * run) * step + 0.18 * wide;
     const idleY =
       -0.483 +
-      0.017 * Math.sin(bob) +
+      (0.017 + 0.045 * run) * step +
       0.009 * Math.sin(time * 2) -
       0.02 * ready;
-    const idleAz = 23 + 18 * wide,
-      idleEl = 66 - 6 * wide;
-    frame(8, idleX, idleY, 0.72, idleAz, idleEl, 30);
+    const idleAz = 23 + 18 * wide + 5 * drive,
+      idleEl = 66 - 6 * wide + run * (5 * step - 4),
+      idleDepth = 0.72 + 0.042 * run * step;
+    frame(8, idleX, idleY, idleDepth, idleAz, idleEl, 30 + 4 * drive);
     if (elapsed === attackDuration) return unit;
     if (linked) frame(0, 0.76 * side, -0.57, 0.739, 92 * side, -9, 60);
-    else frame(0, idleX, idleY, 0.72, idleAz, idleEl, 30);
+    else frame(0, idleX, idleY, idleDepth, idleAz, idleEl, 30 + 4 * drive);
     // Draw the sword up to the striking shoulder before extending.
     frame(
       1,
@@ -245,9 +247,12 @@ export function swordRig(view, mesh) {
     raise,
     recoil = 0,
     broken = false,
+    run = 0,
   ) {
     const width = Math.min(ratio, 1.07);
-    const unit = configure(ratio, side, linked, ready, bob, time, elapsed);
+    // Settle the running motion as the hands brace or enter a cut.
+    run *= (1 - smoothstep(raise, 0, 1)) * (1 - smoothstep(elapsed, 0, 0.15) + smoothstep(elapsed, chainTime, attackDuration));
+    const unit = configure(ratio, side, linked, ready, bob, time, elapsed, run);
     const samples =
       elapsed >= cutStart && elapsed - dt < 0.41
         ? Math.max(1, Math.ceil(dt * 120))
@@ -288,14 +293,14 @@ export function swordRig(view, mesh) {
       drinking,
       broken ? 1 - smoothstep(recoil, 0, 0.2) : 0,
     );
-    const reach = 0.81 - 0.033 * brace - 0.086 * pulse + 0.021 * step * resting;
+    const reach = 0.81 - 0.033 * brace - 0.086 * pulse + (0.021 - 0.060 * run) * step * resting;
     shield.scale.setScalar(
       0.04 * Math.pow(T.MathUtils.clamp(ratio / 0.46, 0.5, 2.2), 0.57),
     );
     shield.rotation.set(
       -0.16 + 0.78 * tilt + 0.13 * pulse,
       0.79 - 0.69 * brace - 0.13 * pulse + 0.09 * cut * resting,
-      -0.18 + 0.24 * brace + 0.046 * step * resting - 0.085 * pulse,
+      -0.18 + 0.24 * brace + (0.046 + 0.055 * run) * step * resting - 0.085 * pulse,
       "YXZ",
     );
     shield.position.set(
@@ -304,13 +309,13 @@ export function swordRig(view, mesh) {
         (-0.78 +
           0.68 * brace -
           0.11 * wide * (1 - brace * 0.56) -
-          0.025 * step * resting -
+          (0.025 + 0.045 * run) * step * resting -
           0.115 * cut * resting -
           0.12 * sweep),
       reach *
         (-0.486 +
           (0.308 - 0.07 * wide) * brace -
-          0.024 * step * resting +
+          (0.024 + 0.043 * run) * step * resting +
           0.007 * Math.sin(time * 2) -
           0.115 * cut * resting +
           0.082 * pulse -

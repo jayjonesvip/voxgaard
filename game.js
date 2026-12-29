@@ -1045,6 +1045,7 @@ let actors = [],
   cool = 0,
   t = 0,
   bob = 0,
+  runBlend = 0,
   near = null,
   carving = null,
   nextPatrolCheck = 0,
@@ -2188,10 +2189,12 @@ function use(i) {
   sound(430, 680, 0.15);
   note(i === 1 ? "Ate bread" : "Drank tonic");
 }
-const walkSpeed = 4, guardSpeed = 2; // metres per second at full input
+// Metres per second. The 24 m fjord deck takes 10 s walking, 5 s running.
+const walkSpeed = 2.4, runSpeed = 4.8, guardSpeed = 2;
 let keys = {},
   stickX = 0,
   stickY = 0,
+  stickRun = false,
   look = null,
   stick = null,
   holding = false;
@@ -2199,6 +2202,8 @@ function release() {
   mouseShield = false;
   keys = {};
   stickX = stickY = 0;
+  stickRun = false;
+  $("stick").classList.remove("running");
   guard = holding = queuedCut = false;
   look = stick = null;
   $("nub").style.transform = "";
@@ -2923,7 +2928,7 @@ function menu(kind, site) {
       "beforeend",
       `<details><summary>How to play</summary>
       <p>Stand beside a bed inside a house and tap Rest until dawn or press R. Wake at 06:00 with full health and stamina for free.</p>
-      <p>Move with the stick and drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
+      <p>Push the stick halfway to walk or to the rim to run. Drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
       <p>Explore the island at your own pace. Patrols return on distant roads. Most are your level or lower. Each level gives you 10 health and 3 damage.</p>
       <p>Blocks wear down your shield. The guard ring turns yellow at 50% and red at 20%. At zero you can’t block. The shield maker in Stone Bay repairs any tier for 1 iron and 1 bread from 06:00 to 19:00.</p>
       <p>At 50 trust, bring iron and bread to the blue shield bench in Stone Bay from 06:00 to 19:00. Reinforced oak saves 20% stamina per block and iron-bound saves 40%.</p>
@@ -2937,7 +2942,7 @@ function menu(kind, site) {
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
       <p>Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
-      <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
+      <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
   }
   if (warning)
@@ -3051,7 +3056,10 @@ function joy(e) {
     w = rect.width / 2,
     x = e.clientX - rect.left - w,
     y = e.clientY - rect.top - w,
-    n = max(w * 0.62, hypot(x, y));
+    distance = hypot(x, y),
+    n = max(w * 0.55, distance);
+  // A broad walking band and separate thresholds prevent speed flicker.
+  stickRun = distance >= w * (stickRun ? 0.76 : 0.92);
   stickX = x / n;
   stickY = -y / n;
   $("nub").style.transform =
@@ -3063,6 +3071,8 @@ press(
   () => {
     stick = null;
     stickX = stickY = 0;
+    stickRun = false;
+    $("stick").classList.remove("running");
     $("nub").style.transform = "";
   },
 );
@@ -3540,17 +3550,22 @@ function update(dt) {
   let key = (k) => keys[k] || 0;
   yaw += (key("arrowright") - key("arrowleft")) * dt * 2.1;
   pitch = clamp(pitch + dt * (key("arrowup") - key("arrowdown")), -1.1, 1.1);
-  let f = key("w") - key("s") + stickY,
+  const f = key("w") - key("s") + stickY,
     s = key("d") - key("a") + stickX,
-    speed = (dt * (guard ? guardSpeed : walkSpeed)) / max(1, hypot(f, s));
+    running = !guard && !sea.state.ride && (stickRun || keys.v),
+    pace = guard ? guardSpeed : running ? runSpeed : walkSpeed,
+    speed = (dt * pace) / max(1, hypot(f, s));
+  if (stick !== null) $("stick").classList.toggle("running", !!running);
   const previousStep = floor(bob / pi);
-  if (!sea.state.ride)
-    bob +=
-      (away ? sea.move : move)(
-        player,
-        (sin(yaw) * f + cos(yaw) * s) * speed,
-        (-cos(yaw) * f + sin(yaw) * s) * speed,
-      ) * 2.1;
+  const travelled = sea.state.ride ? 0 : (away ? sea.move : move)(
+    player,
+    (sin(yaw) * f + cos(yaw) * s) * speed,
+    (-cos(yaw) * f + sin(yaw) * s) * speed,
+  );
+  // Footfalls and opposing arm swings share one phase, including on slopes.
+  bob += travelled * 2.1;
+  const stride = dt > 0 ? sw(travelled / dt, walkSpeed, runSpeed) : 0;
+  runBlend = T.MathUtils.damp(runBlend, stride, 14, dt);
   let { x, z } = player;
   if (started) {
     elapsedDay += dt;
@@ -3876,6 +3891,7 @@ function update(dt) {
     raise,
     parried,
     shieldPoints === 0,
+    runBlend,
   );
   shield.visible = !sea.state.ride;
   updateFalls(t, x, z);
@@ -3971,6 +3987,7 @@ function enterGame(state) {
     raise =
     ready =
     cool =
+    runBlend =
     bob =
       0;
   goal = lastAward = -1;

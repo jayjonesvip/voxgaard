@@ -2,6 +2,8 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
+Walk with WASD or push the stick about halfway. Hold V while moving or push the stick to the rim to run. The rim lights up while running. Walking covers 2.4 metres per second and running covers 4.8. Guarding limits movement to 2 metres per second.
+
 ## Shield wear, repair and upgrades
 
 Find Ketvox at the blue shield bench on the east side of Stone Bay between 06:00 and 19:00. He repairs any damaged or broken shield for 1 iron and 1 bread when the village is safe. Repairs are available at any village trust. If you hit him, he still refuses until dawn. Upgrades require 50 trust and also restore full durability. Reinforced oak costs 2 iron and 1 bread. Iron-bound costs 4 iron and 2 bread. Successful blocks cost 20% and 40% less stamina respectively than with oak. The final handoff equips your shield. Continue Game resumes unfinished work.

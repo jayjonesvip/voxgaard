@@ -58,10 +58,10 @@ advance(1);route(actors[0]);let reach=actors.map(a=>steps[idx(Math.round(a.x),Ma
 let sizeCheck=heights.filter(h=>h>=0).length
 start(); advance(400); // Waiting at spawn never activates an enemy.
 const quiet=hp===100&&actors.every(a=>!a.awake)
-keys.w=1;advance(90);
+keys.w=1;advance(Math.round(18 / (walkSpeed * .05)));
 const peaceful=actors.every(a=>!a.awake)
 let enemy=actors[0]
-for(let n=0;n<100&&enemy.wind===0;n++)advance(1)
+for(let n=0;n<180&&enemy.wind===0;n++)advance(1)
 let gap=dist(enemy.x,enemy.z,player.x,player.z)
 guard=true;advance(19);let blocked=[hp,energy];guard=false;advance(47);let wounded=hp;
 keys.w=0;holding=true;advance(20);holding=false

@@ -51,6 +51,16 @@ for (const [width, height] of [
       assert(left.visible&&rig.shield.visible);
     }
   }
+  const stridePose = (phase,run) => {
+    rig.animate(1/60,attackDuration,ratio,1,false,false,0,phase,0,0,0,false,run);
+    return [rig.steel.parent.position.y,rig.shield.position.y];
+  };
+  const stride = run => {
+    const a=stridePose(Math.PI/2,run),b=stridePose(-Math.PI/2,run);
+    return [a[0]-b[0],b[1]-a[1]];
+  };
+  const walk=stride(0),run=stride(1);
+  for(let i=0;i<2;i++)assert(run[i]>walk[i] && walk[i]>0,"opposing arm drive");
   const bracePose = (raise, recoil) => {
     rig.animate(1/60,attackDuration,ratio,1,false,false,0,0,0,raise,recoil);
     return [-5,0,5].map(y=>rig.shield.localToWorld(new T.Vector3(0,y,0)));
