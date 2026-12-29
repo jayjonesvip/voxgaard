@@ -601,11 +601,7 @@ export function passage(ctx) {
           change(b.id, value);
           earned = true;
         }
-      ctx.reward(
-        raider >= 0 ? 60 : rat ? 5 : 18,
-        raider >= 0 ? 2 : 0,
-        a,
-      );
+      ctx.reward(raider >= 0 ? 60 : rat ? 5 : 18, raider >= 0 ? 2 : 0, a);
       note(
         a.name + " defeated" + (earned ? " · +" + value + " local trust" : ""),
       );
@@ -654,7 +650,7 @@ export function passage(ctx) {
     }
     const here = s.island ? dock : home,
       at = (h >= 11 && h < 14) || (h >= 17 && h < 20);
-    const absent = day % 4 === 3,
+    const absent = day % 4 === 3 && !ctx.coin(),
       phase = max(
         smooth(h, 10.4, 11) - smooth(h, 14, 14.6),
         smooth(h, 16.4, 17) - smooth(h, 20, 20.6),
@@ -830,7 +826,9 @@ export function passage(ctx) {
       if (!moored)
         say(
           "The mooring",
-          "A frayed blue knot. The ferryman ties up around midday and before dusk. Some days he stays across the water.",
+          ctx.coin()
+            ? "A silver token fits the notch. The ferryman will be here at midday and before dusk, every day."
+            : "A frayed blue knot. The ferryman ties up around midday and before dusk. Some days he stays across the water.",
         );
       else {
         say(
@@ -843,7 +841,9 @@ export function passage(ctx) {
                 ? "There are things across that water best left alone."
                 : trust < 85
                   ? "I know what you did at Ashwick. Give me time."
-                  : "Get in. And keep that sword sheathed.",
+                  : ctx.coin()
+                    ? "I know that coin. For you I’ll row even on my day off. Keep it."
+                    : "Get in. And keep that sword sheathed.",
           s.island
             ? "Passage to Raven’s Rest"
             : "Skarvik · " + trust + " village trust (85 needed)",

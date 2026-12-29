@@ -34,6 +34,19 @@ export function splits(z = 1.12) {
 
 // Reverse of the carried round. Recessed oak, painted rim, leather cross
 // straps and a raised wooden grip. The gloved hand closes around z=3.
+export function boneTrim() {
+  const boxes = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5,
+      x = 4.78 * Math.cos(a),
+      y = 4.78 * Math.sin(a);
+    boxes.push(
+      [x, y, 0.91, 0.49, 1.26, 0.25, 0xffdda1, a],
+      [x, y, 1.065, 0.31, 0.26, 0.13, 0x9f5524, a],
+    );
+  }
+  return boxes;
+}
 export function innerShield(tier) {
   const trim = [0, 0x945326, 0x176764, 0x2b4662][tier],
     iron = tier === 3 ? 0x96acba : 0x50403a;

@@ -159,6 +159,18 @@
 }
 #aim{left:50%;top:50%;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 2px black);width:22px;height:22px;background:radial-gradient(circle,white 1.5px,transparent 2px),linear-gradient(white,white) center top/2px 6px,linear-gradient(white,white) center bottom/2px 6px,linear-gradient(white,white) left center/6px 2px,linear-gradient(white,white) right center/6px 2px;background-repeat:no-repeat}
 #pickup:not(:empty){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;color:#ffe09d}
+.relicSlots,.relicTabs{display:flex;gap:6px;margin:0 auto 10px}
+#panel[data-sheet] .relicSlots button,#panel[data-sheet] .relicTabs button{flex:1;min-width:0;text-transform:capitalize;padding:3px;gap:2px;font-size:16px}
+#panel[data-sheet] .relicSlots button{flex-direction:column;background:#10232a;border:1px solid var(--tint,#846b4d);border-radius:4px;color:var(--bone)}
+#panel[data-sheet] .relicSlots i{height:30px;font:25px Cinzel;color:var(--gold)}
+#panel .relicSlots svg{width:36px;height:34px}
+#panel[data-sheet] .relicTabs [aria-pressed=true]{background:var(--gold);color:#12232a}
+.relicRow{display:grid;grid-template-columns:52px 1fr;gap:9px;align-items:center;background:#11252ccc;border:1px solid #b8985b59;border-left:3px solid var(--tint);margin:7px 0;padding:10px;text-align:left;font:16px/1.22 Barlow;color:#e0e5dc}
+.relicRow small{display:block;color:var(--tint);text-transform:uppercase;font-size:13px;letter-spacing:.08em}
+#panel .relicArt svg{width:50px;height:50px;filter:drop-shadow(0 2px 3px #0009)}
+.relicRow strong{display:block;font-size:20px;color:var(--ivory);margin:2px 0 4px}
+#panel[data-sheet] .relicRow button{grid-column:2;font-size:16px;min-height:40px}
+#pickup span{display:inline-flex;align-items:center;gap:5px}
 #pickup svg{width:1.25em;height:1.25em}
 #pickup svg:not(:first-child){margin-left:6px}
 #messages:has(#reward[hidden]+#notice:empty+#pickup:empty),[hidden]{display:none!important}
@@ -241,6 +253,7 @@ details{margin:12px 0}summary{cursor:pointer;color:#ffe2ad}#panel .resume{backgr
 #panel .saga p{line-height:1.2;margin-top:6px}
 }
 .witness{border-block:1px solid #d9b47766;margin:14px 0;padding:16px 4px;font:20px/1.46 Georgia,serif;color:#f7edcf;text-align:left}
+#panel .trustGains{color:#ffda88;font-size:16px;text-align:center;text-wrap:balance}
 #panel .welcome{color:#f3d397;border-left:3px solid #51c3ca;padding:4px 0 4px 12px}
 .cord details summary{cursor:pointer;list-style:none}.cord summary::-webkit-details-marker{display:none}.cord summary::before{content:"+";color:#f1c475;display:inline-block;width:1.2em}.cord details[open] summary::before{content:"−"}
 .cord details{text-align:left;padding:8px 0;border-bottom:1px solid #ffe4a733}

@@ -177,7 +177,15 @@ Look for a wooden X on the side of a crate. Two stand by the roadside lanterns i
 
 Run node clip.cjs --crates with FFmpeg on PATH to record a new one. The sword swings are scripted and the loot uses the normal random rolls.
 
-Walk within 1.55 metres of glowing loot to collect it. Iron glows blue, bread glows gold and tonic horns glow red. A chime and an item count confirm each pickup. Uncollected drops stay in the save, with room for the latest 64. XP and trust change at the moment of the strike.
+Walk within 1.55 metres of glowing loot to collect it. White marks ordinary supplies. Green, blue, purple and gold mark uncommon, rare, epic and legendary drops. A chime and an item count confirm each pickup. Uncollected drops stay in the save, with room for the latest 64. XP and trust change at the moment of the strike.
+
+### Relics and rare drops
+
+Vikings can leave an extra item alongside their two iron. The odds rise from 2% at levels 1–2 to 5% at 3–4, 10% at 5–7, 15% at 8–10 and 20% above that. Skarvik hunters use the player’s level. Trolls have a 35% chance below level 8 and a 50% chance from level 8. Four percent of successful rolls try for a legendary item. Once a unique item has dropped, other finds replace repeats. Whetstones can stack and Stonehearts add 5 permanent health each up to 25.
+
+Open Inventory, then All relics & materials. Equip one ring, one necklace and one cloak. Passive effects apply as soon as you pick up the item. A whetstone adds 15% damage for one day. A worn Severed Knot saves you from one lethal blow per dawn. At 75 trust, show the four Cut Rope relics to any village elder who is willing to talk. The Ferryman’s Coin keeps Jayvox on his midday and evening schedule every day. You still need Torvox’s introduction and 85 trust.
+
+Freyvox lines existing armor with troll hide. At 50 trust, Ketvox binds the shield rim with giant’s bone. Voxjar sets a troll tooth into a necklace and restores the broken king’s blade as a tier 4 sword. Each recipe consumes its material at handoff. No extra supplies are needed.
 
 Each crate has a 35% chance to contain one item. The chances per crate are 16% for bread, 13% for iron and 6% for tonic. The others are empty. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
 

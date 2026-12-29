@@ -215,7 +215,7 @@ export function environment({
     uniforms.tanHalf.value.set(f * camera.aspect, f);
     csm.updateFrustums();
   }
-  function update(t, h, dt) {
+  function update(t, h, dt, nightstone = false) {
     const { x, y, z } = camera.position;
     for (const m of detail)
       m.visible =
@@ -242,6 +242,7 @@ export function environment({
       if (Math.abs(x - a) < 2.6 && Math.abs(z - b) < 4) inside = true;
     indoor = T.MathUtils.damp(indoor, inside ? 1 : 0, 4, dt);
     hemi.intensity = (0.81 + daylight * 1.01) * (1 - 0.49 * indoor);
+    if (nightstone) hemi.intensity += 0.62 * (1 - daylight);
     uniforms.exposure.value = 0.86 + indoor * 0.29 + 0.25 * (1 - daylight);
     uniforms.lens.value = +lens;
     csm.lightDirection.copy(dir).negate();

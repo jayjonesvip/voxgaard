@@ -1,4 +1,5 @@
 import * as T from "three";
+import { carvings } from "./treasure-models";
 const { PI, sin } = Math;
 const smooth = T.MathUtils.smoothstep;
 const wood = 0x6e3826,
@@ -161,14 +162,32 @@ export function armorScene(mesh, work, audio) {
     m.lookAt(b);
     m.scale.z = Math.max(0.001, a.distanceTo(b));
   };
+  let necklace, lining;
   function reset() {
+    if (necklace) necklace.visible = false;
+    if (lining) lining.visible = false;
     rings.visible = needle.visible = thread.visible = false;
     for (const top of shirts) if (top) top.visible = false;
   }
   reset();
   return {
     reset,
-    forge(x, y, z, s, take, offer, receive, completed, rebound) {
+    forge(x, y, z, s, take, offer, receive, completed, rebound, fang) {
+      if (fang) {
+        necklace ??= mesh(carvings.fang, work);
+        necklace.visible = s > 0.25 && s < 6.39;
+        necklace.count = Math.floor(
+          carvings.fang.length * (0.55 + 0.09 * completed) + 0.001,
+        );
+        necklace.scale.setScalar(0.029);
+        necklace.rotation.set(-PI / 2 - 1.18 * offer, 0.51 * offer, PI, "YXZ");
+        necklace.position.set(
+          x - 0.47 + 0.28 * offer - 0.62 * receive,
+          y + 1.13 + 0.3 * (1 - take) + 0.21 * offer - 0.018 * rebound,
+          z + 0.1 - 0.8 * receive,
+        );
+        return;
+      }
       rings.visible = s > 0.25 && s < 6.39;
       rings.count = Math.min(5, completed + 1) * 8;
       rings.rotation.set(-PI / 2 - 1.18 * offer, 0.51 * offer, 0, "YXZ");
@@ -213,6 +232,7 @@ export function armorScene(mesh, work, audio) {
       lift,
       strike,
       last,
+      hide,
     ) {
       const { group, parts } = worker;
       const show = 1 - take + offer;
@@ -246,6 +266,13 @@ export function armorScene(mesh, work, audio) {
         y + 0.885 + 0.333 * show - 0.018 * receive,
         z - 0.36 * (1 - take) - 0.12 * offer - 0.72 * receive,
       );
+      if (hide) {
+        lining ??= mesh(carvings.hide, top);
+        if (lining.parent !== top) top.add(lining);
+        lining.position.z = 0.141;
+        lining.scale.setScalar(0.033);
+        lining.visible = true;
+      }
       thread.visible = needle.visible = s > 0.8 && s < 5;
       if (needle.visible) {
         hand.set(0, -4.76, 2.7).applyMatrix4(parts.off.matrixWorld);

@@ -1,4 +1,14 @@
-import { clockOffset, savedOffset, restoreCalendar, hourAt, dayAt, nextDawn, hourSeconds } from "./calendar.mjs";
+import {
+  clockOffset,
+  savedOffset,
+  restoreCalendar,
+  hourAt,
+  dayAt,
+  nextDawn,
+  hourSeconds,
+  dawnCount,
+  daySeconds,
+} from "./calendar.mjs";
 import { expression, mood } from "./expressions";
 import { inEast, coveName, slope, eastRoad, buildCove } from "./cove";
 import { passage } from "./skarvik";
@@ -33,6 +43,15 @@ import {
 } from "./fjord.js";
 import { highPass } from "./peak";
 import { damageFeedback } from "./damage";
+import {
+  items as treasures,
+  tales,
+  recipes,
+  freshGear,
+  receive,
+  forgeTreasure,
+} from "./treasures.mjs";
+import { slotsRow, collection, miniature } from "./treasure-ui";
 import { groundLoot } from "./loot";
 import { createCrates, crateLoot, rollsAmbush } from "./crates";
 import { vermin } from "./pests";
@@ -73,8 +92,8 @@ import {
   xpFloor,
   rankAt,
   pickLevel,
-  maxHealth,
-  swordDamage,
+  maxHealth as baseHealth,
+  swordDamage as baseDamage,
   defenseXP,
 } from "./progression.mjs";
 const $ = (id) => document.getElementById(id),
@@ -1012,6 +1031,66 @@ function tagVillager(tag, id) {
         name +
         ([7, 16].includes(id) ? " · " + role(id) : ""));
 }
+let charms = freshGear(),
+  quietSeconds = 0,
+  healSeconds = 0;
+const owns = (id) => charms.owned.includes(id);
+const maxHealth = (lv) => baseHealth(lv) + 5 * charms.stones;
+const tonicHealth = () => (owns("horn") ? 75 : 55);
+function swordDamage(lv, tier) {
+  const bonus =
+    (charms.edge > elapsedDay ? 0.15 : 0) +
+    (charms.necklace === "fang" ? 0.1 : 0) +
+    (charms.ring === "rage" && hp < maxHealth(level) * 0.3 ? 0.2 : 0);
+  return Math.round(baseDamage(lv, tier) * (1 + bonus));
+}
+function takeDamage(amount) {
+  quietSeconds = healSeconds = 0;
+  hp = max(0, hp - Math.round(amount * (1 - armorPercent() / 100)));
+  if (
+    !hp &&
+    charms.necklace === "knot" &&
+    charms.rescue !== dawnCount(elapsedDay)
+  ) {
+    hp = 1;
+    charms.rescue = dawnCount(elapsedDay);
+    sound(392, 784, 0.64, 0.12);
+    note("The Severed Knot held · 1 health");
+  }
+}
+function mend(dt) {
+  if (
+    charms.necklace !== "deep" ||
+    !started ||
+    !hp ||
+    hp >= maxHealth(level) ||
+    sea.state.ride ||
+    cool > 0 ||
+    guard ||
+    (sea.state.island
+      ? sea.actors.some(
+          (a) =>
+            a.active &&
+            a.hp > 0 &&
+            a.id >= 2 &&
+            (a.wind > 0 || dist(a.x, a.z, player.x, player.z) < 10),
+        )
+      : trolls.actor.awake ||
+        patrol.some(
+          (a) =>
+            a.life > 0 && a.awake && dist(a.x, a.z, player.x, player.z) < 18,
+        ))
+  ) {
+    quietSeconds = healSeconds = 0;
+    return;
+  }
+  quietSeconds += dt;
+  if (quietSeconds > 8 && (healSeconds += dt) >= 3) {
+    healSeconds -= 3;
+    hp++;
+    hud();
+  }
+}
 let band;
 let actors = [],
   player = { x: 0, z: 0 },
@@ -1368,6 +1447,7 @@ fill.position.set(-3, 6, 4);
 view.add(fill);
 import {
   innerShield,
+  boneTrim,
   shieldCapacity,
   condition,
   splits,
@@ -1380,6 +1460,7 @@ import {
 const shields = [1, 2, 3].map((tier) =>
   mesh(innerShield(tier), shield, true, mat, { key: "shield" }),
 );
+const boundRim = mesh(boneTrim(), shield, false, mat, { key: "shield" });
 const wearMarks = mesh(splits(1.03), shield, false, mat, { key: "shield" });
 function refreshShield() {
   const percent = condition(shieldPoints, shieldTier),
@@ -1402,17 +1483,20 @@ function refreshShield() {
   );
   wearMarks.count = 4 * Math.floor((100 - percent) / 20);
   wearMarks.visible = wearMarks.count > 0;
+  boundRim.visible = owns("rim");
 }
 function shieldSparks(count) {
   // Project the upper lip of the view-model shield into the world camera.
   // Both cameras share the viewport but have different fields of view.
   const rim = shield.localToWorld(new T.Vector3(1.25, 5, 0));
   const distance = 1.38;
-  const scale = distance * Math.tan(camera.fov * Math.PI / 360) / -rim.z;
+  const scale = (distance * Math.tan((camera.fov * Math.PI) / 360)) / -rim.z;
   rim.set(rim.x * scale, rim.y * scale, -distance);
   fx.burst(camera.localToWorld(rim), "block", count);
 }
 function blockImpact(cost, wear) {
+  quietSeconds = healSeconds = 0;
+  if (wear > 1 && owns("rim")) wear--;
   energy -= cost;
   const before = condition(shieldPoints, shieldTier);
   shieldPoints = max(0, shieldPoints - wear);
@@ -1725,10 +1809,21 @@ function start() {
 }
 const fx = effects(scene, ground, audio);
 const spoils = groundLoot({
-  scene, camera, player, ground, audio, fx,
+  scene,
+  camera,
+  player,
+  ground,
+  audio,
+  fx,
   receipt: $("pickup"),
-  open: (x, z, radius) => x > 145 ? sea.open(x, z, radius) : can(x, z, radius),
+  open: (x, z, radius) =>
+    x > 145 ? sea.open(x, z, radius) : can(x, z, radius),
   collect(kind, count) {
+    if (treasures[kind]) {
+      const before = maxHealth(level);
+      receive(charms, kind);
+      hp += maxHealth(level) - before;
+    }
     if (kind === "iron") iron += count;
     if (kind === "bread") bread += count;
     if (kind === "tonic") tonic += count;
@@ -1805,7 +1900,12 @@ band = routines({
   },
 });
 function armorPercent() {
-  return armor * 20 + (sea.state.taken & 8 ? 5 : 0);
+  return (
+    armor * 20 +
+    (sea.state.taken & 8 ? 5 : 0) +
+    (charms.cloak === "wolf" ? 5 : 0) +
+    (owns("lining") ? 5 : 0)
+  );
 }
 const pests = vermin({ mesh, scene, ground, can, player, clear, audio, fx });
 sea = passage({
@@ -1845,9 +1945,11 @@ sea = passage({
     else bread += 2;
     hud();
   },
+  coin: () => owns("coin"),
   reward(points, metal, source) {
     if (metal) {
       spoils.spawn("iron", metal, source);
+      if (source.name === "Hunter") spoils.roll(source, level, false, charms);
       kills++;
     }
     gainXP(points);
@@ -1892,7 +1994,7 @@ function receiveBlow(a, power, baseCost = 7) {
     return;
   }
   const before = hp;
-  hp = max(0, hp - Math.round(power * (1 - armorPercent() / 100)));
+  takeDamage(power);
   hurt.hit(
     before,
     hp,
@@ -1921,6 +2023,7 @@ const trolls = forestTrolls({
   fx,
   note,
   harm: receiveBlow,
+  loot: (a) => spoils.roll(a, a.level, true, charms),
   gainXP,
 });
 world = environment({
@@ -2176,6 +2279,7 @@ function contact(crate) {
     a.tag.hidden = true;
     kills++;
     spoils.spawn("iron", 2, a);
+    spoils.roll(a, a.rank.level, false, charms);
     const gained = min(100 - trust, 3);
     trust += gained;
     gainXP(a.rank.xp);
@@ -2196,13 +2300,15 @@ function use(i) {
     tonic--;
     rig.drink();
   }
-  hp = min(maxHealth(level), hp + (i === 1 ? 25 : 55));
+  hp = min(maxHealth(level), hp + (i === 1 ? 25 : tonicHealth()));
   hud();
   sound(430, 680, 0.15);
   note(i === 1 ? "Ate bread" : "Drank tonic");
 }
 // Metres per second. The 24 m fjord deck takes 10 s walking, 5 s running.
-const walkSpeed = 2.4, runSpeed = 4.8, guardSpeed = 2;
+const walkSpeed = 2.4,
+  runSpeed = 4.8,
+  guardSpeed = 2;
 let keys = {},
   stickX = 0,
   stickY = 0,
@@ -2418,9 +2524,16 @@ function menu(kind, site) {
   const summary = `<div class="hero"><span>${xp} XP total</span><b>Level ${level}</b><br>${hp} / ${maxHealth(level)} health · ${next - xp} XP to level ${level + 1}</div>`;
   if (
     near?.personalTrust < 100 &&
-    ["talk", "counsel", "memory", "names", "lore", "shield", "repair"].includes(
-      kind,
-    )
+    [
+      "talk",
+      "heirloom",
+      "counsel",
+      "memory",
+      "names",
+      "lore",
+      "shield",
+      "repair",
+    ].includes(kind)
   ) {
     p.innerHTML = `<h1>${villager(near.id)}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
     btn("Resume", close);
@@ -2533,6 +2646,19 @@ function menu(kind, site) {
     btn("Resume", close);
     return;
   }
+  function rareOrder(id, label, available, tier) {
+    if (!owns(id) || !available()) return;
+    btn(label, () => {
+      if (!paused || !owns(id) || near?.personalTrust < 100 || !available())
+        return;
+      start();
+      hitPending = false;
+      cool = raise = 0;
+      rig.reset();
+      forging.begin(0, tier, id === "bone", id);
+      close();
+    });
+  }
   function armorOrder(label, job, price) {
     const tier = armor,
       worker = near,
@@ -2597,6 +2723,12 @@ function menu(kind, site) {
         mailRings ? 0 : armor + 2,
       );
     }
+    rareOrder(
+      "hide",
+      "Stitch troll hide · +5% armor",
+      () => armor > 0 && atLeatherBench(),
+      armor,
+    );
     btn("Resume", close);
     return;
   }
@@ -2609,7 +2741,12 @@ function menu(kind, site) {
         "<p>“Meet me at Southwatch, south of Birch Hollow. Look for the hanging sword beside the trail. I work from dawn until seven in the evening, and both houses have beds if you arrive late.”</p>",
       );
       btn("Check supplies", () => menu("bag"));
-    } else if (blade >= 3)
+    } else if (blade === 4)
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>King’s sword · Tier 4 · Fully restored</p>",
+      );
+    else if (blade >= 3)
       p.insertAdjacentHTML(
         "beforeend",
         "<p>“No finer edge than that. Keep it dry.”</p><p>Sword · Tier 3 · Fully upgraded</p>",
@@ -2658,6 +2795,8 @@ function menu(kind, site) {
       );
       if (!mailRings) armorOrder("Forge mail rings · 4 iron", "rings", 4);
     }
+    rareOrder("king", "Reforge the king’s blade · Tier 4", atForge, blade);
+    rareOrder("tooth", "Set troll tooth · Fang necklace", atForge, blade);
     btn("Resume", close);
     return;
   }
@@ -2673,9 +2812,13 @@ function menu(kind, site) {
           "Keep your questions for another day.",
           "We’ve only just met, stranger.",
         ][near.id % 4];
+    const welcoming = first && people.firstSpeaker(stories[near.id][0]);
+    const farewell = warning
+      ? "Stay out of the woods after dusk. Trolls."
+      : welcoming ? "" : reply;
     p.innerHTML =
       greeting(`${first ? "" : job + " · "}${trust} trust`) +
-      `<p>“${warning ? "Stay out of the woods after dusk. Trolls." : reply}”</p>`;
+      (farewell ? `<p>“${farewell}”</p>` : "");
     repairOption();
     btn("Resume", close);
     return;
@@ -2694,6 +2837,61 @@ function menu(kind, site) {
   } else if (kind === "lore") {
     lore.show(p, site, near && stories[near.id][0]);
     if (near) btn("Back to " + stories[near.id][0], () => menu("talk"));
+  } else if (kind === "relics") {
+    const body = openSheet("Relics", [
+      ["sword", swordDamage(level, blade) + " damage"],
+      ["armor", armorPercent() + "% armor"],
+      ["heart", "+" + 5 * charms.stones + " health"],
+    ]);
+    const choose = (filter) => menu("relics", filter);
+    collection(
+      body,
+      charms,
+      site,
+      choose,
+      (id) => {
+        const slot = treasures[id].slot;
+        if (!paused || !owns(id)) return;
+        if (id === "whet") {
+          if (charms.edge > elapsedDay) return;
+          if (!--charms.whet) charms.owned.splice(charms.owned.indexOf(id), 1);
+          charms.edge = elapsedDay + daySeconds;
+        } else {
+          charms[slot] = charms[slot] === id ? null : id;
+          healSeconds = quietSeconds = 0;
+        }
+        const scroll = body.scrollTop;
+        hud();
+        sound(520, 795, 0.17, 0.06);
+        choose(site);
+        p.querySelector(".sheetBody").scrollTop = scroll;
+      },
+      elapsedDay,
+      dawnCount(elapsedDay),
+    );
+    resumeButton(
+      p,
+      btn("Back to inventory", () => menu("bag")),
+    );
+    return;
+  } else if (
+    kind === "heirloom" &&
+    near?.elder &&
+    trust >= 75 &&
+    owns(site) &&
+    tales[site]
+  ) {
+    p.innerHTML =
+      "<h1>" +
+      treasures[site].name +
+      '</h1><div class="relicArt">' +
+      miniature(site) +
+      "</div><p>“" +
+      tales[site] +
+      "”</p><p>— " +
+      villager(near.id) +
+      "</p>";
+    btn("Back to " + stories[near.id][0], () => menu("talk"));
   } else if (kind === "bag") {
     const body = openSheet("Inventory", [
       ["iron", iron + " iron"],
@@ -2707,7 +2905,7 @@ function menu(kind, site) {
     equipment(body, [
       {
         symbol: "sword",
-        name: "Iron sword",
+        name: blade === 4 ? "King’s sword" : "Iron sword",
         tier: blade,
         stat: swordDamage(level, blade) + " damage per strike",
         info:
@@ -2765,7 +2963,7 @@ function menu(kind, site) {
     };
     const supplies = [
       ["Bread", "bread", bread, 25, () => consume(1)],
-      ["Tonic", "horn", tonic, 55, () => consume(2)],
+      ["Tonic", "horn", tonic, tonicHealth(), () => consume(2)],
     ];
     if (fish)
       supplies.push([
@@ -2783,6 +2981,11 @@ function menu(kind, site) {
         },
       ]);
     provisions(body, supplies, hp >= maxHealth(level));
+    slotsRow(body, charms, (slot) => menu("relics", slot));
+    const all = btn("All relics & materials · " + charms.owned.length, () =>
+      menu("relics"),
+    );
+    body.append(all);
     if (sea.state.island)
       body.insertAdjacentHTML(
         "beforeend",
@@ -2805,6 +3008,12 @@ function menu(kind, site) {
       (first ? "" : role(near.id) + " · ") + trust + " trust",
     );
     if (near === ketvox) {
+      rareOrder(
+        "bone",
+        "Bind shield with giant’s bone",
+        () => trust >= shieldTrust && atShieldBench(),
+        shieldTier,
+      );
       if (trust >= shieldTrust)
         btn(
           shieldTier === 3
@@ -2837,6 +3046,11 @@ function menu(kind, site) {
       const [first] = guidance;
       p.insertAdjacentHTML("beforeend", "<p>“" + first + "”</p>");
     }
+    if (trust >= 75)
+      for (const id of Object.keys(tales)) {
+        if (owns(id))
+          btn("Show " + treasures[id].name, () => menu("heirloom", id));
+      }
     if (trust >= memoryTrust[0]) {
       btn("Ask about Ashwick", () => menu("memory"));
       btn("What does Vox mean?", () => menu("names"));
@@ -2951,6 +3165,7 @@ function menu(kind, site) {
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
+      <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
       <p>Walk close to glowing loot to collect it. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
@@ -3369,10 +3584,7 @@ function raiderAI(a, d, dx, dz, face, dt) {
           audio.brush(3400, 400, 0.2, 0.21);
         } else {
           const before = hp;
-          hp = max(
-            0,
-            hp - Math.round(rank.damage * (1 - armorPercent() / 100)),
-          );
+          takeDamage(rank.damage);
           if (rank.name === "Jarl" && !second) {
             a.followUp = true;
             a.wait = 0.46;
@@ -3429,7 +3641,7 @@ const threat = $("threat"),
   rangeLabel = $("threatRange");
 function warnOfVikings() {
   let monster = false;
-  let nearest = 12,
+  let nearest = charms.necklace === "raven" ? 18 : 12,
     angle = 0,
     found = false;
   if (started && hp && !sea.state.ride && !inYard(player.x, player.z)) {
@@ -3494,11 +3706,22 @@ function update(dt) {
       wearMarks.visible = false;
       rig.animate(dt, attackDuration, ratio, 1, false, false, 0, bob, t, 0);
     }
-    world.update(t, timeOfDay, dt);
+    world.update(t, timeOfDay, dt, charms.necklace === "night");
     if (!done) return;
     const { shieldWork, craft } = forging;
     forging.reset();
-    if (craft === "rings") mailRings = true;
+    if (recipes[craft]) {
+      forgeTreasure(charms, craft);
+      if (craft === "king") {
+        blade = 4;
+        updateBlade();
+      }
+      if (craft === "bone") {
+        shieldPoints = shieldCapacity[shieldTier];
+        refreshShield();
+        equipShield(shieldTier);
+      }
+    } else if (craft === "rings") mailRings = true;
     else if (craft === "leather") {
       armor++;
       mailRings = false;
@@ -3514,15 +3737,17 @@ function update(dt) {
     release();
     hud();
     note(
-      craft === "rings"
-        ? "Mail rings · " + villager(16) + " · Birch Hollow"
-        : craft === "leather"
-          ? armorNames[armor] + " · " + armorPercent() + "% protection"
-          : shieldWork
-            ? "Ketvox · " +
-              shieldNames[shieldTier] +
-              (craft === "mend" ? " repaired · 100%" : " shield")
-            : "Voxjar reforged your sword · Tier " + blade,
+      recipes[craft]
+        ? treasures[recipes[craft]].name + " · Ready"
+        : craft === "rings"
+          ? "Mail rings · " + villager(16) + " · Birch Hollow"
+          : craft === "leather"
+            ? armorNames[armor] + " · " + armorPercent() + "% protection"
+            : shieldWork
+              ? "Ketvox · " +
+                shieldNames[shieldTier] +
+                (craft === "mend" ? " repaired · 100%" : " shield")
+              : "Voxjar reforged your sword · Tier " + blade,
     );
     persist();
     dt = 0;
@@ -3555,7 +3780,8 @@ function update(dt) {
     if (energy >= 13) beginCut(chain, chain ? chainLeft - cool : 0);
     else queuedCut = false;
   }
-  if (cool < 0.1 && !guard) energy = min(100, energy + dt * 23);
+  if (cool < 0.1 && !guard)
+    energy = min(100, energy + dt * (charms.ring === "silver" ? 25.3 : 23));
   $("energy").style.width = energy + "%";
   $("block").classList.toggle("active", guard);
   let key = (k) => keys[k] || 0;
@@ -3568,11 +3794,13 @@ function update(dt) {
     speed = (dt * pace) / max(1, hypot(f, s));
   if (stick !== null) $("stick").classList.toggle("running", !!running);
   const previousStep = floor(bob / pi);
-  const travelled = sea.state.ride ? 0 : (away ? sea.move : move)(
-    player,
-    (sin(yaw) * f + cos(yaw) * s) * speed,
-    (-cos(yaw) * f + sin(yaw) * s) * speed,
-  );
+  const travelled = sea.state.ride
+    ? 0
+    : (away ? sea.move : move)(
+        player,
+        (sin(yaw) * f + cos(yaw) * s) * speed,
+        (-cos(yaw) * f + sin(yaw) * s) * speed,
+      );
   // Footfalls and opposing arm swings share one phase, including on slopes.
   bob += travelled * 2.1;
   const stride = dt > 0 ? sw(travelled / dt, walkSpeed, runSpeed) : 0;
@@ -3906,8 +4134,9 @@ function update(dt) {
   );
   shield.visible = !sea.state.ride;
   spoils.tick(dt, t, hp > 0 && !sea.state.ride);
+  mend(dt);
   updateFalls(t, x, z);
-  world.update(t, timeOfDay, dt);
+  world.update(t, timeOfDay, dt, charms.necklace === "night");
 }
 function renderGame() {
   world.render();
@@ -3958,13 +4187,16 @@ function snapshot() {
     troll: trolls.snapshot(),
     installPack,
     forging: forging.elapsed,
-    armorWork: forging.craft === "mend" ? null : forging.craft,
+    relicWork: recipes[forging.craft] ? forging.craft : null,
+    armorWork:
+      forging.craft === "mend" || recipes[forging.craft] ? null : forging.craft,
     shieldRepair: forging.craft === "mend",
     shieldPoints,
     shieldTier,
     shieldWork: forging.shieldWork,
     brokenCrates,
     drops: spoils.snapshot(),
+    charms: { ...charms, owned: [...charms.owned] },
   };
 }
 function persist() {
@@ -3980,6 +4212,8 @@ function updateBlade() {
 }
 function enterGame(state) {
   state = { ...state };
+  charms = structuredClone(state.charms ?? freshGear());
+  quietSeconds = healSeconds = 0;
   const gift = welcomePack(state, store);
   installPack = !!state.installPack;
   forging.reset();
@@ -4133,9 +4367,13 @@ function enterGame(state) {
   if (state.forging != null) {
     forging.begin(
       state.forging,
-      state.armorWork ? armor : state.shieldWork ? shieldTier : blade,
+      state.armorWork || state.relicWork === "hide"
+        ? armor
+        : state.shieldWork
+          ? shieldTier
+          : blade,
       !!state.shieldWork,
-      state.shieldRepair ? "mend" : state.armorWork,
+      state.shieldRepair ? "mend" : (state.relicWork ?? state.armorWork),
     );
     update(0);
   }

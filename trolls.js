@@ -160,6 +160,7 @@ export function forestTrolls({
   fx,
   note,
   harm,
+  loot,
   gainXP,
 }) {
   const woods = new Uint8Array(roadTiles.length);
@@ -399,6 +400,7 @@ export function forestTrolls({
       delay = elapsed + 45;
       audio.tone(89, 28, 0.82, 0.33);
       note("Forest troll defeated");
+      loot(a);
       gainXP(60);
     }
   }

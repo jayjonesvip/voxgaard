@@ -72,7 +72,7 @@ const read = (p) =>
     assert.equal(saved.blade, 1);
     assert.equal(saved.armor, 0);
     assert.equal(saved.iron, 2);
-    assert.deepEqual(saved.drops, []);
+    assert(!saved.drops.some(d=>d.kind==="iron"));
     await browser.close();
     p = await open();
     assert(await p.isEnabled("#continueGame"));

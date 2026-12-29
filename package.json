@@ -4,7 +4,7 @@
   "description": "Voxgaard — The Legend of the Cut Rope",
   "main": "index.js",
   "scripts": {
-    "test": "node sword-test.mjs && node atmosphere-test.mjs && node wilds-test.cjs && node terrain-test.cjs && node verify.cjs && node life-test.cjs && node progression-test.cjs && node routes-test.cjs && node housing-test.cjs && node herd-test.cjs && node lore-test.cjs && node omens-test.cjs && node horn-test.cjs && node steering-test.cjs && node fjord-test.cjs && node peak-test.cjs && node crate-test.cjs && node fire-test.cjs && node save-test.cjs && node watch-test.cjs && node cut-rope-test.cjs && node knockdown-test.cjs && node skarvik-test.cjs && node rest-test.cjs && node face-test.cjs && node camp-test.cjs && node town-test.cjs && node pacing-test.cjs && node desktop-test.cjs && node hud-test.cjs && node site-test.cjs && node install-test.cjs",
+    "test": "node sword-test.mjs && node atmosphere-test.mjs && node wilds-test.cjs && node terrain-test.cjs && node verify.cjs && node life-test.cjs && node progression-test.cjs && node routes-test.cjs && node housing-test.cjs && node herd-test.cjs && node lore-test.cjs && node omens-test.cjs && node horn-test.cjs && node steering-test.cjs && node fjord-test.cjs && node peak-test.cjs && node crate-test.cjs && node treasure-test.cjs && node fire-test.cjs && node save-test.cjs && node watch-test.cjs && node cut-rope-test.cjs && node knockdown-test.cjs && node skarvik-test.cjs && node rest-test.cjs && node face-test.cjs && node camp-test.cjs && node town-test.cjs && node pacing-test.cjs && node desktop-test.cjs && node hud-test.cjs && node site-test.cjs && node install-test.cjs",
     "build": "node build.cjs && node export.cjs",
     "preview": "node test.cjs"
   },

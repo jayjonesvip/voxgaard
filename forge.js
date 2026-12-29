@@ -3,8 +3,22 @@ import { leatherX, leatherZ } from "./layout.mjs";
 import { armorScene } from "./leatherwork";
 import { sword } from "./models.mjs";
 import { forgeX, forgeZ } from "./wilds.mjs";
-import { shieldModel, shieldX, shieldZ, splits } from "./shields";
+import { boneTrim, shieldModel, shieldX, shieldZ, splits } from "./shields";
 const smooth = T.MathUtils.smoothstep;
+const specialPhases = {
+  hide: [
+    "Laying out the hide",
+    "Stitching troll hide",
+    "Trollhide lining fitted",
+  ],
+  tooth: ["Heating the setting", "Binding the fang", "Fang necklace ready"],
+  bone: ["Inspecting the rim", "Setting the bone", "Bone binding fitted"],
+  king: [
+    "Aligning the fragments",
+    "Welding the blade",
+    "King’s sword restored",
+  ],
+};
 const blows = [1.58, 2.35, 3.05, 3.85, 4.6];
 export const forgeDuration = 6.8;
 const tint = new T.Color();
@@ -22,6 +36,13 @@ export function finishSword(m, tier) {
     paint(9, gold ? 0xd88019 : 0x526887);
     paint(10, gold ? 0xff4321 : 0x48ffff);
     for (let i = 12; i < 20; i++) paint(i, gold ? 0xc48846 : 0x386079);
+  }
+  if (tier === 4) {
+    [
+      0xfff8c0, 0x85f9ff, 0x1848a4, 0x3789e4, 0xe2ffff, 0x552943, 0xffc848,
+      0xffdf72, 0xffdf72, 0xc98024, 0x78ffff,
+    ].forEach((c, i) => paint(i, c));
+    for (let i = 12; i < 20; i++) paint(i, i % 2 ? 0xffd058 : 0x15274d);
   }
   m.instanceColor.needsUpdate = true;
 }
@@ -52,6 +73,18 @@ export function smithScene({
   scene.add(work);
   const billet = mesh(sword().blade, work);
   billet.scale.setScalar(0.022);
+  // The broken blade grows out from the guard with each hammer blow.
+  const bladeMatrices = billet.instanceMatrix.array.slice(0, 5 * 16);
+  function joinBlade(blows) {
+    const data = billet.instanceMatrix.array;
+    for (let i = 0; i < 5; i++) {
+      const length =
+        blows === 5 ? 1 : [0.42, 0.35, 0.28, 0.31, 0.24][i] + blows * 0.14;
+      for (const j of [5, 13])
+        data[i * 16 + j] = bladeMatrices[i * 16 + j] * length;
+    }
+    billet.instanceMatrix.needsUpdate = true;
+  }
   const hammer = mesh(
     [
       [0, 0, 0.21, 0.061, 0.067, 0.67, 0x804625],
@@ -64,6 +97,7 @@ export function smithScene({
     work,
   );
   // Turn the outside face towards the hammer and show the split rim closing.
+  let binding;
   const damage = mesh(splits(), work, false);
   damage.visible = false;
   const rounds = [1, 2, 3].map((tier) => {
@@ -89,6 +123,7 @@ export function smithScene({
     armor?.reset();
     ketvox.parts.off.count = staffCount;
     damage.visible = false;
+    if (binding) binding.visible = false;
     for (const m of rounds) m.visible = false;
     work.visible = false;
     panel.hidden = true;
@@ -99,11 +134,12 @@ export function smithScene({
   reset();
   function begin(seconds, tier, atShieldBench = false, job = null) {
     craft = job;
+    joinBlade(job === "king" ? blows.filter((b) => seconds >= b).length : 5);
     shieldWork = atShieldBench;
     smith = shieldWork ? ketvox : voxjar;
     x = shieldWork ? shieldX : forgeX;
     z = shieldWork ? shieldZ : forgeZ;
-    if (job === "leather") {
+    if (job === "leather" || job === "hide") {
       smith = leatherworker;
       x = leatherX;
       z = leatherZ;
@@ -113,12 +149,19 @@ export function smithScene({
     work.visible = true;
     panel.hidden = false;
     document.getElementById("hud").classList.add("atSmith");
-    targetTier = job === "mend" ? tier : tier + 1;
-    if (job === "rings" || job === "leather") {
+    targetTier =
+      job === "king"
+        ? 4
+        : ["bone", "hide", "mend"].includes(job)
+          ? tier
+          : tier + 1;
+    if (["rings", "tooth", "leather", "hide"].includes(job)) {
       armor ??= armorScene(mesh, work, audio);
       billet.visible = hammer.visible = false;
       panel.querySelector("small").textContent =
-        job === "rings" ? "SOUTHWATCH  ◆  VOXJAR" : "BIRCH HOLLOW  ◆  FREYVOX";
+        job === "rings" || job === "tooth"
+          ? "SOUTHWATCH  ◆  VOXJAR"
+          : "BIRCH HOLLOW  ◆  FREYVOX";
       return;
     }
     if (shieldWork) {
@@ -134,7 +177,7 @@ export function smithScene({
     if (seconds > 6.36) finishSword(rig.steel, targetTier);
     finishSword(billet, seconds < 4.6 ? tier : targetTier);
     panel.querySelector("small").textContent =
-      "SOUTHWATCH  ◆  TIER " + (tier + 1);
+      "SOUTHWATCH  ◆  TIER " + targetTier;
   }
   function tick(dt, t, player, eye, yaw, pitch) {
     const prev = elapsed;
@@ -152,7 +195,8 @@ export function smithScene({
       smooth(s, next - 0.65, next - 0.21) * (1 - smooth(s, next - 0.21, next)) +
       0.12 * Math.sin((s - last) * 20) * rebound;
     const strike = last > prev;
-    const sewing = craft === "leather";
+    if (craft === "king" && strike) joinBlade(completed);
+    const sewing = craft === "leather" || craft === "hide";
     const mending = craft === "mend";
     const phase = mending
       ? s < 1
@@ -194,14 +238,17 @@ export function smithScene({
               : s < 4.85
                 ? "Forging the blade"
                 : "Sword reforged";
-    message.textContent = phase;
+    const special = specialPhases[craft];
+    message.textContent = special
+      ? special[s < 1 ? 0 : s < 4.85 ? 1 : 2]
+      : phase;
     count.textContent = completed + " / 5";
     fill.style.transform = "scaleX(" + completed / 5 + ")";
     panel.style.opacity = String(
       smooth(s, 0, 0.38) * (1 - smooth(s, 6.32, 6.8)),
     );
     rig.root.visible = s < 0.38 || s > 6.36;
-    if (!craft && !shieldWork && prev <= 6.36 && s > 6.36)
+    if ((!craft || craft === "king") && !shieldWork && prev <= 6.36 && s > 6.36)
       finishSword(rig.steel, targetTier);
     rig.root.position.y =
       -1.55 * smooth(s, 0, 0.38) * (1 - smooth(s, 6.28, 6.8));
@@ -225,6 +272,7 @@ export function smithScene({
         lift,
         strike,
         last,
+        craft === "hide",
       );
     else {
       group.position.set(
@@ -270,7 +318,10 @@ export function smithScene({
       if (shieldWork) {
         // Index the rim under the hammer between blows. Each rivet stays
         // on the board as it turns and the shield tips up for the handoff.
-        const current = !mending && s < 0.98 ? targetTier - 1 : targetTier;
+        const current =
+          !mending && craft !== "bone" && s < 0.98
+            ? targetTier - 1
+            : targetTier;
         const round = rounds[current - 1];
         for (const m of rounds) m.visible = m === round && s < 6.4;
         const spin =
@@ -279,6 +330,12 @@ export function smithScene({
         round.count =
           round.instanceMatrix.count -
           (current === targetTier && targetTier !== 1 ? 5 - completed : 0);
+        if (craft === "bone") {
+          binding ??= mesh(boneTrim(), round, false);
+          if (binding.parent !== round) round.add(binding);
+          binding.visible = true;
+          binding.count = completed * 4;
+        }
         if (mending) {
           if (damage.parent !== round) round.add(damage);
           damage.count = (5 - completed) * 4;
@@ -295,8 +352,19 @@ export function smithScene({
           z - 0.49 * (1 - take) - 0.14 * offer - 0.65 * receive,
         );
         if (s > 6.36) equipShield(targetTier);
-      } else if (craft === "rings") {
-        armor.forge(x, y, z, s, take, offer, receive, completed, rebound);
+      } else if (craft === "rings" || craft === "tooth") {
+        armor.forge(
+          x,
+          y,
+          z,
+          s,
+          take,
+          offer,
+          receive,
+          completed,
+          rebound,
+          craft === "tooth",
+        );
       } else {
         billet.visible = s > 0.28 && s < 6.37;
         hand.set(0, -4.76, 2.7).applyMatrix4(parts.arm.matrixWorld);

@@ -40,6 +40,21 @@ window.trustBoundary=()=>{
  }
  return results;
 };
+window.trustIntro=()=>{
+  store=openStore(actors,can,canRestore);
+  const base={...snapshot(),trust:0,met:["Voxgunn"]};
+  const open=id=>{near=actors.find(a=>a.friend&&a.id===id);menu("talk")};
+  const shown=()=>!!$("panel").querySelector(".trustGreeting");
+  for(const id of [0,7,10,12,16]){
+    enterGame(base);timeOfDay=10;open(id);
+    if(!shown()||trust!==0||$("panel").innerText.includes("We’ve only just met"))throw Error("first speaker "+id);
+    const saved=store.parse(JSON.stringify(snapshot()));
+    close();enterGame(saved);open(id===0?1:0);
+    if(shown())throw Error("trust repeated after reload");
+    close();
+  }
+  enterGame(base);timeOfDay=10;open(0);
+};
 window.introductions=()=>{
   store=openStore(actors,can,canRestore);
   const base=snapshot();base.met=[];
@@ -169,6 +184,9 @@ window.checkAlerts=()=>{
       assert.deepEqual(rows.shift(), [false, false, false, score > 25, 1]);
     }
     await p.evaluate(()=>window.introductions());
+    await p.evaluate(()=>window.trustIntro());
+    assert.match(await p.innerText(".trustGains"),/Rat \+1 · Snake \+2 · Viking \+3/);
+    await p.screenshot({path:"views/first-trust.png"});
     assert.deepEqual(errors, []);
     console.log(
       "All four carvings, touch and keyboard, dialogue, combat and trust passed",

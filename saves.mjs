@@ -1,4 +1,5 @@
-import { dayAt, savedOffset } from "./calendar.mjs";
+import { freshGear, validGear, dropIds, recipes } from "./treasures.mjs";
+import { dayAt, savedOffset, daySeconds } from "./calendar.mjs";
 import {
   x0,
   z0,
@@ -163,20 +164,45 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
     // Pending drops belong to the world, never to the pack as well.
+    if (s.charms === undefined) s.charms = freshGear();
+    if (
+      !validGear(s.charms) ||
+      s.charms.owned.includes("crown") !== (s.blade === 4) ||
+      s.charms.edge > s.elapsedDay + daySeconds + 0.01
+    )
+      return null;
     if (s.drops === undefined) s.drops = [];
     if (
       !Array.isArray(s.drops) ||
       s.drops.length > maxDrops ||
-      !s.drops.every(d =>
-        d && ["bread", "tonic", "iron"].includes(d.kind) &&
-        int(d.count, 1, d.kind === "iron" ? 6 : 1) &&
-        (position(d.x, d.z) || (num(d.x, 146, 301) && num(d.z, -84, 83)))
+      !s.drops.every(
+        (d) =>
+          d &&
+          (["bread", "tonic", "iron"].includes(d.kind) ||
+            dropIds.includes(d.kind)) &&
+          int(d.count, 1, d.kind === "iron" ? 6 : 1) &&
+          (position(d.x, d.z) || (num(d.x, 146, 301) && num(d.z, -84, 83))),
       )
-    ) return null;
+    )
+      return null;
     if (s.installPack !== undefined && typeof s.installPack !== "boolean")
       return null;
     if (s.mailRings === undefined) s.mailRings = false;
     if (typeof s.mailRings !== "boolean" || (s.mailRings && s.armor !== 2))
+      return null;
+    const special = s.relicWork;
+    if (
+      special != null &&
+      (typeof special !== "string" ||
+        !Object.hasOwn(recipes, special) ||
+        !s.charms.owned.includes(special) ||
+        s.forging == null ||
+        s.armorWork != null ||
+        s.shieldRepair ||
+        !!s.shieldWork !== (special === "bone") ||
+        (special === "hide" && !s.armor) ||
+        (special === "bone" && s.trust < 50))
+    )
       return null;
     if (
       s.armorWork != null &&
@@ -205,13 +231,14 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (
       s.forging != null &&
       (!num(s.forging, 0, forgeDuration) ||
-        (!s.shieldRepair &&
+        (!special &&
+          !s.shieldRepair &&
           (s.armorWork ? s.armor : s.shieldWork ? s.shieldTier : s.blade) >=
             3) ||
         !s.hp ||
         s.passage?.ride ||
         s.passage?.island ||
-        (s.armorWork === "leather"
+        (s.armorWork === "leather" || special === "hide"
           ? Math.hypot(s.x - leatherX, s.z - leatherZ) > 3.3
           : s.shieldWork
             ? Math.hypot(s.x - shieldX, s.z - shieldZ) > 3.3
@@ -306,8 +333,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       !num(s.yaw, -1e10) ||
       !num(s.pitch, -1.16, 1.1) ||
       !num(s.energy, 0, 100) ||
-      !int(s.hp, 0, maxHealth(s.level)) ||
-      !int(s.blade, 1, 3) ||
+      !int(s.hp, 0, maxHealth(s.level) + s.charms.stones * 5) ||
+      !int(s.blade, 1, 4) ||
       !int(s.armor, 0, 3) ||
       !int(s.trust, 0, 100) ||
       ![s.iron, s.bread, s.tonic, s.kills, s.seed].every((v) => int(v)) ||

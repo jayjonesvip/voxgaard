@@ -1,9 +1,13 @@
 import * as T from "three";
+import { carvings } from "./treasure-models";
+import { items, grades, tints, specialDrop } from "./treasures.mjs";
+import { miniature, gradeColor } from "./treasure-ui";
 import { icon } from "./icons";
 import { maxDrops } from "./saves.mjs";
 
 // Dimensions are in small voxel units. Local +Z faces the player.
 const models = {
+  ...carvings,
   iron: [
     [0, -2, 0, 15, 3, 8, 0x455769],
     [0, -1, 0, 15.1, 1, 8.1, 0x829caf],
@@ -62,17 +66,39 @@ const models = {
     [-7, 0, 0, 2, 5, 2, 0x6497a5],
   ],
 };
-const hues = {
-  iron: 0x88dcff,
-  bread: 0xffae37,
-  tonic: 0xff4961,
-  fish: 0x86ebcd,
-};
+const runeForms = [
+  [
+    [0, 1.9, 0.8, 0.8],
+    [-0.72, 1.18, 0.8, 0.8],
+    [0.72, 1.18, 0.8, 0.8],
+    [-1.44, 0.46, 0.8, 0.8],
+    [1.44, 0.46, 0.8, 0.8],
+    [-0.72, -0.26, 0.8, 0.8],
+    [0.72, -0.26, 0.8, 0.8],
+    [0, -0.98, 0.8, 0.8],
+    [-0.75, -1.68, 0.8, 0.8],
+    [0.75, -1.68, 0.8, 0.8],
+  ],
+  [
+    [0, 0, 0.7, 4],
+    [-0.9, 1, 0.7, 1.3],
+    [0.9, -1, 0.7, 1.3],
+    [-1.6, 1.7, 0.7, 0.9],
+    [1.6, -1.7, 0.7, 0.9],
+  ],
+  [
+    [0, 0, 0.7, 4],
+    [-1, 0.6, 1.6, 0.65],
+    [1, 0.6, 1.6, 0.65],
+    [-1.7, 1.45, 0.65, 1.5],
+    [1.7, 1.45, 0.65, 1.5],
+  ],
+];
 const { sin, cos, min, abs } = Math;
 
 // One instanced batch for all nearby items, another for depth-tested halos.
 // No light sources or postprocessing. Build these only on the first drop.
-function renderer(scene) {
+export function lootRenderer(scene) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext("2d");
@@ -95,7 +121,7 @@ function renderer(scene) {
     cube,
     new T.MeshBasicMaterial({ vertexColors: true }),
     maxDrops *
-      (Math.max(...Object.values(models).map((parts) => parts.length)) + 6),
+      (Math.max(...Object.values(models).map((parts) => parts.length)) + 40),
   );
   const glows = new T.InstancedMesh(
     new T.PlaneGeometry(),
@@ -128,7 +154,9 @@ function renderer(scene) {
       boxes.count = glows.count = 0;
     },
     draw(kind, x, y, z, phase, scale, angle, camera) {
+      const grade = items[kind]?.grade ?? 0;
       const pulse = sin(phase);
+      scale *= 1 + grade * 0.045;
       basis.position.set(x, y, z);
       basis.quaternion.copy(camera.quaternion);
       // Set the glow behind the silhouette so the nearer facets stay crisp.
@@ -138,7 +166,9 @@ function renderer(scene) {
       glows.setMatrixAt(glows.count, basis.matrix);
       glows.setColorAt(
         glows.count++,
-        color.set(hues[kind]).multiplyScalar(0.85 + 0.12 * pulse),
+        color
+          .set(tints[grade])
+          .multiplyScalar((grade ? 0.93 : 0.48) + 0.14 * pulse),
       );
       basis.position.set(x, y, z);
       basis.rotation.set(
@@ -150,12 +180,34 @@ function renderer(scene) {
       basis.scale.setScalar(0.033 * scale);
       basis.updateMatrix();
       for (const piece of models[kind]) box(...piece);
-      for (let j = 0; j < 3; j++) {
-        const cycle = (phase * 0.28 + j / 3) % 1,
+      if (grade >= 3) {
+        for (let j = 0; j < 3; j++) {
+          const a = phase * 0.59 + (2 * Math.PI * j) / 3;
+          const x = 9 * cos(a),
+            y = 2.1 * sin(2 * a) + 1,
+            z = 8 * sin(a);
+          box(x, y, z, 0.88, 1.14, 0.84, grade === 4 ? 0xffdb5a : 0xf5abff);
+          box(x, y, z, 2.25, 0.42, 0.45, 0xfffceb);
+          if (grade === 4)
+            for (const [u, v, w, h] of runeForms[j])
+              box(x + u, 8.9 + y * 0.5 + v, z, w, h, 0.52, 0xffdb61);
+        }
+      }
+      const stars = grade >= 2 ? 5 : grade === 1 ? 3 : 2;
+      for (let j = 0; j < stars; j++) {
+        const cycle = (phase * 0.28 + j / stars) % 1,
           size = sin(cycle * Math.PI);
-        const u = (j === 1 ? -1 : 1) * (7 + sin(phase + j) * 2),
+        const u = (j % 2 ? -1 : 1) * (7 + sin(phase + j) * 2),
           v = cycle * 13 - 4;
-        box(u, v, 0, 0.73 * size, 2.5 * size, 0.7 * size, 0xfff5c7);
+        box(
+          u,
+          v,
+          0,
+          0.73 * size,
+          2.5 * size,
+          0.7 * size,
+          grade ? tints[grade] : 0xfff5c7,
+        );
         box(u, v, 0, 1.9 * size, 0.65 * size, 0.69 * size, 0xffeb99);
       }
     },
@@ -193,17 +245,33 @@ export function groundLoot({
   function award(kind, count) {
     collect(kind, count);
     totals.set(kind, (totals.get(kind) || 0) + count);
-    receipt.innerHTML = Array.from(
-      totals,
-      ([key, n]) =>
-        icon(key === "tonic" ? "horn" : key) +
-        " +" +
-        n +
-        " " +
-        (key === "fish" ? "salt fish" : key),
+    receipt.innerHTML = Array.from(totals, ([key, n]) =>
+      items[key]
+        ? '<span style="color:' +
+          gradeColor(key) +
+          '">' +
+          miniature(key) +
+          " " +
+          grades[items[key].grade] +
+          " · " +
+          items[key].name +
+          (n > 1 ? " × " + n : "") +
+          "</span>"
+        : icon(key === "tonic" ? "horn" : key) +
+          " +" +
+          n +
+          " " +
+          (key === "fish" ? "salt fish" : key),
     ).join(" ");
     notice = 1.55;
-    if (!silent) {
+    const grade = items[kind]?.grade ?? 0;
+    if (grade === 4 && silent <= 0.14) {
+      audio.tone(529, 523, 1.3, 0.12);
+      audio.tone(787, 784, 1.1, 0.088, 0.075);
+      audio.tone(1052, 1047, 1.55, 0.064, 0.14);
+      audio.tone(2118, 2100, 0.82, 0.028, 0.16);
+      silent = 0.38;
+    } else if (!silent) {
       // A quick, rising bell with a quieter metallic overtone.
       audio.tone(855, 880, 0.22, 0.081);
       audio.tone(1320, 1320, 0.44, 0.077, 0.068);
@@ -254,7 +322,7 @@ export function groundLoot({
       totals.clear();
     }
     if (!drops.length) return;
-    view ??= renderer(scene);
+    view ??= lootRenderer(scene);
     view.begin();
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i],
@@ -307,6 +375,26 @@ export function groundLoot({
   }
   return {
     spawn,
+    // Keep the special item clear of the guaranteed iron pile.
+    roll(source, level, troll, gear, random = Math.random) {
+      const kind = specialDrop(level, troll, gear, drops, random);
+      if (!kind) return;
+      let { x, z } = source;
+      if (!troll) {
+        const a = Math.atan2(player.z - z, player.x - x);
+        for (const offset of [1.35, -1.35, 0]) {
+          const u = x + 0.83 * cos(a + offset),
+            v = z + 0.83 * sin(a + offset);
+          if (open(u, v, 0.23) && abs(ground(u, v) - ground(x, z)) <= 0.5) {
+            x = u;
+            z = v;
+            break;
+          }
+        }
+      }
+      spawn(kind, 1, { x, z });
+      return kind;
+    },
     tick,
     snapshot: () =>
       drops

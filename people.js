@@ -24,9 +24,20 @@ const greetings = {
   Stenvox: "Stenvox. We were on the same side once.",
 };
 
+const trustGreeting =
+  '<p class="trustGreeting">“The more we trust you, the more we’ll share. First a bit of news, then bread and tonic. Even killing a rat or a snake goes a long way. Bring down a Viking and the whole village hears about it.”</p>' +
+  '<p class="trustGains">Trust gained · Rat +1 · Snake +2 · Viking +3</p>';
+
 export function acquaintances(changed) {
   const known = new Set();
   const has = (name) => known.has(name);
+  // Overheard raiders also enter the saved name list. Only a conversation
+  // with someone who introduces themselves counts for the trust greeting.
+  function firstSpeaker(name) {
+    for (const other of known)
+      if (other !== name && Object.hasOwn(greetings, other)) return false;
+    return true;
+  }
   function meet(name) {
     if (!name || has(name)) return false;
     known.add(name);
@@ -36,6 +47,7 @@ export function acquaintances(changed) {
   return {
     has,
     meet,
+    firstSpeaker,
     label: (name, description) => (has(name) ? name : description),
     // Only built-in text goes into the panel. Save data is used for membership only.
     heading(name, description, first, info = "", title = name) {
@@ -44,6 +56,7 @@ export function acquaintances(changed) {
         (first ? description : title) +
         "</h1>" +
         (first ? '<p class="welcome">“' + greetings[name] + "”</p>" : "") +
+        (first && firstSpeaker(name) ? trustGreeting : "") +
         (info ? "<p>" + info + "</p><hr>" : "")
       );
     },
