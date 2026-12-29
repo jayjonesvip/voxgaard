@@ -69,7 +69,7 @@ window.restoreOld=()=>{
  for(const a of old.actors)if(a.id>=0){a.life=0;delete a.personalTrust;}
  const save=store.parse(JSON.stringify(old));enterGame(save);
  const seen=new Set();
- for(const [x,z] of towns){
+ for(const [x,z] of [...towns,[forgeX-2,forgeZ]]){
   Object.assign(player,{x,z});update(0);
   for(const a of actors)if(a.friend&&a.personalTrust===100&&a.life===42&&a.group.visible)seen.add(a.id);
  }

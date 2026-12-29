@@ -9,8 +9,8 @@ window.atlasPreview=async()=>{
  const data={size,depth,x0,z0,land,idx,roadTiles,grove};
  const sheet=renderAtlas(data,10);
  const reduced=document.createElement("canvas");
- reduced.width=1060;reduced.height=1290;
- const pen=reduced.getContext("2d");pen.imageSmoothingQuality="high";pen.drawImage(sheet,0,0,1060,1290);
+ reduced.width=sheet.width/2;reduced.height=sheet.height/2;
+ const pen=reduced.getContext("2d");pen.imageSmoothingQuality="high";pen.drawImage(sheet,0,0,reduced.width,reduced.height);
  return [dimensions(data),sheet.toDataURL(),reduced.toDataURL()];
 };`;
 

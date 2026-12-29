@@ -145,6 +145,9 @@ body.mouseAim #hud :is(#stick,#attack,#block){display:none}
 @media(max-height:670px){#threat:not([hidden])~#voice{top:auto;bottom:calc(50% + var(--radius) + 8px)}}
 @media(max-width:350px){#quarry:has(b){font-size:14px;padding-inline:6px}#quarry :is(b,span){margin-left:5px;padding-left:5px}}
 @media(pointer:fine){#belt [data-key]::before{content:attr(data-key);position:absolute;left:-5px;top:-8px;background:#102128;color:#ffe2ac;border:1px solid #deb571;border-radius:3px;padding:0 5px 2px;font:17px/1.1 Barlow;z-index:1}}
+#trollTag{width:123px;line-height:22px;text-align:center;background:#111e22ef;color:#ffd893;border:1px solid #b9a065;font-size:16px;box-shadow:0 2px 5px #0008}
+#trollTag div{height:6px;background:linear-gradient(#fc8e56,#cb3124)}
+#trollTag em{height:4px;display:block;background:#ffda69}
 </style></head><body>
 <div id="flash" aria-hidden="true"><div id="bruise"></div>
 <svg id="cleave" viewBox="0 0 800 500" preserveAspectRatio="none">
@@ -167,7 +170,7 @@ body.mouseAim #hud :is(#stick,#attack,#block){display:none}
 <path d="M44 41 Q91 6 138 41 Q91 -3 44 41" fill="#ffaf6d"/>
 <path d="M75 26L91 5 107 26 91 20Z" fill="#ffefd1" stroke="#a72a18" stroke-width="2"/>
 </svg>
-<div><b>Viking</b><span id="threatDir"></span><span id="threatRange"></span></div>
+<div><b id="threatKind">Viking</b><span id="threatDir"></span><span id="threatRange"></span></div>
 </div><div id="quarry" hidden></div><div id="stick"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><div id="nub"></div></div>
 <button id="attack" class="round" aria-label="Strike" data-icon="blade"></button><button id="block" class="round" aria-label="Guard" data-icon="shield"></button>
 <div id="belt"><button class="tile" aria-label="Sword" data-icon="sword"></button><button class="tile" aria-label="Eat bread" aria-keyshortcuts="7 2" data-key="7" data-icon="bread"><small id="bread"></small></button><button class="tile" aria-label="Drink tonic" aria-keyshortcuts="8 3" data-key="8" data-icon="horn"><small id="tonic"></small></button></div>

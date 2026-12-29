@@ -37,6 +37,7 @@ import { cloudBanks } from "./atmosphere";
 import { relics, ashwick, readTrace, memoryTrust, recollect } from "./cut-rope";
 import { routines } from "./warband";
 import { longship } from "./landing";
+import { forestTrolls, woodWarning } from "./trolls";
 import { campsites } from "./camps";
 import { trees, groundCover, skerries, crafts } from "./nature";
 import "./icons";
@@ -160,11 +161,21 @@ function road(x, z) {
     abs(z + 14) + max(0, -x, x - 7),
   );
 }
-const size = 208,
-  x0 = -144,
-  z0 = -144,
-  depth = 248,
-  stride = size * depth,
+import {
+  forgeX,
+  forgeZ,
+  size,
+  depth,
+  x0,
+  z0,
+  extend,
+  trailDistance,
+  outcrops,
+  wildName,
+  westTrail,
+  southTrail,
+} from "./wilds.mjs";
+const stride = size * depth,
   voxels = new Uint8Array(stride * 52),
   original = new Int8Array(stride),
   surface = new Int8Array(stride),
@@ -222,7 +233,7 @@ for (let x = x0; x < x0 + size; x++)
     );
     let i = idx(x, z);
     original[i] = max(-8, base);
-    const y = slope(x, z, carve(x, z, original[i]));
+    const y = extend(x, z, slope(x, z, carve(x, z, original[i])), base);
     for (let k = 0; k <= y + 7; k++)
       voxels[k * stride + i] = k === y + 7 ? 1 : k < y + 4 ? 3 : 2;
     let k = 51;
@@ -257,15 +268,20 @@ for (let x = x0 + 1; x < x0 + size - 1; x++)
           : p
             ? pick(path)
             : pick(grass),
-      lane = inEast(x, z)
-        ? eastRoad(x, z)
-        : z <= -105
-          ? street(x, z)
-          : fjord && (z <= -42 || abs(x) <= 3)
-            ? isTrail(x, z)
-              ? 2
-              : 0
-            : street(x, z);
+      lane =
+        !s &&
+        (((x < -108 || z >= 49) && trailDistance(x, z) < 1.52) ||
+          (abs(x - forgeX) <= 4 && abs(z - forgeZ - 1) <= 2))
+          ? 1
+          : inEast(x, z)
+            ? eastRoad(x, z)
+            : z <= -105
+              ? street(x, z)
+              : fjord && (z <= -42 || abs(x) <= 3)
+                ? isTrail(x, z)
+                  ? 2
+                  : 0
+                : street(x, z);
     const paved = lane === null ? p : lane > 0;
     const variant = Math.abs((x * 7919 + z * 379 + x * z * 3) % 5);
     const top =
@@ -380,8 +396,8 @@ for (let i = 0; i < 54; i++) {
       const snow = h > H * 0.68 + rand() * 3;
       const stone = snow ? 0xc5d7df : pick([0x546c86, 0x415875, 0x62809a]);
       if ((x + 14) % 4 || (z + 10) % 4) continue;
-      const u = X + x,
-        v = Z + z + (Z < -70 && X > -46 ? -55 : 0);
+      const u = X + x - max(0, -X - 85) * 0.9,
+        v = Z + z + max(0, Z - 47) * 0.77 + (Z < -70 && X > -46 ? -55 : 0);
       if (u > 18 && v < -65 && v > -145) continue;
       const gap = T.MathUtils.smoothstep(abs(v + 7), 5, 52);
       const height = h * (u > 21 ? gap * 0.91 : 0.92) - 1;
@@ -467,6 +483,9 @@ for (let [x, z, h] of [
   [5, 7, 7],
 ])
   pine(x, z, h);
+const beforeWilds = seed;
+outcrops({ pine, ground, solid, box, scatter });
+seed = beforeWilds;
 flush();
 // Register the aisle beside each pair of beds, never the outside wall.
 const beds = [];
@@ -902,8 +921,8 @@ const stories = [
   ],
   [
     "Arne",
-    "Joiner",
-    "That striped sail belongs to a ship held together with iron rivets. I mend its planks here on the shore while the crew repairs their nets.",
+    "Blacksmith",
+    "Bring me iron and a loaf of bread. I’ll put a new edge on that sword.",
   ],
   [
     "Runa",
@@ -1012,7 +1031,11 @@ function spawn(x, z, size, id, rank = null, slot = null) {
   group.rotation.order = "YXZ";
   let tag = document.createElement("div");
   tag.className = "tag" + (friend ? "" : " enemy");
-  if (friend) tag.textContent = (id >= 10 ? "◆ Elder " : "◆ ") + stories[id][0];
+  if (friend)
+    tag.textContent =
+      (id >= 10 ? "◆ Elder " : "◆ ") +
+      stories[id][0] +
+      (id === 7 ? " · Blacksmith" : "");
   else {
     tag.dataset.level = rank.level;
     tag.innerHTML = `<div></div><span><b>LV ${rank.level}</b>${rank.name}</span><em></em>`;
@@ -1088,7 +1111,7 @@ for (let i of [1, 2]) {
   hunter(westRoad(corner), corner, 0.99, i === 1 ? 1 : 2);
 }
 spawn(-4.35, -1.6, 0.79, 6);
-spawn(bench[0], -12 + bench[1] + 1, 0.85, 7);
+spawn(forgeX, forgeZ + 1, 0.85, 7);
 const crates = createCrates({ ground, solid, mesh, clear, actors });
 blocks = details;
 // Cluster meadow growth, gravel and fieldstone beyond the hard-packed road.
@@ -1346,7 +1369,7 @@ function can(x, z, w = 0.3, mask = brokenCrates) {
 const walk = new Uint8Array(stride),
   heights = new Int8Array(stride),
   steps = new Int16Array(stride),
-  queue = new Uint16Array(stride);
+  queue = new Uint32Array(stride);
 for (let x = x0 + 1; x < x0 + size - 1; x++)
   for (let z = z0 + 1; z < z0 + depth - 1; z++) {
     let i = idx(x, z);
@@ -1423,6 +1446,11 @@ const spacing = (a) => (a.friend ? 0.89 : 1.25 + a.size * 1.6);
 function move(a, dx, dz, gap) {
   let valid = (x, z) =>
     can(x, z) &&
+    (!a.allowed || a.allowed(x, z)) &&
+    (a !== player ||
+      !trolls.actor.life ||
+      dist(x, z, trolls.actor.x, trolls.actor.z) >=
+        min(1.35, dist(a.x, a.z, trolls.actor.x, trolls.actor.z))) &&
     abs(ground(x, z) - ground(a.x, a.z)) <= 0.55 &&
     (a === player || dist(x, z, player.x, player.z) >= (gap ?? spacing(a))) &&
     !actors.some(
@@ -1459,6 +1487,8 @@ function clear(a, pad = 0, from = player) {
 const patrol = actors.filter((a) => !a.friend);
 // The roads stay clear near the starting beach and the village centers.
 const posts = [
+  ...[-132, -148].map((x) => [x, westTrail(x)]),
+  ...[79, 97].map((z) => [southTrail(z), z]),
   [0.2, -34],
   [0, -46],
   [-26, -82],
@@ -1547,6 +1577,7 @@ const steer = vikingSteering({
 const lore = villageLore({ towns, mesh, scene, ground, clear });
 const life = village({
   villageWomen,
+  fire,
   restockFish() {
     setFish(0);
     dirty = true;
@@ -1661,35 +1692,56 @@ sea = passage({
     dirty = true;
     note(island ? "Skarvik · The western shore" : "Raven’s Rest");
   },
-  harm(a, power) {
-    if (!hp) return;
-    const dx = a.x - player.x,
-      dz = a.z - player.z,
-      d = max(0.01, hypot(dx, dz));
-    if (guard && (dx * sin(yaw) - dz * cos(yaw)) / d > 0.42 && energy >= 7) {
-      energy -= 7;
-      parried = 0.28;
-      impact = 0.15;
-      sound(965, 360, 0.18);
-      fx.burst(
-        camera.localToWorld(new T.Vector3(-0.16, -0.3, -1.34)),
-        "block",
-        12,
-      );
-      return;
-    }
-    const before = hp;
-    hp = max(0, hp - Math.round(power * (1 - armorPercent() / 100)));
-    hurt.hit(
-      before,
-      hp,
-      maxHealth(level),
-      -(dx * cos(yaw) + dz * sin(yaw)) / d,
-      1,
+  harm: receiveBlow,
+});
+function receiveBlow(a, power, cost = 7) {
+  if (!hp) return;
+  const dx = a.x - player.x,
+    dz = a.z - player.z,
+    d = max(0.01, hypot(dx, dz));
+  if (guard && (dx * sin(yaw) - dz * cos(yaw)) / d > 0.42 && energy >= cost) {
+    energy -= cost;
+    parried = 0.28;
+    impact = 0.15;
+    sound(965, 360, 0.18);
+    fx.burst(
+      camera.localToWorld(new T.Vector3(-0.16, -0.3, -1.34)),
+      "block",
+      12,
     );
-    hud();
-    if (!hp) menu("dead");
-  },
+    return;
+  }
+  const before = hp;
+  hp = max(0, hp - Math.round(power * (1 - armorPercent() / 100)));
+  hurt.hit(
+    before,
+    hp,
+    maxHealth(level),
+    -(dx * cos(yaw) + dz * sin(yaw)) / d,
+    1,
+  );
+  hud();
+  if (!hp) menu("dead");
+}
+const trolls = forestTrolls({
+  mesh,
+  scene,
+  grove,
+  roadTiles,
+  towns,
+  idx,
+  ground,
+  can,
+  player,
+  actors,
+  steer,
+  clear,
+  camera,
+  audio,
+  fx,
+  note,
+  harm: receiveBlow,
+  gainXP,
 });
 world = environment({
   scene,
@@ -1860,6 +1912,15 @@ function contact(crate) {
       target = a;
     }
   }
+  const giant = trolls.actor;
+  if (giant.life > 0 && giant.awake) {
+    const dx = giant.x - player.x,
+      dz = giant.z - player.z,
+      d = hypot(dx, dz);
+    const face = (dx * sin(yaw) - dz * cos(yaw)) / d;
+    if (d < 3.55 && face > 0.7 && d + 4 * (1 - face) < best && clear(giant))
+      target = giant;
+  }
   const prey = pests.aim(yaw, pitch);
   // Lowering the reticle lets you clear pests without hitting nearby villagers.
   if (prey) {
@@ -1877,6 +1938,12 @@ function contact(crate) {
   }
   if (!target || (target.friend && pitch < -0.47)) return;
   swordLanded = true;
+  if (target === giant) {
+    impact = 0.16;
+    trolls.hit(swordDamage(level, blade), elapsedDay);
+    dirty = true;
+    return;
+  }
   let a = target;
   if (a.friend) {
     life.knockDown(a);
@@ -2012,6 +2079,21 @@ function close() {
   captureMouse();
   persist();
 }
+const smith = actors.find((a) => a.friend && a.id === 7);
+
+function atForge() {
+  return (
+    !sea.state.island &&
+    !sea.state.ride &&
+    timeOfDay >= 6 &&
+    timeOfDay < 19 &&
+    !smith.alarm &&
+    !smith.fright &&
+    dist(smith.x, smith.z, forgeX, forgeZ) < 1.45 &&
+    dist(player.x, player.z, forgeX, forgeZ) < 3.3 &&
+    dist(player.x, player.z, smith.x, smith.z) < 3.2
+  );
+}
 function menu(kind, site) {
   dismissAtlas?.();
   dismissAtlas = null;
@@ -2070,6 +2152,63 @@ function menu(kind, site) {
     btn("Resume", close);
     return;
   }
+  if (kind === "talk" && near === smith) {
+    const cost = blade * 2;
+    p.innerHTML = "<h1>Arne · Blacksmith</h1>";
+    if (!atForge()) {
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>“Meet me at Southwatch, south of Birch Hollow. Look for the hanging sword beside the trail. I work from dawn until seven in the evening, when it’s safe.”</p>",
+      );
+      btn("Check supplies", () => menu("bag"));
+    } else if (blade >= 3)
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>“No finer edge than that. Keep it dry.”</p><p>Sword · Tier 3 · Fully upgraded</p>",
+      );
+    else {
+      const tier = blade;
+      p.insertAdjacentHTML(
+        "beforeend",
+        `<p>“I don’t care what the others say about you. Bring me ${cost} iron and a loaf of bread, and I’ll reforge your sword.”</p>
+      <div class="hero"><b>Iron sword · Tier ${tier} → ${tier + 1}</b><br>${swordDamage(level, tier)} → ${swordDamage(level, tier + 1)} damage per strike</div>
+      <p>You carry ${iron} iron and ${bread} bread.</p>`,
+      );
+      btn(
+        "Forge sword · " + cost + " iron + 1 bread",
+        () => {
+          if (
+            !paused ||
+            !atForge() ||
+            blade !== tier ||
+            iron < cost ||
+            bread < 1
+          )
+            return;
+          iron -= cost;
+          bread--;
+          blade++;
+          updateBlade();
+          hud();
+          close();
+          fx.burst(
+            new T.Vector3(forgeX - 0.4, ground(forgeX, forgeZ) + 1.12, forgeZ),
+            "spark",
+            22,
+          );
+          for (let i = 0; i < 3; i++)
+            audio.tone(1020 + i * 135, 660, 0.21, 0.11, i * 0.19);
+          note("Arne reforged your sword · Tier " + blade);
+        },
+        iron < cost || bread < 1,
+      );
+    }
+
+    btn("Resume", close);
+    return;
+  }
+  const warning =
+    kind === "talk" && near ? woodWarning(near.id, timeOfDay) : "";
   if (kind === "talk" && near && trust <= 25) {
     const [name, job] = stories[near.id];
     const reply = near.elder
@@ -2080,7 +2219,7 @@ function menu(kind, site) {
           "Keep your questions for another day.",
           "We’ve only just met, stranger.",
         ][near.id % 4];
-    p.innerHTML = `<h1>${name}</h1><p>${job} · ${trust} trust</p><hr><p>“${reply}”</p>`;
+    p.innerHTML = `<h1>${name}</h1><p>${job} · ${trust} trust</p><hr><p>“${warning ? "Stay out of the woods after dusk. Trolls." : reply}”</p>`;
     btn("Resume", close);
     return;
   }
@@ -2111,10 +2250,12 @@ function menu(kind, site) {
         iron < c || l >= 3,
       );
     }
-    upgrade("Hone sword", blade * 2, blade, () => {
-      blade++;
-      updateBlade();
-    });
+    p.insertAdjacentHTML(
+      "beforeend",
+      blade >= 3
+        ? "<p>Fully upgraded</p>"
+        : `<p class="welcome">Sword upgrade · ${blade * 2} iron + 1 bread<br>Visit Arne at Southwatch. Follow the trail south from Birch Hollow and look for the hanging sword. Open 06:00–19:00. No village trust needed.</p>`,
+    );
     p.insertAdjacentHTML(
       "beforeend",
       "<p>Armor · Tier " +
@@ -2247,6 +2388,8 @@ function menu(kind, site) {
       <p>Stand beside a bed inside a house and tap Rest until dawn or press R. Wake at 06:00 with full health and stamina for free.</p>
       <p>Move with the stick and drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
       <p>Explore the island at your own pace. Patrols return on distant roads. Most are your level or lower. Each level gives you 10 health and 3 damage.</p>
+      <p>Visit Arne at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Bring iron and a loaf for each sword upgrade. Armor can be reinforced in your satchel.</p>
+      <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "Bjorn moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
@@ -2258,6 +2401,11 @@ function menu(kind, site) {
       <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
   }
+  if (warning)
+    p.querySelector("hr")?.insertAdjacentHTML(
+      "afterend",
+      '<p class="welcome">“' + warning + "”</p>",
+    );
   if (kind === "pause") {
     const settings = document.createElement("div");
     settings.id = "settings";
@@ -2696,6 +2844,7 @@ const threat = $("threat"),
   heading = $("threatDir"),
   rangeLabel = $("threatRange");
 function warnOfVikings() {
+  let monster = false;
   let nearest = 12,
     angle = 0,
     found = false;
@@ -2721,6 +2870,23 @@ function warnOfVikings() {
       nearest = distance;
       found = true;
     }
+  }
+  const giant = trolls.actor;
+  if (started && hp && giant.life > 0 && giant.awake) {
+    const dx = giant.x - player.x,
+      dz = giant.z - player.z,
+      d = hypot(dx, dz);
+    const bearing = Math.atan2(dx, -dz) - yaw;
+    if (d <= (found ? nearest : 16) && !(d < 5 && cos(bearing) > 0.94)) {
+      found = monster = true;
+      angle = bearing;
+      nearest = d;
+    }
+  }
+  if (found) {
+    const name = monster ? "Troll" : "Viking";
+    if ($("threatKind").textContent !== name)
+      $("threatKind").textContent = name;
   }
   if (threat.hidden === found) threat.hidden = !found;
   if (!found) return;
@@ -2827,6 +2993,8 @@ function update(dt) {
       (bridge ? 0.007 * sin(bob * 0.5) * cos(((z - midZ) * pi) / 24) : 0),
     "YXZ",
   );
+  trolls.tick(started ? dt : 0, t, elapsedDay, timeOfDay, level, !!away);
+  if (!hp && paused) return;
   sea.tick(dt, t, elapsedDay, timeOfDay, level, yaw, pitch);
   rig.root.visible = !sea.state.ride;
   $("hud").classList.toggle("rowing", !!sea.state.ride);
@@ -2872,6 +3040,7 @@ function update(dt) {
       .sort(([a, b], [c, d]) => dist(x, z, a, b) - dist(x, z, c, d))[0];
     $("place").textContent =
       coveName(x, z) ??
+      wildName(x, z) ??
       (dist(x, z, ...place) < 16
         ? place[2]
         : dist(x, z, ...ashwick) < 13
@@ -2879,9 +3048,12 @@ function update(dt) {
           : nearFjord(x, z) && z < -43
             ? "Raven Fjord"
             : "Voxgaard");
-    const alert = patrol.some(
-      (a) => !a.boarding && a.life > 0 && dist(x, z, a.x, a.z) < 6 && clear(a),
-    );
+    const alert =
+      trolls.actor.awake ||
+      patrol.some(
+        (a) =>
+          !a.boarding && a.life > 0 && dist(x, z, a.x, a.z) < 6 && clear(a),
+      );
     ready = T.MathUtils.damp(ready, alert ? 1 : 0, 5, dt);
     near = null;
     let speaker = null,
@@ -3014,6 +3186,11 @@ function update(dt) {
         }
       }
     }
+    if (!alert && !near && !crate && atForge()) {
+      const u = forgeX - x,
+        v = forgeZ - z;
+      if (u * sin(yaw) - v * cos(yaw) > 0.82 * hypot(u, v)) near = smith;
+    }
     const exploring = !alert && !crate && !near && $("quarry").hidden;
     fishTarget = exploring ? aimFish() : null;
     carving =
@@ -3034,12 +3211,15 @@ function update(dt) {
     if (near || carving || fishTarget)
       $("talk").textContent =
         (near
-          ? "Talk to " + stories[near.id][0]
+          ? near === smith && atForge()
+            ? "Forge with Arne"
+            : "Talk to " + stories[near.id][0]
           : fishTarget
             ? "Steal fish  ·  −" + fishCost + " trust"
             : (carving?.label ?? "Read carving")) +
         (navigator.maxTouchPoints ? "" : "  ·  E");
   }
+  trolls.label();
   warnOfVikings();
   marks.forEach((e, i) => {
     const a = (i * pi) / 36 - yaw;
@@ -3119,6 +3299,7 @@ function snapshot() {
     village: life.snapshot(),
     watch: band.snapshot(),
     pests: pests.snapshot(),
+    troll: trolls.snapshot(),
     brokenCrates,
   };
 }
@@ -3218,6 +3399,7 @@ function enterGame(state) {
   life.restore(state.village, timeOfDay);
   band.restore(state.watch, elapsedDay);
   pests.restore(state.pests);
+  trolls.restore(hp ? state.troll : null);
   sea.restore(state.passage, elapsedDay);
   if (!hp) {
     sea.state.island = false;
@@ -3289,6 +3471,7 @@ function showTitle() {
           : save.passage?.island
             ? "Skarvik"
             : (coveName(save.x, save.z) ??
+              wildName(save.x, save.z) ??
               town?.[2] ??
               (dist(save.x, save.z, ...ashwick) < 13
                 ? "Ashwick"

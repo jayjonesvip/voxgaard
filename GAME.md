@@ -96,7 +96,11 @@ Choose **Ask about Ashwick** with Halvard, Thyra, Ketil or Svala. Each remembers
 
 Choose **Pause** and **Island map**, or press **M** during play. Pinch, scroll or use the zoom controls, then drag the map. **Fit** shows the entire island. A blue-green dot marks your position. Time stands still while you look. North is at the top.
 
-Voxgaard spans 183 metres east to west and 221 metres north to south. The terrain has 20,885 square metres of land and reaches 22 metres above sea level. These numbers use the one-metre terrain cells at or above sea level, excluding open water and the bridge and pier decks. The map shows relief, contours every two metres, spot heights, woodland, settlements, camps, ruins and existing roads. The full-size export in **Voxgaard-Topography.png** has no player marker.
+Voxgaard spans 233 metres east to west and 265 metres north to south. The terrain has 31,332 square metres of land and reaches 22 metres above sea level. These numbers use the one-metre terrain cells at or above sea level, excluding open water and the bridge and pier decks. The map shows relief, contours every two metres, spot heights, woodland, settlements, camps, ruins and existing roads. The full-size export in **Voxgaard-Topography.png** has no player marker.
+
+Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Arne works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. If you hurt him, he needs until dawn to forgive you.
+
+Forest trolls hunt from 18:00 until 06:00. They are two to four levels above you, can outrun you and hit hard. Stay on the roads or rest until dawn. Villagers start warning you at 16:00.
 
 ## Village voices
 
@@ -151,7 +155,7 @@ Run node clip.cjs --steering with FFmpeg on PATH to reproduce the scripted encou
 
 Each of the seven mainland camps has a red crate marked with ivory crossed axes. Breaking one costs no trust and independently rolls a 25% chance of an ambush. A guard nearby can respond, or a hunter can approach from behind. The encounter uses the existing patrol limit. Within 12 metres a red arc points toward a pursuing Viking, with a direction and distance below the crosshair. A close opponent already in your sights yields the warning to flankers.
 
-Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the joiner in Raven’s Rest. Get close, look down until “Village crate” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
+Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the workbench in Raven’s Rest. Get close, look down until “Village crate” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
 
 Run node clip.cjs --crates with FFmpeg on PATH to record a new one. The sword swings are scripted and the loot uses the normal random rolls.
 
@@ -251,7 +255,7 @@ The fjord loop and raven calls were made with Sound. Web Audio plays the two cro
 - In portrait, use the left thumbstick to move. Drag the scenery with your right thumb to look. Tap the sword for one right-to-left cut. Hold it for alternating cuts. Raise the shield before the axe comes down. The turquoise bar shows stamina. Let go to recover.
 - On desktop, use WASD to move and the mouse to aim. Left-click to attack or hold for repeated swings. Hold the right button to guard. Escape releases the mouse and pauses the game. Arrow keys, Space and Shift also work for looking, attacking and guarding. Press E to talk, I for inventory, and Escape to pause. Use 7 for bread and 8 for tonic, including on the number pad. The original 2 and 3 shortcuts still work.
 - Explore Raven’s Rest, Birch Hollow, Stone Bay and Eagle’s Peak in any order. There are no assigned missions. Use the roads, lamps and compass to find your way, or go off the beaten path.
-- Each hunter drops two iron and earns three trust. Open the satchel to improve the sword or armor. Bread restores 25 health and a tonic restores 55.
+- Each hunter drops two iron and earns three trust. Reinforce armor in the satchel and visit Arne at Southwatch for sword upgrades. Bread restores 25 health and a tonic restores 55.
 - Walk up to a named villager and face them. They flee nearby raiders and offer supplies once per in-game day, with fresh supplies at dawn. Hitting a villager reduces only their personal trust, by 15 for an elder or a woman and 5 for other men. They scowl up close and withhold all help and stories until 06:00, when personal trust returns to 100. Saving and continuing preserves the grudge. They scramble upright, flee and eventually return to their routines. They cannot die, and extra swings during recovery cost no additional trust. Older saves bring back any villagers previously lost. New games start at zero village trust. Workers share stories above 25 trust and offer gifts at 30 trust. Elders offer counsel at 75. Defending the villages can restore trust.
 
 ## Setting and reading
@@ -307,7 +311,7 @@ Open the fifteen files in models/ in Blockbench as free models. They include one
 - The sword test checks the blade at contact on five viewport sizes and samples both swings at 20, 30, 60 and 90 frames per second. It checks that every follow-through can lead into the next swing or return to the starting pose.
 - The village test checks that 28 paths are connected, including all eleven hall exits, the pier, the first sentry and the climb to Eagle’s Peak. It checks that villagers leave entrances open at night and an older save can be loaded after furniture moves.
 - The progression test stages nine duels on one road and checks that more hunters appear after the ninth kill. It also exercises high-level patrols, elite shields, the Jarl’s follow-up, XP carryover and healing limits.
-- The save test opens the offline game in an isolated Chrome profile, defeats a hunter, upgrades the sword, restarts the browser and checks Continue Game. It covers New Game confirmation, backup download and restoring with storage disabled. The village tests save and restore a damaged chest mid-raid in each settlement.
+- The save test opens the offline game in an isolated Chrome profile, defeats a hunter, upgrades armor, restarts the browser and checks Continue Game. It covers New Game confirmation, backup download and restoring with storage disabled. The village tests save and restore a damaged chest mid-raid in each settlement.
 - The terrain check found no gaps along 19,536 exposed edges and no moving terrain tiles across 22,195 rendered columns.
 - Run node fjord-test.cjs to check both crossings, the rope rails, a pursuing Viking, the western trail with the bridge blocked, save migration and resuming on the deck. The test also captures the crossing by day and after dark in views/.
 - Run node peak-test.cjs to check the width of the pass, armor, blocks, damage feedback, pest movement and rewards, the trust cap, respawn delays and older bridge saves.

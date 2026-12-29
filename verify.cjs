@@ -71,13 +71,14 @@ const down=enemy.group.rotation.x<-1.5&&enemy.group.scale.y===enemy.size*.1
 advance(130)
 const gone=!enemy.group.visible&&!enemy.parts.axe.visible
 let fight=[kills,iron,hp,trust]
-menu('bag');$('panel').querySelector('button').click();close()
-let upgrade=[blade,iron]
+player.x=forgeX-2.25;player.z=forgeZ+.8;yaw=pi/2;update(0);interact()
+let loaves=bread;$('panel').querySelector('button').click()
+let upgrade=[blade,iron,loaves-bread];yaw=0
 trust=30;let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20)
 menu('talk');$('panel').querySelector('button').click();let gift=[a.helped,bread,tonic,iron]
 advance(20);strike();advance(20);strike();advance(6);let penalty=[trust,a.life,xp,a.fright,a.personalTrust];trust=25
 let b=actors[4];player.x=b.x-1.85;player.z=b.z;yaw=pi/2;advance(1);menu('talk');let refused=$('panel').innerText
-close();iron=3;menu('bag');panel.querySelectorAll('button')[1].click();close();let defense=[armor,iron];hp=10;use(1);use(2);let healed=hp;return {quiet,peaceful,sizeCheck,gap,fallen,down,gone,defense,healed,reach,blocked,wounded,fight,upgrade,gift,penalty,refused,homes:actors.map(a=>can(a.homeX,a.homeZ))}
+close();iron=3;menu('bag');panel.querySelectorAll('button')[0].click();close();let defense=[armor,iron];hp=10;use(1);use(2);let healed=hp;return {quiet,peaceful,sizeCheck,gap,fallen,down,gone,defense,healed,reach,blocked,wounded,fight,upgrade,gift,penalty,refused,homes:actors.map(a=>can(a.homeX,a.homeZ))}
 }`,
         resolveDir: process.cwd(),
       },
@@ -105,7 +106,7 @@ close();iron=3;menu('bag');panel.querySelectorAll('button')[1].click();close();l
     assert.equal(out.blocked[0], 100);
     assert(out.wounded < 100);
     assert(out.fight[0] >= 1);
-    assert.equal(out.upgrade[0], 2);
+    assert.deepEqual(out.upgrade, [2, 0, 1]);
     assert(out.gift[0]);
     assert.equal(out.fight[3], 3);
     assert.equal(out.penalty[0], 30);

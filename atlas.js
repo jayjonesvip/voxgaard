@@ -1,13 +1,14 @@
+import { landmarks, forgeX, forgeZ } from "./wilds.mjs";
 import { towns, camps, halls } from "./layout.mjs";
 import { ashwick } from "./cut-rope";
 import { midZ, span } from "./fjord";
 
 // Horizontal cells are one metre square. Read the land under the bridge
 // and pier separately from the surfaces the player can stand on.
-const west = -140,
+const west = -190,
   north = -155,
-  width = 212,
-  height = 258;
+  width = 262,
+  height = 308;
 export function survey({ land, size, depth, x0, z0 }) {
   let count = 0,
     top = 0,
@@ -526,8 +527,16 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
     );
   }
   word("N", cx, cz + 0.2, 7, foam, "Cinzel");
-  const bx = 4,
-    bz = 65;
+  box(forgeX - 1, forgeZ - 1, 5, 3, "#512720");
+  box(forgeX - 0.7, forgeZ - 0.7, 4.4, 2.4, "#dc8844");
+  word("Forge", forgeX + 12, forgeZ, 4, foam, "Barlow");
+  for (const [x, z, name] of landmarks) {
+    circle(x, z, 1.48, gold, 0.3);
+    word("×", x, z + 0.1, 3.56, gold);
+    word(name, x + 5, z - 6, 4.75, foam, "Cinzel");
+  }
+  const bx = 19,
+    bz = 98;
   word("DISTANCE", bx, bz - 5, 3.35, gold, "Barlow", "left");
   for (let i = 0; i < 4; i++)
     box(bx + i * 10, bz, 10, 1.66, i % 2 ? "#183f46" : foam);
@@ -537,6 +546,8 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   for (let i = 0; i <= 4; i++)
     word(i === 4 ? "40 m" : String(10 * i), bx + i * 10, bz + 4.8, 3.34);
   word("Contours every 2 m", bx, bz + 11, 3.89, "#bad8ce", "Barlow", "left");
+  g.save();
+  g.translate(-15, 48);
   rule(-132, 82, 178);
   word("ELEVATION", left, 88.4, 3.67, gold, "Barlow", "left");
   for (let i = 0; i <= 220; i++)
@@ -580,6 +591,7 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   circle(31, 88.8, 1.48, gold, 0.3);
   word("×", 31, 88.9, 3.56, gold);
   row(31, 88.8, "Ruins");
+  g.restore();
   for (let side of [2, 3]) {
     g.strokeStyle = side === 2 ? gold : "#ab925980";
     g.lineWidth = side === 2 ? 0.25 : 0.12;

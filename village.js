@@ -62,6 +62,7 @@ const tools = {
     [1.22, 12, 0, 2.9, 0.92, 1, honey],
   ],
 };
+import { forgeX, forgeZ } from "./wilds.mjs";
 export function village(ctx) {
   const {
     actors,
@@ -90,7 +91,6 @@ export function village(ctx) {
     [-7, -10.55, PI / 2],
   ];
   for (const [x, z] of towns) {
-    // An upright warp-weighted loom, joiner's bench and baskets.
     const props = [];
     const base = ground(x, z);
     const b = (u, y, v, ...data) =>
@@ -116,6 +116,7 @@ export function village(ctx) {
       if (i % 2 === 0)
         b(lx, 0.39, lz - 0.57 + i * 0.094, 0.11, 0.16, 0.11, 0x675550);
     }
+
     b(bx, 0.85, bz, 1.8, 0.15, 0.79, honey);
     b(bx, 1, bz, 1.42, 0.16, 0.32, wood);
     for (let i = 0; i < 3; i++) {
@@ -130,6 +131,95 @@ export function village(ctx) {
     for (let s of [-1, 1])
       b(chestX + s * 0.39, 0.48, 0, 0.11, 0.93, 0.96, iron);
     b(chestX, 0.71, 0.47, 0.21, 0.26, 0.08, 0xe8bb51);
+    mesh(props);
+  }
+  {
+    const props = [],
+      base = ground(forgeX, forgeZ);
+    const block = (u, h, v, ...shape) =>
+      props.push([forgeX + u, base + h, forgeZ + v, ...shape]);
+    // Stone firebox with a coal bed and stepped flue.
+    for (let row = 0; row < 4; row++)
+      for (const s of [-1, 1])
+        block(
+          0.47 + s * 0.204,
+          0.106 + row * 0.2,
+          0,
+          0.399,
+          0.193,
+          0.75,
+          (row + (s === 1 ? 1 : 0)) % 2 ? 0x63636a : 0x81766a,
+        );
+    block(0.47, 0.82, 0, 0.83, 0.07, 0.77, 0x342c27);
+    for (let i = 0; i < 6; i++)
+      block(
+        0.17 + i * 0.119,
+        0.87,
+        0.08,
+        0.106,
+        0.055,
+        0.45,
+        i % 2 ? 0xee5719 : 0xffa438,
+      );
+    for (const s of [-1, 1])
+      block(0.47 + s * 0.365, 1.025, 0, 0.135, 0.38, 0.76, 0x605856);
+    block(0.47, 1.24, -0.29, 0.82, 0.88, 0.17, 0x504745);
+    for (let i = 0; i < 6; i++)
+      block(
+        0.47,
+        1.67 + 0.23 * i,
+        0,
+        0.99 - min(i, 3) * 0.139,
+        0.225,
+        0.8 - min(i, 3) * 0.09,
+        i % 2 ? 0x584f4c : 0x716865,
+      );
+    block(0.47, 3.02, 0, 0.74, 0.14, 0.65, 0x343c46);
+    ctx.fire(forgeX + 0.47, base + 1.07, forgeZ + 0.12, "brazier");
+    // Banded oak stump, horned anvil and a hot sword blank.
+    block(-0.39, 0.315, 0, 0.6, 0.63, 0.58, wood);
+    for (const y of [0.13, 0.54])
+      block(-0.39, y, 0, 0.64, 0.08, 0.62, 0x353945);
+    block(-0.39, 0.68, 0, 0.62, 0.12, 0.48, iron);
+    block(-0.39, 0.81, 0, 0.34, 0.21, 0.29, 0x384455);
+    block(-0.4, 0.955, 0, 0.72, 0.13, 0.36, 0x6f8090);
+    block(-0.4, 1.035, 0, 0.73, 0.035, 0.37, 0xb9ccd1);
+    block(-0.815, 0.99, 0, 0.16, 0.09, 0.18, iron);
+    block(-0.4, 1.071, 0.035, 0.55, 0.043, 0.085, 0xff9732);
+    block(-0.09, 1.071, 0.035, 0.18, 0.05, 0.06, 0x49332b);
+    // Hanging sword sign, facing the main road.
+    block(-0.49, 2.72, 0, 1.39, 0.105, 0.13, wood);
+    block(-0.84, 2.22, 0, 0.1, 0.86, 0.52, 0x783529);
+    for (const y of [1.8, 2.64]) block(-0.84, y, 0, 0.13, 0.067, 0.59, honey);
+    block(-0.906, 2.3, 0, 0.026, 0.47, 0.078, 0xffefce);
+    block(-0.906, 2.03, 0, 0.029, 0.068, 0.33, 0xffc753);
+    block(-0.906, 1.926, 0, 0.03, 0.15, 0.06, 0xffc753);
+
+    // Open-sided timber shelter on the far side of the firebox.
+    for (const s of [-1, 1]) {
+      block(2.55, 1.16, 1 + s * 1.65, 0.18, 2.32, 0.18, wood);
+      block(2.55, 2.28, 1 + s * 1.65, 3, 0.18, 0.2, honey);
+    }
+    for (let j = 0; j < 9; j++) {
+      block(
+        3.96,
+        1.16,
+        -0.56 + j * 0.39,
+        0.18,
+        2.32,
+        0.38,
+        j % 2 ? wood : 0x754328,
+      );
+      block(
+        1.34 + j * 0.34,
+        2.67 - j * 0.052,
+        1,
+        0.36,
+        0.17,
+        3.99,
+        j % 2 ? 0x594036 : 0x704634,
+      );
+    }
     mesh(props);
   }
   // Destinations are offsets from the settlement center, with a facing angle.
@@ -175,14 +265,18 @@ export function village(ctx) {
       [4.4, 3.15, PI],
     ],
   ];
+  stations[7] = [[0, 1, PI]];
   for (const a of friends) {
-    a.town = a.elder
-      ? a.id - 10
-      : a.id >= 8
-        ? 3
-        : a.id >= 6
-          ? 0
-          : Math.floor(a.id / 2);
+    a.town =
+      a.id === 7
+        ? -1
+        : a.elder
+          ? a.id - 10
+          : a.id >= 8
+            ? 3
+            : a.id >= 6
+              ? 0
+              : Math.floor(a.id / 2);
     if (a.elder) {
       stations[a.id] = [
         [-3.53, -2.86, 1.21],
@@ -213,6 +307,7 @@ export function village(ctx) {
   // If the assigned doorway is guarded, use the other hall. Both refuge
   // points lie off the center aisle. Commit to one while the danger lasts.
   function refuge(a, home, enemy) {
+    if (a.id === 7) return home;
     const [x, z] = towns[a.town];
     const north = home[1] < 0;
     const clearance = (doorX, doorZ) =>
@@ -337,14 +432,21 @@ export function village(ctx) {
       a.activity = "getting up";
       return false;
     }
-    let [x, z] = towns[a.town],
-      home = a.elder
-        ? shelters[4]
-        : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
+    let [x, z] = a.id === 7 ? [forgeX, forgeZ] : towns[a.town],
+      home =
+        a.id === 7
+          ? [2.95, 1, -PI / 2]
+          : a.elder
+            ? shelters[4]
+            : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
     const resting = hour >= 19 || hour < 6;
     const alarm = raid?.town === a.town || !!a.alarm;
     const slot =
-      hour >= 17 ? 1 : Math.floor((hour - 8 + a.id * 0.047) / 1.85) & 1;
+      a.id === 7
+        ? 0
+        : hour >= 17
+          ? 1
+          : Math.floor((hour - 8 + a.id * 0.047) / 1.85) & 1;
     if (a.alarm) home = a.alarm.shelter ??= refuge(a, home, a.alarm.enemy);
     let [u, v, angle] = resting || alarm ? home : stations[a.id][slot];
     let dist = hypot(x + u - a.x, z + v - a.z);
@@ -483,6 +585,14 @@ export function village(ctx) {
       !a.tapped &&
       hypot(player.x - a.x, player.z - a.z) < 10
     ) {
+      if (a.id === 7) {
+        audio.tone(1190, 870, 0.19, 0.044);
+        fx.burst(
+          new T.Vector3(forgeX - 0.4, ground(forgeX, forgeZ) + 1.115, forgeZ),
+          "spark",
+          4,
+        );
+      }
       audio.brush(560, 180, 0.075, 0.09);
       audio.tone(228, 100, 0.081, 0.048);
     }

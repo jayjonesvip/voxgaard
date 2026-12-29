@@ -50,7 +50,7 @@ const read = (p) =>
     await p.keyboard.up("w");
     await p.keyboard.up("Space");
     await p.tap("#bag");
-    await p.getByText("Hone sword", { exact: false }).tap();
+    await p.getByText("Reinforce armor", { exact: false }).tap();
     await p.getByText("Resume", { exact: true }).tap();
     await p.keyboard.down("s");
     await p.waitForTimeout(450);
@@ -64,7 +64,8 @@ const read = (p) =>
         saved.kills === 1,
     );
     assert.equal(saved.actors[0].life, 0);
-    assert.equal(saved.blade, 2);
+    assert.equal(saved.blade, 1);
+    assert.equal(saved.armor, 1);
     assert.equal(saved.iron, 0);
     await browser.close();
     p = await open();

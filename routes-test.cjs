@@ -38,6 +38,7 @@ window.shelterCheck=()=>{
   for(let k=0;k<800;k++)
     for(const a of friends)life.routine(a,.04,20,k*.04,false,false);
   return friends.filter(a=>{
+    if(a.id===7)return a.activity!=="resting"||Math.hypot(a.x-forgeX-2.95,a.z-forgeZ-1)>.25;
     const [x,z]=towns[a.town];
     return a.activity!=="resting" || halls(x,z).some(([dx,dz])=>
       Math.abs(a.x-x-dx)<1.1 && Math.abs(a.z-z-dz-4)<2.1);

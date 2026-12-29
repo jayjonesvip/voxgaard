@@ -107,9 +107,9 @@ const { chromium } = require("playwright-core"),
     assert.deepEqual(errors, []);
     if (!before) {
       assert(result.columns > 17000 && result.risers > 1000);
-      // Includes the eastern pass, Ember Cove and its tidal inlet.
-      assert.equal(result.columns, 22195);
-      assert.equal(result.risers, 19536);
+      // Includes the expanded coasts at Crowstone and Southwatch.
+      assert.equal(result.columns, 34820);
+      assert.equal(result.risers, 26276);
       assert(result.merged > 0 && result.shaded > 0);
       assert.equal(result.overlaps, 0);
       assert.equal(result.missing, 0);

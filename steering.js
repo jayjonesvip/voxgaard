@@ -70,7 +70,12 @@ export function vikingSteering({
       const px = x + (u * i) / n,
         pz = z + (v * i) / n,
         h = ground(px, pz);
-      if (abs(h - y) > 0.55 || !can(px, pz, width)) return false;
+      if (
+        abs(h - y) > 0.55 ||
+        !can(px, pz, width) ||
+        (a.allowed && !a.allowed(px, pz))
+      )
+        return false;
       y = h;
     }
     const denom = u * u + v * v || 1;
@@ -103,6 +108,7 @@ export function vikingSteering({
         z = zOf(id);
       if (
         !can(x, z, 0.335) ||
+        (a.allowed && !a.allowed(x, z)) ||
         (x - player.x) ** 2 + (z - player.z) ** 2 < (gap + 0.017) ** 2
       )
         return (terrain[id] = 3);

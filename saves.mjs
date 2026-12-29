@@ -1,8 +1,10 @@
+import { x0, z0, size, depth, forgeX, forgeZ } from "./wilds.mjs";
+import { trollHealth } from "./trolls.js";
 import { legacyCredit, levelForXP, maxHealth, rankAt } from "./progression.mjs";
 
 import { crateSites, crateWidth, towns } from "./layout.mjs";
 import { dens, pestDelay } from "./pests.js";
-export const layoutVersion = 7;
+export const layoutVersion = 8;
 const key = "frostholm.watch.v1";
 export const actorFields = [
   "x",
@@ -126,7 +128,22 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (!int(s.brokenCrates, 0, 2 ** crateSites.length - 1)) return null;
     // Validate against the world in the file, even when another game is open.
     const position = (x, z) =>
-      num(x, -144, 63) && num(z, -144, 103) && can(x, z, 0, s.brokenCrates);
+      num(x, x0, x0 + size - 1) &&
+      num(z, z0, z0 + depth - 1) &&
+      can(x, z, 0, s.brokenCrates);
+    const giant = s.troll;
+    if (
+      giant !== undefined &&
+      (!num(giant?.delay, 0, s.elapsedDay + 45.01) ||
+        (giant.life !== undefined &&
+          (!int(giant.level, 3, s.level + 4) ||
+            !int(giant.life, 1, trollHealth(giant.level)) ||
+            !position(giant.x, giant.z) ||
+            !num(giant.facing, -4, 4) ||
+            !num(giant.wind, 0, 0.66) ||
+            !num(giant.wait, 0, 0.98))))
+    )
+      return null;
     if (
       s.version === 1 &&
       (s.layout === undefined ||
@@ -134,7 +151,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 3 ||
         s.layout === 4 ||
         s.layout === 5 ||
-        s.layout === 6) &&
+        s.layout === 6 ||
+        s.layout === 7) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {
@@ -150,7 +168,12 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       function clearPosition(p, kx, kz) {
         const u = p[kx],
           v = p[kz];
-        if (!num(u, -144, 63) || !num(v, -144, 103) || free(u, v, 0.3)) return;
+        if (
+          !num(u, x0, x0 + size - 1) ||
+          !num(v, z0, z0 + depth - 1) ||
+          free(u, v, 0.3)
+        )
+          return;
         for (let radius = 0.5; radius <= 32; radius += 0.5)
           for (let i = 0; i < 48; i++) {
             const x = u + Math.cos((i * Math.PI) / 24) * radius,
@@ -167,6 +190,15 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         clearPosition(a, "x", "z");
         clearPosition(a, "homeX", "homeZ");
       }
+      // Move only the former joiner. Keep his personal trust and the player's progress.
+      const smith = s.actors.find((a) => a.id === 7);
+      if (smith)
+        Object.assign(smith, {
+          x: forgeX,
+          z: forgeZ + 1,
+          homeX: forgeX,
+          homeZ: forgeZ + 1,
+        });
       if (!(s.layout >= 4)) s.pests = dens.map(() => 0);
       s.layout = layoutVersion;
     }
