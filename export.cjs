@@ -23,7 +23,7 @@ for (let [name, data] of Object.entries({
       .map((rank) => [rank.name, figure(false, 0xb64b18, rank.coat, rank)]),
   ),
   ...Object.fromEntries(
-    ["Torvald", "Bjorn", "Sten", "Ragnhild", "Draugr"].map((name) => [
+    ["Torvox", "Jayvox", "Stenvox", "Ragnavox", "Draugr"].map((name) => [
       name,
       require("./skarvik-models.js").islandFigure(name),
     ]),
@@ -31,10 +31,10 @@ for (let [name, data] of Object.entries({
   Villager: figure(true, 0x713d22, 0x227877),
   Woman: figure(true, undefined, undefined, null, 0),
   Sword: sword(),
-  Halvard: elderFigure(10),
-  Thyra: elderFigure(11),
-  Ketil: elderFigure(12),
-  Svala: elderFigure(13),
+  Halvox: elderFigure(10),
+  Voxyra: elderFigure(11),
+  Ketvox: elderFigure(12),
+  Voxvala: elderFigure(13),
   DrinkingHorn: { horn: drinkingHorn() },
   Raven: raven(),
   Gullinbursti: gullinbursti(),

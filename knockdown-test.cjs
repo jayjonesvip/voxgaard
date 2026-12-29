@@ -24,7 +24,7 @@ window.drop=()=>{
  const a=subject;
  check(a.life===42&&a.group.visible&&a.activity==="getting up"&&a.group.rotation.x<-.5,"fall");
  check(!a.horn.visible&&a.gear.every(g=>!g.visible)&&near!==a,"work or chat");
- const cost=["Leif","Torsten","Einar","Arne","Ivar","Oddvar"].includes(stories[a.id][0])?5:15;
+ const cost=["Leifvox","Voxgrim","Voxnar","Voxjar","Ivarvox","Oddvox"].includes(stories[a.id][0])?5:15;
  check(xp===xpFloor(10)&&kills===0&&trust===50&&a.personalTrust===100-cost&&iron===0,"reward");
  check($("notice").textContent.includes("−"+cost+" personal trust"),"penalty notice");
  resume();check(a.activity==="getting up"&&a.life===42&&a.group.visible,"saved down");
@@ -112,7 +112,7 @@ window.restoreOld=()=>{
     }).outputFiles[0].text;
     await p.addScriptTag({ content: js });
 
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 17; i++) {
       await p.evaluate((id) => window.prepare(id), i);
       await p.tap("#attack");
       await p.evaluate(() => window.drop());
@@ -127,10 +127,10 @@ window.restoreOld=()=>{
       await p.evaluate(() => window.forgive());
     }
     await p.evaluate(() => window.lowTrust());
-    assert.equal(await p.evaluate(() => window.restoreOld()), 16);
+    assert.equal(await p.evaluate(() => window.restoreOld()), 17);
     assert.deepEqual(errors, []);
     console.log(
-      "All 16 villagers and elders survived, fled, resumed and recovered. Legacy restoration passed.",
+      "All 17 villagers and elders survived, fled, resumed and recovered. Legacy restoration passed.",
     );
   } finally {
     await b.close();

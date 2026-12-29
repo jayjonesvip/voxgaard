@@ -46,7 +46,7 @@ window.checkWilds=()=>{
  check(!pursuer.wind&&!pursuer.awake&&hp===100&&threat.hidden,"safe yard");
  check(posts.every(([x,z])=>vikingGround(x,z)),"safe posts");
  const old=JSON.parse(JSON.stringify(initial));old.layout=8;old.actors.length=24;Object.assign(old.actors[0],{x:forgeX,z:forgeZ+1});
- const safe=store.parse(JSON.stringify(old));check(safe?.actors.length===26&&vikingGround(safe.actors[0].x,safe.actors[0].z),"old patrol relocated");
+ const safe=store.parse(JSON.stringify(old));check(safe?.actors.length===27&&vikingGround(safe.actors[0].x,safe.actors[0].z),"old patrol relocated");
  enterGame(initial);Object.assign(player,{x:forgeX-2.25,z:forgeZ+.8});yaw=pi/2;update(0);
  const button=()=>$("panel").querySelector("button");
  check(near===smith&&atForge()&&trust===0,"forge access");
@@ -59,6 +59,98 @@ window.checkWilds=()=>{
  for(let i=0;i<300;i++)update(1/60);
  check(!forging.active&&rig.root.visible&&blade===tier&&bread===3-tier,"sword returned");}
  check(iron===0,"iron");load();check(blade===3&&bread===0,"upgraded sword retained");
+ // Older saves start with oak. Ketvox's trade unlocks independently of his lore.
+ const prior=JSON.parse(JSON.stringify(initial));delete prior.shieldTier;delete prior.shieldWork;delete prior.shieldRepair;delete prior.shieldPoints;
+ for(let tier=1;tier<=3;tier++)check(store.parse(JSON.stringify({...prior,shieldTier:tier}))?.shieldPoints===shieldCapacity[tier],"legacy durability");
+ enterGame(store.parse(JSON.stringify(prior)));
+ check(shieldTier===1&&shields[0].visible,"legacy oak");
+ Object.assign(player,{x:shieldX-1.05,z:shieldZ-1.55});yaw=2.68;
+ for(const a of patrol)if(dist(a.x,a.z,shieldX,shieldZ)<18)a.life=0;
+ iron=6;bread=3;trust=49;update(0);
+ const upgrade=()=>Array.from($("panel").querySelectorAll("button")).find(b=>b.textContent.startsWith("Upgrade shield"));
+ check(near===ketvox&&atShieldBench(),"Ketvox at his bench");
+ interact();check(!upgrade(),"trust gate");close();
+ trust=50;ketvox.personalTrust=85;interact();check(!upgrade(),"personal trust");close();ketvox.personalTrust=100;
+ timeOfDay=19;interact();upgrade().click();check(!upgrade(),"after hours");close();timeOfDay=8;
+ const normalCount=ketvox.parts.off.count;
+ for(const tier of [2,3]){
+   interact();upgrade().click();const pay=upgrade();check(!pay.disabled,"trade ready");
+   pay.click();pay.click();for(let i=0;i<135;i++)update(1/60);
+   check(forging.shieldWork&&!shield.visible&&shieldTier===tier-1&&ketvox.parts.off.count===normalCount-6,"riveting");
+   const receipt=snapshot();check(receipt.iron===(tier===2?4:0)&&receipt.bread===(tier===2?2:0),"price");
+   load();check(forging.shieldWork&&forging.elapsed===receipt.forging,"resume riveting");
+   for(let i=0;i<300;i++)update(1/60);
+   check(shieldTier===tier&&blade===1&&shields[tier-1].visible&&ketvox.parts.off.count===normalCount,"shield returned");
+   load();check(shieldTier===tier&&shields.filter(s=>s.visible).length===1,"equipped shield restored");
+   guard=true;energy=100;const attacker={x:player.x+sin(yaw),z:player.z-cos(yaw)};
+   receiveBlow(attacker,55,29);check(abs(energy-(100-29*(tier===2?.8:.6)))<.001&&hp===100,"troll guard cost");
+   const axe={...attacker,awake:true,wind:.01,attackYaw:-yaw,rank:{level:1,wait:1,damage:20}};
+   energy=100;raiderAI(axe,1,-sin(yaw),cos(yaw),1,.02);
+   check(abs(energy-(100-9*(tier===2?.8:.6)))<.001&&hp===100,"Viking guard cost "+[energy,hp,clear(axe,.06)]);guard=false;
+ }
+ check(!store.parse(JSON.stringify({...initial,shieldTier:4})),"invalid shield");
+ check(!store.parse(JSON.stringify({...initial,shieldPoints:41})),"invalid points");
+ check(!store.parse(JSON.stringify({...initial,shieldRepair:true})),"unpaid repair");
+ check(shieldPoints===86,"upgrade restored and two hits wore shield");
+ const front={x:player.x+sin(yaw),z:player.z-cos(yaw)};
+ const ring=()=>$("block").dataset.wear;
+ check(ring()==="good","green");
+ guard=true;energy=0;receiveBlow(front,12);
+ check(shieldPoints===86&&hp<100,"failed guard has no wear");
+ hp=100;energy=100;shieldPoints=46;receiveBlow(front,12);
+ check(shieldPoints===45&&ring()==="worn","yellow at half");
+ shieldPoints=19;receiveBlow(front,12);
+ check(shieldPoints===18&&ring()==="critical","red at 20%");
+ shieldPoints=1;receiveBlow(front,12);check(hp===100&&shieldPoints===0&&!guard&&ring()==="broken","last block");
+ check(!startGuard(),"broken guard");receiveBlow(front,12);check(hp===88,"broken hit");
+ load();check(!shieldPoints&&shieldTier===3&&ring()==="broken","saved broken shield");
+ const repair=()=>Array.from($("panel").querySelectorAll("button")).find(b=>b.textContent.startsWith("Repair"));
+ trust=0;iron=1;bread=0;interact();repair().click();check(repair().disabled,"missing bread");close();
+ bread=1;iron=0;interact();repair().click();check(repair().disabled,"missing iron");close();
+ iron=1;timeOfDay=19;interact();repair().click();check(!repair(),"closed after hours");close();timeOfDay=8;
+ ketvox.personalTrust=85;interact();check(!repair(),"personal grudge");close();ketvox.personalTrust=100;
+ interact();repair().click();const mend=repair();mend.click();mend.click();
+ for(let i=0;i<140;i++)update(1/60);
+ check(forging.craft==="mend"&&!iron&&!bread&&!shieldPoints&&!shield.visible,"one charge, no early repair");
+ load();check(forging.craft==="mend"&&forging.elapsed>2,"resume repair");
+ for(let i=0;i<280;i++)update(1/60);
+ check(!forging.active&&shieldPoints===90&&shieldTier===3&&ring()==="good"&&shield.visible&&blade===1,"full repair, same equipment");
+ load();interact();check(!repair(),"no repair at full condition");close();
+ check(startGuard(),"restored guard");guard=false;
+
+ // Upgrade with no bread or village trust, even after finishing the sword.
+ const unpatched=JSON.parse(JSON.stringify(initial));unpatched.actors.pop();unpatched.layout=9;
+ delete unpatched.mailRings;delete unpatched.armorWork;unpatched.armor=1;
+ Object.assign(unpatched,{x:leatherX,z:leatherZ});
+ const restored=store.parse(JSON.stringify(unpatched));
+ check(restored?.actors.at(-1).id===16&&restored.armor===1&&can(restored.x,restored.z,.3),"bench migration");
+ enterGame(initial);
+ for(const h of [20,6]){
+ for(let i=0;i<850;i++)life.routine(leatherworker,1/30,h,i/30,null,false);
+ check(leatherworker.activity===(h===20?"resting":"weaving"),"Freyvox shift "+[h,leatherworker.x,leatherworker.z,leatherworker.activity]);
+ }
+ enterGame(initial);blade=3;bread=0;iron=1;
+ for(const a of patrol)if(dist(a.x,a.z,leatherX,leatherZ)<18)a.life=0;
+ const visit=(forge=false)=>{
+ Object.assign(player,forge?{x:forgeX-2.25,z:forgeZ+.8}:{x:leatherX-1.05,z:leatherZ-1.55});
+ yaw=forge?pi/2:2.68;update(0);
+ check(near===(forge?smith:leatherworker),"worker in reach");interact()};
+ const order=()=>Array.from($("panel").querySelectorAll("button")).find(b=>/Stitch armor|Fit chainmail|Forge mail/.test(b.textContent));
+ visit();check(order()?.disabled,"needs iron");close();
+ iron=9;leatherworker.personalTrust=85;visit();check(!order(),"personal trust");close();leatherworker.personalTrust=100;
+ visit();timeOfDay=19;menu("talk");check(!order(),"closed at night");close();timeOfDay=8;
+ for(const [job,remaining,tier] of [["leather",7,1],["leather",4,2],["rings",0,2],["leather",0,3]]){
+ if(job==="rings"){visit();check(!order(),"missing rings");close()}
+ visit(job==="rings");const pay=order();check(pay&&!pay.disabled,"order "+job);pay.click();pay.click();
+ for(let i=0;i<135;i++)update(1/60);
+ check(forging.craft===job&&iron===remaining&&!rig.root.visible,"single charge");
+ load();check(forging.craft===job&&forging.elapsed>2,"resume "+job);
+ for(let i=0;i<300;i++)update(1/60);
+ load();check(!forging.active&&armor===tier&&armorPercent()===20*tier&&blade===3&&mailRings===(job==="rings")&&iron===remaining,"delivered "+job);
+ if(mailRings){visit(true);check(!order(),"no duplicate rings");close()}
+ }
+ visit();check(!order(),"finished mail");close();
+ check(!store.parse(JSON.stringify({...initial,armorWork:"leather",armor:2,forging:1,x:leatherX-1,z:leatherZ-1})),"no fitting without rings");
  enterGame(initial);near=actors.find(a=>a.friend&&!a.elder&&a!==smith);timeOfDay=17;menu("talk");check(/troll/i.test($("panel").innerText),"warning");close();
  enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=100;timeOfDay=18;started=true;update(0);
  const a=trolls.actor,run=(h,n)=>{for(let j=0;j<n;j++)trolls.tick(1/60,t,elapsedDay,h,level,false)};

@@ -24,6 +24,9 @@ export const lowlands = [
 
 export const summit = [0, -119, "Eagle’s Peak"];
 export const towns = [...lowlands, summit];
+export const leatherBench = [7.8, 4.6];
+export const leatherX = towns[1][0] + leatherBench[0],
+  leatherZ = towns[1][1] + leatherBench[1];
 
 // Stable bit positions in saved games. Keep the original yard footprint and
 // put the two extra crates beside lamps, outside the paths and work stations.

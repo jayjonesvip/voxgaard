@@ -1,6 +1,7 @@
 import { townVoices } from "./town-voices";
 import * as T from "three";
-import { loom, bench, chestX } from "./layout.mjs";
+import { hideRack } from "./leatherwork";
+import { loom, bench, chestX, leatherBench } from "./layout.mjs";
 import { livestock } from "./animals";
 import { drinkingHorn } from "./models.mjs";
 
@@ -118,7 +119,29 @@ export function village(ctx) {
     }
 
     b(bx, 0.85, bz, 1.8, 0.15, 0.79, honey);
-    b(bx, 1, bz, 1.42, 0.16, 0.32, wood);
+    if (z === towns[1][1]) hideRack(b, ...leatherBench);
+    if (z === towns[2][1]) {
+      // A spare painted shield hangs on the street-facing end of Ketvox's bench.
+      for (let i = -5; i <= 5; i++) {
+        const h = Math.round(Math.sqrt(30 - i * i)) * 0.081;
+        b(bx - 0.91, 0.58, bz + i * 0.081, 0.1, h * 2, 0.081, iron);
+        b(
+          bx - 0.98,
+          0.58,
+          bz + i * 0.081,
+          0.06,
+          h * 2 - 0.12,
+          0.079,
+          i % 2 ? 0x246f78 : 0x194856,
+        );
+      }
+      b(bx - 1.03, 0.58, bz, 0.06, 0.61, 0.072, 0xf0bc61);
+      b(bx - 1.04, 0.58, bz, 0.06, 0.08, 0.64, 0xf0bc61);
+      b(bx - 1.08, 0.58, bz, 0.11, 0.21, 0.21, iron);
+      b(bx - 1.14, 0.58, bz, 0.06, 0.14, 0.14, honey);
+      for (const s of [-1, 1])
+        b(bx + s * 0.73, 0.95, bz, 0.13, 0.05, 0.77, iron);
+    } else b(bx, 1, bz, 1.42, 0.16, 0.32, wood);
     for (let i = 0; i < 3; i++) {
       b(bx, 0.13, bz - 0.8 + i * 0.23, 1.38, 0.24, 0.21, wood);
       b(bx, 0.36, bz - 0.8 + i * 0.23, 1.38, 0.22, 0.21, honey);
@@ -276,24 +299,31 @@ export function village(ctx) {
     [6, -0.25, PI],
     [1.7, -3, PI / 2],
   ];
+  stations[16] = [[leatherBench[0], leatherBench[1] + 1, PI]];
+  jobs[16] = ["weaving"];
   jobs[14] = ["trading", "carrying grain"];
   jobs[15] = ["carpentry", "carrying logs"];
   for (const a of friends) {
     a.town =
-      a.id === 7 || a.id >= 14
-        ? 4
-        : a.elder
-          ? a.id - 10
-          : a.id >= 8
-            ? 3
-            : a.id >= 6
-              ? 0
-              : Math.floor(a.id / 2);
+      a.id === 16
+        ? 1
+        : a.id === 7 || a.id >= 14
+          ? 4
+          : a.elder
+            ? a.id - 10
+            : a.id >= 8
+              ? 3
+              : a.id >= 6
+                ? 0
+                : Math.floor(a.id / 2);
     if (a.elder) {
-      stations[a.id] = [
-        [-3.53, -2.86, 1.21],
-        [2.23, 3.37, -1.9],
-      ];
+      stations[a.id] =
+        a.id === 12
+          ? [[bench[0], bench[1] + 1, PI]]
+          : [
+              [-3.53, -2.86, 1.21],
+              [2.23, 3.37, -1.9],
+            ];
       jobs[a.id] = [];
     }
     a.heading = stations[a.id][0][2];
@@ -452,13 +482,15 @@ export function village(ctx) {
             ? [-11.55, -7.7, PI / 2]
             : a.id === 15
               ? [6.55, -7.7, -PI / 2]
-              : a.elder
-                ? shelters[4]
-                : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
+              : a.id === 16
+                ? [5.45, -6.35, PI / 2]
+                : a.elder
+                  ? shelters[4]
+                  : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
     const resting = hour >= 19 || hour < 6;
     const alarm = raid?.town === a.town || !!a.alarm;
     const slot =
-      a.id === 7
+      a.id === 7 || a.id === 12 || a.id === 16
         ? 0
         : hour >= 17
           ? 1
@@ -466,6 +498,8 @@ export function village(ctx) {
     if (a.alarm) home = a.alarm.shelter ??= refuge(a, home, a.alarm.enemy);
     let [u, v, angle] = resting || alarm ? home : stations[a.id][slot];
     let dist = hypot(x + u - a.x, z + v - a.z);
+    // Looking at a returning craftsperson must not stop them short of the bench.
+    if (!resting && dist > 0.22 && (a.id === 16 || a.id === 7)) chat = false;
     a.facing = angle ?? 0;
     let walking = false;
     const close = danger && hypot(danger.x - a.x, danger.z - a.z) < 4.25;

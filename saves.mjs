@@ -8,13 +8,20 @@ import {
   vikingGround,
   inYard,
 } from "./wilds.mjs";
+import { shieldX, shieldZ, shieldCapacity } from "./shields.js";
 import { forgeDuration } from "./forge.js";
 import { trollHealth } from "./trolls.js";
 import { legacyCredit, levelForXP, maxHealth, rankAt } from "./progression.mjs";
 
-import { crateSites, crateWidth, towns } from "./layout.mjs";
+import {
+  crateSites,
+  crateWidth,
+  towns,
+  leatherX,
+  leatherZ,
+} from "./layout.mjs";
 import { dens, pestDelay } from "./pests.js";
-export const layoutVersion = 9;
+export const layoutVersion = 10;
 const key = "frostholm.watch.v1";
 export const actorFields = [
   "x",
@@ -56,6 +63,16 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
   const town = (i) => int(i, 0, 3);
   try {
     const s = JSON.parse(raw);
+    if (
+      s.met !== undefined &&
+      (!Array.isArray(s.met) ||
+        s.met.length > 64 ||
+        !s.met.every(
+          (name) => typeof name === "string" && /^[A-Z][a-z]{2,19}$/.test(name),
+        ) ||
+        new Set(s.met).size !== s.met.length)
+    )
+      return null;
     const p = s.passage;
     if (p !== undefined) {
       if (
@@ -112,9 +129,10 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (
       Array.isArray(s.actors) &&
       ((s.actors.length === 20 && !s.watch) ||
-        (s.actors.length === 24 &&
-          (s.layout === undefined || s.layout <= 8))) &&
-      actors.length === 26
+        (s.actors.length === 24 && (s.layout === undefined || s.layout <= 8)) ||
+        (s.actors.length === 26 &&
+          (s.layout === undefined || s.layout <= 9))) &&
+      actors.length === 27
     ) {
       const roster = originalActors ?? actors.map(captureActor);
       s.actors.push(...roster.slice(s.actors.length).map((a) => ({ ...a })));
@@ -142,14 +160,49 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(x, x0, x0 + size - 1) &&
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
+    if (s.installPack !== undefined && typeof s.installPack !== "boolean")
+      return null;
+    if (s.mailRings === undefined) s.mailRings = false;
+    if (typeof s.mailRings !== "boolean" || (s.mailRings && s.armor !== 2))
+      return null;
+    if (
+      s.armorWork != null &&
+      (s.shieldWork ||
+        s.forging == null ||
+        !(s.armorWork === "leather"
+          ? s.armor < 2 || s.mailRings
+          : s.armorWork === "rings" && s.armor === 2 && !s.mailRings))
+    )
+      return null;
+    if (s.shieldTier === undefined) s.shieldTier = 1;
+    if (s.shieldWork === undefined) s.shieldWork = false;
+    if (s.shieldRepair === undefined) s.shieldRepair = false;
+    if (s.shieldPoints === undefined)
+      s.shieldPoints = shieldCapacity[s.shieldTier];
+    if (
+      !int(s.shieldTier, 1, 3) ||
+      !int(s.shieldPoints, 0, shieldCapacity[s.shieldTier]) ||
+      typeof s.shieldRepair !== "boolean" ||
+      (s.shieldRepair &&
+        (!s.shieldWork || s.shieldPoints === shieldCapacity[s.shieldTier])) ||
+      typeof s.shieldWork !== "boolean" ||
+      (s.shieldWork && s.forging == null)
+    )
+      return null;
     if (
       s.forging != null &&
       (!num(s.forging, 0, forgeDuration) ||
-        s.blade >= 3 ||
+        (!s.shieldRepair &&
+          (s.armorWork ? s.armor : s.shieldWork ? s.shieldTier : s.blade) >=
+            3) ||
         !s.hp ||
         s.passage?.ride ||
         s.passage?.island ||
-        !inYard(s.x, s.z))
+        (s.armorWork === "leather"
+          ? Math.hypot(s.x - leatherX, s.z - leatherZ) > 3.3
+          : s.shieldWork
+            ? Math.hypot(s.x - shieldX, s.z - shieldZ) > 3.3
+            : !inYard(s.x, s.z)))
     )
       return null;
     const giant = s.troll;
@@ -174,7 +227,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 5 ||
         s.layout === 6 ||
         s.layout === 7 ||
-        s.layout === 8) &&
+        s.layout === 8 ||
+        s.layout === 9) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {
@@ -216,7 +270,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       }
       // Move only the former joiner. Keep his personal trust and the player's progress.
       const smith = s.actors.find((a) => a.id === 7);
-      if (smith && s.layout !== 8)
+      if (smith && !(s.layout >= 8))
         Object.assign(smith, {
           x: forgeX,
           z: forgeZ + 1,

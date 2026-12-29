@@ -41,6 +41,17 @@ for (const [width, height] of [
     return p;
   };
   const rest = pose(attackDuration);
+  // Follow the shield grip with the actual left hand through every pose.
+  const left=rig.root.getObjectByName("Shield hand");
+  for(const raise of [0,.15,.5,.85,1]){
+    for(const swing of [attackDuration,contactTime,chainTime]){
+      rig.animate(1/60,swing,ratio,1,false,false,0,1.7,2,raise,raise===1?.26:0);
+      const handle=rig.shield.localToWorld(new T.Vector3(0,0,3));
+      assert(handle.distanceTo(left.getWorldPosition(new T.Vector3()))<1e-6,"lost shield grip");
+      assert(left.visible&&rig.shield.visible);
+    }
+  }
+  pose(attackDuration);
   const horn = rig.root.getObjectByName("Tonic horn");
   rig.drink();
   for (let k = 1; k <= 98; k++) {

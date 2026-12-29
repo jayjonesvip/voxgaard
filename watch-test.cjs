@@ -137,7 +137,7 @@ window.reactions=()=>{
     await p.addScriptTag({ content: js });
     p.setDefaultTimeout(6000);
     const tap = (name) => p.getByRole("button", { name, exact: true }).tap();
-    for (const [i, name] of ["Halvard", "Thyra", "Ketil", "Svala"].entries()) {
+    for (const [i, name] of ["Halvox", "Voxyra", "Ketvox", "Voxvala"].entries()) {
       for (const score of [74, 75]) {
         assert.deepEqual(
           await p.evaluate(
@@ -148,7 +148,7 @@ window.reactions=()=>{
         );
         if (score === 75)
           await p.screenshot({ path: "views/watch-" + name + ".png" });
-        await tap("Talk to " + name);
+        await p.tap("#talk");
         const panel = await p.innerText("#panel");
         assert.equal(panel.includes("Ask about the roads"), score === 75);
         if (score === 74) assert.match(panel, /75 trust/);

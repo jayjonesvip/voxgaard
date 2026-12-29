@@ -3,12 +3,12 @@ import * as T from "three";
 import { figure, elderFigure, joints } from "./models.mjs";
 const { sin, cos, abs } = Math;
 export function islandFigure(kind) {
-  const elder = kind === "Ragnhild",
-    row = kind === "Bjorn",
+  const elder = kind === "Ragnavox",
+    row = kind === "Jayvox",
     dead = kind === "Draugr",
-    sten = kind === "Sten";
+    stenvox = kind === "Stenvox";
   const data =
-    kind === "Torvald"
+    kind === "Torvox"
       ? elderFigure(12)
       : elder
         ? elderFigure(11)
@@ -16,8 +16,8 @@ export function islandFigure(kind) {
           ? elderFigure(10)
           : figure(
               false,
-              sten ? 0x402517 : 0x754020,
-              dead ? 0x264c59 : sten ? 0x485447 : 0x8e3131,
+              stenvox ? 0x402517 : 0x754020,
+              dead ? 0x264c59 : stenvox ? 0x485447 : 0x8e3131,
               { level: 4 },
               -1,
             );
@@ -36,7 +36,7 @@ export function islandFigure(kind) {
     for (const s of [-1, 1])
       data.body.push([s * 1.63, 15.6, 3.48, 1.5, 0.64, 0.34, 0x70eeff]);
   }
-  if (sten)
+  if (stenvox)
     data.body.push([1.65, 15.3, 3.62, 0.24, 3.74, 0.23, 0x9c4532, 0.36]);
   if (row)
     data.body.push(
@@ -44,12 +44,12 @@ export function islandFigure(kind) {
       [2.9, 16.5, 3.8, 2, 0.41, 0.31, 0x372418, 0.61],
     );
   if (elder) data.arm.push([-5, 5, 3, 0.68, 11, 0.67, 0x563322]);
-  if (dead || sten) delete data.shield;
+  if (dead || stenvox) delete data.shield;
   if (dead)
     for (const b of data.body) {
       if ([0x754020, 0x60331f, 0x836659].includes(b[6])) b[6] = 0x333e42;
     }
-  if (sten) {
+  if (stenvox) {
     data.axe.push(
       [-5.5, 9, 3.48, 0.84, 19, 0.87, 0x563322, 0.11],
       [-6.3, 13.7, 3.48, 6.44, 1.31, 1.39, 0x697581],
@@ -65,13 +65,13 @@ export function islandFigure(kind) {
 }
 export function human(mesh, parent, kind) {
   const dead = kind === "Draugr",
-    sten = kind === "Sten",
-    elder = kind === "Ragnhild",
+    stenvox = kind === "Stenvox",
+    elder = kind === "Ragnavox",
     data = islandFigure(kind);
   const g = new T.Group();
   parent.add(g);
-  if (kind !== "Bjorn") g.userData.grounded = true;
-  g.scale.setScalar(dead ? 0.109 : sten ? 0.103 : elder ? 0.084 : 0.091);
+  if (kind !== "Jayvox") g.userData.grounded = true;
+  g.scale.setScalar(dead ? 0.109 : stenvox ? 0.103 : elder ? 0.084 : 0.091);
   let parts = {};
   for (const [k, list] of Object.entries(data)) {
     const [x, y, z] = joints[k],
@@ -199,7 +199,7 @@ export function skiff({ mesh, scene }) {
   }
   hull.push([0, 0.38, 0.25, 2, 0.12, 0.49, 0x916035]);
   mesh(hull, boat);
-  const man = human(mesh, boat, "Bjorn");
+  const man = human(mesh, boat, "Jayvox");
   man.g.position.set(0, -0.12, 0.25);
   man.parts.left.rotation.x = man.parts.right.rotation.x = -1.32;
   for (const s of [-1, 1]) {

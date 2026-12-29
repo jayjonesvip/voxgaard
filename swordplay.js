@@ -10,7 +10,7 @@ export const cutStart = 0.215,
 const rad = Math.PI / 180,
   { lerp, smoothstep } = T.MathUtils;
 
-// One hand fits against the quillons and the other closes over the pommel end.
+// The right hand holds the sword. The left wraps the shield handle.
 // The thumb, curled fingers and back of the glove turn with the shaft.
 function fist(s) {
   const hide = 0x543328,
@@ -83,13 +83,15 @@ function sample(keys, t, out) {
 export function swordRig(view, mesh) {
   const root = new T.Group(),
     grip = new T.Group();
-  root.add(grip);
+  const shield = new T.Group();
+  root.add(grip, shield);
   view.add(root);
   const steel = mesh(sword().blade, grip);
   steel.position.y = 4;
   const arms = [1, -1].map((side) => {
     const hand = new T.Group(),
       arm = new T.Group();
+    hand.name=side===1?"Sword hand":"Shield hand";
     root.add(hand, arm);
     mesh(fist(side), hand);
     mesh(sleeve(), arm);
@@ -177,7 +179,7 @@ export function swordRig(view, mesh) {
     if (elapsed === attackDuration) return unit;
     if (linked) frame(0, 0.76 * side, -0.57, 0.739, 92 * side, -9, 60);
     else frame(0, idleX, idleY, 0.72, idleAz, idleEl, 30);
-    // Draw both wrists up to the striking shoulder before extending.
+    // Draw the sword up to the striking shoulder before extending.
     frame(
       1,
       0.55 * side,
@@ -241,6 +243,8 @@ export function swordRig(view, mesh) {
     bob,
     time,
     raise,
+    recoil = 0,
+    broken = false,
   ) {
     const width = Math.min(ratio, 1.07);
     const unit = configure(ratio, side, linked, ready, bob, time, elapsed);
@@ -262,25 +266,70 @@ export function swordRig(view, mesh) {
     if (raise > 0.01 || elapsed < attackDuration) sip = Infinity;
     sip += dt;
     horn.visible = sip >= 0.14 && sip < 1.44;
+    // Both hands travel with the same stride, in opposite phases. The left
+    // wrist and board share a transform through the lift, impact and return.
+    const step = Math.sin(bob),
+      wide = smoothstep(ratio, 0.55, 1.3);
+    const brace = smoothstep(raise, 0, 1);
+    const cut =
+      smoothstep(elapsed, 0, 0.18) * (1 - smoothstep(elapsed, 0.55, 0.8));
+    // Dip the board clear as the right wrist crosses the left hip.
+    const sweep =
+      smoothstep(-pose[1], 0, 0.74) *
+      (1 - smoothstep(pose[2], -0.6, -0.12)) *
+      (1 - brace);
+    const pulse = smoothstep(recoil, 0, 0.27);
+    const resting = 1 - brace;
+    const drinking = smoothstep(Math.min(sip, 1.58 - sip), 0, 0.14);
+    const drop = Math.max(
+      drinking,
+      broken ? 1 - smoothstep(recoil, 0, 0.2) : 0,
+    );
+    const reach = 0.81 - 0.055 * brace - 0.08 * pulse + 0.021 * step * resting;
+    shield.scale.setScalar(
+      0.04 * Math.pow(T.MathUtils.clamp(ratio / 0.46, 0.5, 2.2), 0.57),
+    );
+    shield.rotation.set(
+      -0.16 - 0.15 * brace - 0.19 * pulse,
+      0.79 - 0.54 * brace + 0.135 * pulse + 0.09 * cut,
+      -0.18 + 0.28 * brace + 0.046 * step * resting + 0.12 * pulse,
+      "YXZ",
+    );
+    shield.position.set(
+      Math.min(ratio, 1.36) *
+        reach *
+        (-0.78 +
+          0.52 * brace -
+          0.11 * wide -
+          0.025 * step * resting -
+          0.115 * cut * resting -
+          0.12 * sweep),
+      reach *
+        (-0.486 +
+          0.161 * brace -
+          0.024 * step * resting +
+          0.007 * Math.sin(time * 2) -
+          0.115 * cut * resting +
+          0.032 * pulse -
+          0.315 * sweep) -
+        drop,
+      -reach,
+    );
     for (const { side: s, hand, arm } of arms) {
       const off = s === -1;
-      const release = off ? smoothstep(raise, 0, 0.68) : 0;
-      hand.visible = arm.visible = release < 1;
-      if (!hand.visible) continue;
       hand.scale.setScalar(unit);
-      hand.quaternion.copy(grip.quaternion);
-      hand.rotateY((s === 1 ? 34 : -33) * rad - pose[6] * rad);
-      hand.position
-        .set(0, off ? -5.45 * unit : 0, 0)
-        .applyQuaternion(grip.quaternion)
-        .add(grip.position);
-      hand.position.x -= release * width;
-      hand.position.y -= release * 0.79;
-      if (off && sip < 1.58) {
+      if (off) {
+        hand.position
+          .set(0, 0, 3 * shield.scale.x)
+          .applyQuaternion(shield.quaternion)
+          .add(shield.position);
+        hand.quaternion.copy(shield.quaternion);
+        hand.rotateY(-0.22);
         if (horn.visible) drinkPose(hand, width);
-        else
-          hand.position.y -=
-            smoothstep(Math.min(sip, 1.58 - sip), 0, 0.14) * 0.81;
+      } else {
+        hand.position.copy(grip.position);
+        hand.quaternion.copy(grip.quaternion);
+        hand.rotateY(34 * rad - pose[6] * rad);
       }
       arm.position
         .set(s * 1.18, -0.9, 1.11)
@@ -290,12 +339,10 @@ export function swordRig(view, mesh) {
       // Aim each sleeve from its cuff toward its own elbow, behind the near edge
       // of the frame. The forearm keeps its volume as the wrist turns over.
       const cross = smoothstep(-pose[4], -24, 89);
-      const lift = smoothstep(pose[2], -0.18, 0.34);
       const ex = off
-        ? -(0.26 + 0.33 * width) +
-          lift * lerp(0.19, 0.336, smoothstep(pose[4], -20, 30))
+        ? -(0.19 + 0.34 * width) + 0.07 * brace
         : 0.37 + 0.34 * width;
-      const ey = off ? -0.845 - 0.035 * cross : -0.62 + 0.5 * cross;
+      const ey = off ? -0.74 + 0.21 * brace : -0.62 + 0.5 * cross;
       toElbow.set(ex, ey, -0.25).sub(arm.position);
       arm.quaternion.setFromUnitVectors(down, toElbow.normalize());
       arm.scale.setScalar(unit);
@@ -307,6 +354,7 @@ export function swordRig(view, mesh) {
   }
   return {
     root,
+    shield,
     steel,
     animate,
     drink() {

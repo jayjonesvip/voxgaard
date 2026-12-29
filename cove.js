@@ -193,7 +193,7 @@ export function buildCove({ bedPair, box, solid, ground, fire, pine }) {
   box(48.35, 0.61, -92.7, 1.26, 0.1, 0.61, 0x346673);
 }
 export function keeper({ scene, mesh, player }) {
-  const man = human(mesh, scene, "Torvald"),
+  const man = human(mesh, scene, "Torvox"),
     { g, parts } = man;
   const pipe = mesh(
     [

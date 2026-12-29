@@ -4,16 +4,16 @@ const { sin, cos, hypot, atan2, min, abs, floor } = Math;
 const distance = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const point = (x, z) => ({ x, z });
 const cast = [
-  ["Hakon", "Watchman"],
-  ["Vidar", "Hunter"],
-  ["Ulf", "Drunkard"],
-  ["Gunnar", "Warrior"],
-  ["Rolf", "Bully"],
-  ["Aslak", "Raider"],
-  ["Geir", "Warrior"],
-  ["Skardi", "Raider"],
-  ["Egil", "Watchman"],
-  ["Knut", "Hunter"],
+  ["Hakvox", "Watchman"],
+  ["Vidvox", "Hunter"],
+  ["Voxulf", "Drunkard"],
+  ["Voxgunn", "Warrior"],
+  ["Voxrolf", "Bully"],
+  ["Voxlak", "Raider"],
+  ["Geirvox", "Warrior"],
+  ["Skarvox", "Raider"],
+  ["Voxgil", "Watchman"],
+  ["Knutvox", "Hunter"],
 ];
 // Three watches: midnight, the morning shift and the afternoon. Paired
 // duties can take over when companions meet at the same fire.
@@ -120,7 +120,7 @@ const rumours = [
   ["Twelve rings. Did you see the seal?", "Aye. I saw the face, too."],
   ["They say he turned on his own men.", "I was there. We tied the gate shut."],
   ["Who cut the gate rope at Ashwick?", "The one with the blue stone."],
-  ["Gunnar broke his shield that night.", "Ask the smith what he saw."],
+  ["Voxgunn broke his shield that night.", "Ask the smith what he saw."],
   ["Cut hemp on another door.", "My sister’s tied one too."],
   ["They say nobody got out alive.", "I saw the boats come in."],
   [
@@ -153,6 +153,7 @@ const words = {
 export function routines(ctx) {
   const {
     patrol,
+    people,
     towns,
     actors,
     steer,
@@ -472,12 +473,24 @@ export function routines(ctx) {
     speaker = a;
     until = end;
     const name = document.createElement("b");
-    name.textContent = a.name + "  ·  ";
+    const first = people.meet(a.name);
+    if (
+      first &&
+      (words === greeting ||
+        words === challenge[a.personality] ||
+        words === "Rope-Cutter!")
+    ) {
+      name.textContent = a.personality + " · ";
+      words =
+        (words === greeting
+          ? "It’s me, " + a.name + ". "
+          : "Face " + a.name + "! ") + words;
+    } else name.textContent = a.name + "  ·  ";
     speech.replaceChildren(name, document.createTextNode(words));
     speech.hidden = false;
   }
   function recognize(a, elapsed, d) {
-    if (a.recognized === nowDay(elapsed) || elapsed < quiet) return;
+    if (!a.name || a.recognized === nowDay(elapsed) || elapsed < quiet) return;
     a.recognized = nowDay(elapsed);
     quiet = elapsed + 4;
     const call = a.number === 0 && a.personality === "Watchman";
@@ -548,7 +561,13 @@ export function routines(ctx) {
             rumours.length
         ];
       const who = beat % 2 ? b : a;
-      say(who, talk[beat % 2], t + 2.36);
+      say(
+        who,
+        people.has("Voxgunn")
+          ? talk[beat % 2]
+          : talk[beat % 2].replace("Voxgunn", "The warrior"),
+        t + 2.36,
+      );
       // Two murmurs, a chuckle, a belly laugh and two rolling bellows.
       const variation = (slot + floor(a.number / 2) + floor(beat / 2)) % 2;
       const merry = who.duty === "laugh" || who.duty === "toast";
@@ -891,7 +910,7 @@ export function routines(ctx) {
           : 10;
     if (d < 10 && clear(a, 0.06)) {
       if (d < sight) {
-        // Gunnar remembers his shield brother once per life. Striking
+        // Voxgunn remembers his shield brother once per life. Striking
         // him, or a raid taking precedence, ends the hesitation immediately.
         if (
           !a.remembered &&
@@ -951,7 +970,10 @@ export function routines(ctx) {
     campAct(a, t, ctx);
   }
   function caption(a) {
-    if (!speech.hidden && speaker) return a.name + " · " + a.personality;
+    const identity = people.has(a.name)
+      ? a.name + " · " + a.personality
+      : a.personality;
+    if (!speech.hidden && speaker) return identity;
     const line = words[a.duty];
     if (
       !line &&
@@ -964,7 +986,7 @@ export function routines(ctx) {
       return line[(floor(a.idleTime / 4.55) + a.number) % line.length];
     }
     if (a.idleTime > 2.7 && a.idleTime % 6 < 3.8) return a.activity;
-    return a.name + " · " + a.personality;
+    return identity;
   }
   // Rebuild object references from the roster. Keep distractions and alarms
   // across Continue so merely reloading next to a sleeping Viking is safe.

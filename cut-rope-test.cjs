@@ -204,12 +204,12 @@ window.home=()=>enterGame(initial);
     }
     const shout = await p.evaluate(() => window.challengeCheck(0));
     console.log(shout);
-    await photo("hakon");
-    assert.match(shout[5], /Hakon.*Rope-Cutter!/);
+    await photo("hakvox");
+    assert.match(shout[5], /Hakvox.*Rope-Cutter!/);
     assert.equal(shout[6], false);
     const g = await p.evaluate(() => window.challengeCheck(3));
     console.log(g);
-    await photo("gunnar");
+    await photo("voxgunn");
     assert.equal(g[2], "remember");
     assert.match(g[5], /Brother/);
     assert.equal(g[6], false);
@@ -224,11 +224,17 @@ window.home=()=>enterGame(initial);
     await photo("fire");
     assert.ok(
       pair.length >= 2 &&
-        pair.some((x) => x.includes("Hakon")) &&
-        pair.some((x) => x.includes("Vidar")),
+        pair.some((x) => x.includes("Hakvox")) &&
+        pair.some((x) => x.includes("Vidvox")),
     );
-    const titles = new Set();
-    for (const [i, name] of ["Halvard", "Thyra", "Ketil", "Svala"].entries()) {
+    const titles = new Set(),
+      nameTitles = new Set();
+    for (const [i, name] of [
+      "Halvox",
+      "Voxyra",
+      "Ketvox",
+      "Voxvala",
+    ].entries()) {
       for (const score of [59, 60, 74, 75, 85, 95]) {
         assert.equal(
           await p.evaluate(
@@ -237,11 +243,31 @@ window.home=()=>enterGame(initial);
           ),
           i + 10,
         );
-        await tap("Talk to " + name);
+        assert.ok(!(await p.innerText("#talk")).includes(name));
+        await p.tap("#talk");
+        assert.match(await p.innerText("#panel"),new RegExp(name));
         const words = await p.innerText("#panel");
         assert.equal(words.includes("Ask about the roads"), score >= 75);
         assert.equal(words.includes("Ask about Ashwick"), score >= 60);
+        assert.equal(words.includes("What does Vox mean?"), score >= 60);
         if (score >= 60) {
+          await tap("What does Vox mean?");
+          assert.equal(await p.textContent(".cord .origin"), "Carrying Vox");
+          assert.match(await p.innerText(".cord .teller"), new RegExp(name));
+          if (score === 95)
+            assert.match(await p.textContent(".cord"), /\btroth\b/);
+          nameTitles.add(await p.innerText(".cord h1"));
+          const previous = p.locator(".cord summary");
+          assert.equal(
+            await previous.count(),
+            [75, 85, 95].filter((n) => score >= n).length,
+          );
+          if (score === 95) {
+            await photo("name-" + name);
+            await previous.last().tap();
+            assert.ok(await p.locator(".cord details[open] p").isVisible());
+          }
+          await tap("Back to " + name);
           await tap("Ask about Ashwick");
           const story = await p.innerText(".cord");
           titles.add(await p.innerText(".cord h1"));
@@ -255,7 +281,7 @@ window.home=()=>enterGame(initial);
             [75, 85, 95].filter((n) => score >= n).length,
           );
           if (score === 95) {
-            if (i === 3) await photo("svala");
+            if (i === 3) await photo("voxvala");
             await earlier.last().tap();
             assert.ok(await p.locator(".cord details[open] p").isVisible());
           }
@@ -265,9 +291,10 @@ window.home=()=>enterGame(initial);
       }
     }
     assert.equal(titles.size, 16);
+    assert.equal(nameTitles.size, 16);
     assert.deepEqual(errors, []);
     console.log(
-      "Bounties, three Ashwick objects, recognition, camp rumours, restored hesitation and 16 trust memories passed",
+      "Bounties, three Ashwick objects, recognition, camp rumours, restored hesitation and 32 trust memories passed",
     );
   } finally {
     await b.close();

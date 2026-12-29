@@ -146,8 +146,8 @@ window.overlaps=()=>{
     assert(model.textures[0].source.startsWith("data:image/png"));
     fs.mkdirSync("views", { recursive: true });
     for (const [id, w, ...args] of [
-      ["inga", 390, -3.81, 1.14, -0.179, -0.254, 9.4],
-      ["astrid", 390, -2.19, -5.08, -0.811, -0.237, 8.26],
+      ["voxinga", 390, -3.81, 1.14, -0.179, -0.254, 9.4],
+      ["astravox", 390, -2.19, -5.08, -0.811, -0.237, 8.26],
       ["bed", 390, -6.95, -21.83, -0.46, -0.236, 11],
       ["pot", 390, -6, -18.7, 0.005, -0.244, 21],
       ["hall", 1060, -6.26, -18.36, 0.084, -0.179, 18],

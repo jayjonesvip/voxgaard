@@ -10,12 +10,13 @@ export const joints = {
 // Dye, woven border, base hair and highlights by permanent villager ID.
 // All five share the same joints as the original worker and use the same tools.
 const dresses = {
+  16: [0x893c4b, 0xf2bc64, 0xa55522, 0xe69043],
   14: [0x398786, 0xf6cc75, 0xb46037, 0xd89351],
-  0: [0x197b81, 0xe69c41, 0xe3a236, 0xffd776], // Astrid
-  2: [0x8d4831, 0xe5b566, 0xca872e, 0xffbf56], // Yrsa
-  4: [0x9f3854, 0x65baba, 0xf1ba58, 0xffe8a2], // Signe
-  6: [0x527647, 0xf6b64c, 0xf1b449, 0xffdf83], // Inga
-  8: [0x315b93, 0xe8b24b, 0xdea048, 0xffd476], // Runa
+  0: [0x197b81, 0xe69c41, 0xe3a236, 0xffd776], // Astravox
+  2: [0x8d4831, 0xe5b566, 0xca872e, 0xffbf56], // Voxyrsa
+  4: [0x9f3854, 0x65baba, 0xf1ba58, 0xffe8a2], // Sigvox
+  6: [0x527647, 0xf6b64c, 0xf1b449, 0xffdf83], // Voxinga
+  8: [0x315b93, 0xe8b24b, 0xdea048, 0xffd476], // Runvox
 };
 // Mark movable features on the original box arrays. Their indices survive batching.
 function feature(body, role, ...block) {

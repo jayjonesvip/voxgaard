@@ -26,7 +26,7 @@ const jobs = [
     [24, 239, 24, "drinking"],
   ],
 ];
-const places = ["Ragnhild", "Sten"];
+const places = ["Ragnavox", "Stenvox"];
 const fresh = () => ({
   island: false,
   introduced: false,
@@ -50,7 +50,17 @@ const fresh = () => ({
 });
 export function passage(ctx) {
   const { mesh, scene, player, camera, note, audio, ship, fx, $ } = ctx;
+  const { people } = ctx;
   const elder = keeper(ctx);
+  const elderTitle = () =>
+    people.has("Torvox") ? "Elder Torvox" : "Pipe-smoking elder";
+  const boatman = () => people.label("Jayvox", "Ferryman");
+  const resident = (i) => people.label(places[i], i ? "Warrior" : "Widow");
+  const trustLabel = () =>
+    (people.has(places[0]) ? "R " : "W ") +
+    s.trust[0] +
+    (people.has(places[1]) ? " · S " : " · ⚔ ") +
+    s.trust[1];
   const land = highland(ctx),
     { group, can, ground } = land;
   const { boat, pose } = skiff(ctx);
@@ -96,7 +106,7 @@ export function passage(ctx) {
     return a;
   }
   const widow = add(places[0], 194, -16),
-    sten = add(places[1], 240, 28),
+    stenvox = add(places[1], 240, 28),
     dead = add("Draugr", 213, 40, 330);
   for (const [x, z] of [
     [187, -13],
@@ -246,7 +256,7 @@ export function passage(ctx) {
     s.trust[i] = clamp(s.trust[i] + v);
     ctx.dirty();
   }
-  function resident(a, dt, t, d) {
+  function updateResident(a, dt, t, d) {
     const i = a.id,
       [, x, z, job] = jobs[i].find(([end]) => hour < end);
     a.job = job;
@@ -459,7 +469,7 @@ export function passage(ctx) {
         continue;
       }
 
-      if (id < 2 && !a.anger) resident(a, dt, t, d);
+      if (id < 2 && !a.anger) updateResident(a, dt, t, d);
       else if (a.person || name === "Wolf") {
         hostile(a, dt, t, d, level);
         if (d < closest && d < 9 && visible(a)) {
@@ -509,11 +519,11 @@ export function passage(ctx) {
     $("quarry").hidden = !enemy;
     if (enemy)
       $("quarry").textContent =
-        enemy.name +
+        (enemy.id < 2 ? resident(enemy.id) : enemy.name) +
         " · " +
         (enemy.wind
           ? "Block!"
-          : enemy === sten
+          : enemy === stenvox
             ? "Enraged"
             : Math.ceil(enemy.hp) + " HP");
     for (const item of items) item.g.visible = !(s.taken & (1 << item.i));
@@ -554,8 +564,8 @@ export function passage(ctx) {
       change(a.id, a.id ? -5 : -15);
       s.grudge[a.id] = day + 1;
       a.drop = 4.2;
-      if (a === sten) a.anger = 15;
-      note(a.name + " · " + (a.id ? "−5" : "−15") + " personal trust");
+      if (a === stenvox) a.anger = 15;
+      note(resident(a.id) + " · " + (a.id ? "−5" : "−15") + " personal trust");
       return true;
     }
     a.hp = max(0, a.hp - power);
@@ -571,7 +581,7 @@ export function passage(ctx) {
       s.slain = true;
       s.trust = [100, 100];
       s.grudge = [0, 0];
-      sten.anger = 0;
+      stenvox.anger = 0;
       ctx.reward(210, 6, true);
       note("Draugr laid to rest · Both trust you");
     } else {
@@ -581,7 +591,7 @@ export function passage(ctx) {
       else s.respawn[a.id - 3] = clock + 85;
       const value = raider >= 0 ? 8 : rat ? 2 : 4;
       let earned = false;
-      for (const b of [widow, sten])
+      for (const b of [widow, stenvox])
         if (
           raider >= 0 ||
           distance(a, b) < 18 ||
@@ -655,7 +665,11 @@ export function passage(ctx) {
     if (!s.island && !s.introduced && !s.ride) {
       boat.visible = false;
       group.visible = false;
-      if (byFire) focus = { label: "Talk to Torvald", keeper: true };
+      if (byFire)
+        focus = {
+          label: "Talk to " + people.label("Torvox", "Pipe-smoking elder"),
+          keeper: true,
+        };
       else if (hypot(player.x - home, player.z + 14) < 3.1)
         focus = { label: "Inspect mooring", locked: true };
       return;
@@ -694,11 +708,11 @@ export function passage(ctx) {
         if (stroke === 3)
           note(
             s.back
-              ? "Bjorn · Two knocks. Just like old times."
-              : "Bjorn · Water carries a man away.",
+              ? "Jayvox · Two knocks. Just like old times."
+              : "Jayvox · Water carries a man away.",
           );
         if (stroke === 5 && !s.back)
-          note("Bjorn · Never washes his deeds away.");
+          note("Jayvox · Never washes his deeds away.");
         lastStroke = stroke;
         audio.brush(860, 125, 0.7, 0.17);
       }
@@ -729,15 +743,19 @@ export function passage(ctx) {
     )
       audio.brush(560, 90, 0.38, 0.08);
     if (s.island) simulate(dt, t, level, yaw);
-    if (byFire) focus = { label: "Talk to Torvald", keeper: true };
+    if (byFire)
+      focus = {
+        label: "Talk to " + people.label("Torvox", "Pipe-smoking elder"),
+        keeper: true,
+      };
     else if (hypot(player.x - here, player.z + 14) < 3.1)
       focus = {
-        label: moored ? "Talk to Bjorn" : "Inspect mooring",
+        label: moored ? "Talk to " + boatman() : "Inspect mooring",
         ferry: true,
       };
     else if (s.island) {
       let best = Infinity;
-      for (const a of [widow, sten, ...items]) {
+      for (const a of [widow, stenvox, ...items]) {
         const d = distance(a);
         if (
           d > 2.93 ||
@@ -756,7 +774,7 @@ export function passage(ctx) {
             ? "Steal fish · −8 trust"
             : a.i !== undefined
               ? "Search grave · −12 trust"
-              : "Talk to " + a.name,
+              : "Talk to " + resident(a.id),
         };
         best = d;
       }
@@ -764,9 +782,19 @@ export function passage(ctx) {
   }
   function talk(panel, btn, close, trust, level) {
     if (!focus) return close();
-    const say = (name, msg, info = "") =>
-      (panel.innerHTML =
-        "<h1>" + name + "</h1><p>" + info + "</p><hr><p>“" + msg + "”</p>");
+    const say = (title, msg, info = "", name, description) => {
+      panel.innerHTML =
+        people.heading(
+          name,
+          description,
+          name && people.meet(name),
+          info,
+          title,
+        ) +
+        "<p>“" +
+        msg +
+        "”</p>";
+    };
     if (focus.locked) {
       say(
         "The mooring",
@@ -774,21 +802,25 @@ export function passage(ctx) {
       );
     } else if (focus.keeper) {
       if (!(level >= 5 && trust >= 85))
-        say("Elder Torvald", "You are not worthy.");
+        say(elderTitle(), "You are not worthy.");
       else if (s.resent > 0)
         say(
-          "Elder Torvald",
+          elderTitle(),
           "Leave me be until dawn.",
           "Personal trust · " + (100 - s.resent) + "/100",
         );
       else {
         say(
-          "Elder Torvald",
-          "There’s an island beyond the mist. Skarvik. My brother Bjorn rowed two people there after the fire. A widow and the man who brought her husband’s axe home.",
+          "Elder Torvox",
+          "Every child born on this island carries Vox in their name. Some carry it first, others last. We all carry the same promise in it. Our troth. Even those who have forgotten what it means.",
+          "",
+          "Torvox",
+          "Pipe-smoking elder",
         );
         panel.insertAdjacentHTML(
           "beforeend",
-          "<p>“Tell Bjorn I still have his pipe. He’ll know I sent you. He fishes by the pier at Raven’s Rest at midday and dusk.”</p>",
+          `<p>“My brother${people.has("Jayvox") ? " Jayvox" : ""} used to say you could tell what Vox meant to a man by who he’d let into his boat. After the fire he took a widow and the man who brought her husband’s axe home. He rowed them both to Skarvik, beyond the mist.”</p>` +
+            "<p>“Tell the ferryman I still have his pipe. He’ll know I sent you. He fishes by the pier at Raven’s Rest at midday and dusk.”</p>",
         );
         s.introduced = true;
         ctx.dirty();
@@ -797,11 +829,11 @@ export function passage(ctx) {
       if (!moored)
         say(
           "The mooring",
-          "A frayed blue knot. Bjorn ties up around midday and before dusk. Some days he stays across the water.",
+          "A frayed blue knot. The ferryman ties up around midday and before dusk. Some days he stays across the water.",
         );
       else {
         say(
-          "Bjorn",
+          "Jayvox",
           s.island
             ? "Two knocks on the gunwale. I remember. Ready to go home?"
             : trust < 50
@@ -814,6 +846,8 @@ export function passage(ctx) {
           s.island
             ? "Passage to Raven’s Rest"
             : "Skarvik · " + trust + " village trust (85 needed)",
+          "Jayvox",
+          "Ferryman",
         );
         if (s.island || (s.introduced && trust >= 85))
           btn(s.island ? "Return to Voxgaard" : "Sail to Skarvik", () => {
@@ -844,7 +878,13 @@ export function passage(ctx) {
             : i
               ? "You should have stayed dead. I stood with the Jarl that night."
               : "I remember that blue stone. My husband guarded the gate at Ashwick. You cut him down.";
-      say(a.name, msg, "Personal trust · " + s.trust[i] + " / 100");
+      say(
+        grudge ? resident(i) : a.name,
+        msg,
+        "Personal trust · " + s.trust[i] + " / 100",
+        grudge ? null : a.name,
+        resident(i),
+      );
       if (!grudge && !s.slain)
         panel.insertAdjacentHTML(
           "beforeend",
@@ -870,6 +910,8 @@ export function passage(ctx) {
   }
   return {
     land,
+    resident,
+    trustLabel,
     open,
     move,
     hit,

@@ -15,19 +15,20 @@ window.first=()=>{
  stage(11,-14,2.7,12,-.53);interact();check(!$("panel").innerText.includes("Sail to"),"trust");close();
  trust=100;hud();update(0);interact();check(!$("panel").innerText.includes("Sail to")&&!sea.state.introduced,"high trust bypass");close();
  const old=snapshot();delete old.passage.introduced;old.passage.ride=8;enterGame(store.parse(JSON.stringify(old)));check(!sea.state.introduced&&!sea.state.ride&&!sea.state.island,"old outbound bypass");
- stage(48.35,-90.3,0,17,-.26);check(sea.focus?.keeper,"elder");
+ stage(48.35,-90.3,0,17,-.26);check(sea.focus?.keeper&&!sea.focus.label.includes("Torvox"),"unnamed elder");
  for(const [rank,score] of [[1,0],[4,100],[5,84],[6,84]]){
   level=rank;xp=xpFloor(level);trust=score;interact();
   const refusal=$("panel").innerText;
-  check(!sea.state.introduced&&refusal.includes("You are not worthy.")&&!/Bjorn|Ashwick|Skarvik|85/.test(refusal),"early unlock "+rank+" "+score);close();
+  check(!sea.state.introduced&&refusal.includes("You are not worthy.")&&!/Torvox|Every child|Jayvox|Ashwick|Skarvik|85/.test(refusal),"early unlock "+rank+" "+score);close();
  }
  level=5;xp=xpFloor(level);
- trust=85;interact();check(sea.state.introduced&&$("panel").innerText.includes("Skarvik"),"story");close();reload();check(sea.state.introduced,"intro restored");
- stage(11,-14,2.7,12,-.53);hud();update(0);renderGame();check(scene.getObjectByName("Fishing rod").visible,"rod absent");return [sea.land.area,sea.actors.map(a=>[a.name,a.x,a.z,ground(a.x,a.z),sea.open(a.x,a.z)])]
+ trust=85;sea.state.resent=15;interact();check(!sea.state.introduced&&$("panel").innerText.includes("Leave me be"),"personal trust");close();sea.state.resent=0;
+ interact();check($("panel").innerText.includes("Torvox is my name")&&!$("panel").innerText.includes("Jayvox"),"keeper introduction");check(sea.state.introduced&&$("panel").innerText.includes("troth")&&$("panel").innerText.includes("Skarvik")&&$("panel").innerText.includes("Every child born on this island carries Vox in their name."),"story");close();reload();check(sea.state.introduced,"intro restored");
+ stage(11,-14,2.7,12,-.53);hud();update(0);renderGame();check(scene.getObjectByName("Fishing rod").visible,"rod absent");check(sea.focus.label==="Talk to Ferryman","unknown ferryman");interact();check($("panel").innerText.includes("Name’s Jayvox"),"ferry greeting");close();reload();check(sea.focus.label==="Talk to Jayvox","ferryman remembered");return [sea.land.area,sea.actors.map(a=>[a.name,a.x,a.z,ground(a.x,a.z),sea.open(a.x,a.z)])]
 };
 window.crossing=()=>{advance(190);check(sea.state.ride>9&&!scene.getObjectByName("Fishing rod").visible,"no ride");reload();check(sea.state.ride>9,"ride reload");advance(9)};
 window.arrive=()=>{advance(208);check(sea.state.island&&!sea.state.ride,"arrival");advance(5);reload();check(sea.state.island&&player.x===152&&scene.getObjectByName("Fishing rod").visible,"island reload");return [player.x,player.z]};
-window.visit=()=>{stage(194,-13.7,0,13);check(sea.focus?.a?.id===0,"widow");interact();check($("panel").innerText.includes("blue stone"),"hostility");close();renderGame()};
+window.visit=()=>{stage(194,-13.7,0,13);check(sea.focus?.a?.id===0&&sea.focus.label==="Talk to Widow","unnamed widow");interact();check($("panel").innerText.includes("I’m Ragnavox"),"widow greeting");check($("panel").innerText.includes("blue stone"),"hostility");close();renderGame()};
 window.cairn=()=>{stage(213,37,Math.PI,.5);check(sea.state.boss>0,"draugr");advance(6)};
 window.finish=()=>{
  armor=3;blade=3;updateBlade();for(let i=0;i<16&&sea.state.boss;i++){strike();advance(14)}
@@ -122,19 +123,28 @@ window.walkable=()=>{
     assert(spawns.every((row) => row[4]));
     await shot("pier");
     await p.evaluate(() => sceneAt(8.1, -14.7, 2.63, 12, -0.26));
-    await shot("bjorn");
+    await shot("jayvox");
     const east = await p.evaluate(() => checkEast());
     console.log(east);
     for (const [name, x, z, angle, h, pitch] of [
       ["pass", 14, -121, 1.76, 11, -0.28],
       ["descent", 30, -111, 2.45, 14, -0.4],
       ["cove", 46, -86, 0, 15, -0.12],
-      ["torvald", 48.35, -90.38, 0, 18, -0.26],
+      ["torvox", 48.35, -90.38, 0, 18, -0.26],
       ["fire", 47, -89, 0.22, 19, -0.25],
       ["shore", 52, -88, 1.55, 12, -0.14],
     ]) {
       await p.evaluate((a) => sceneAt(...a), [x, z, angle, h, pitch]);
       await shot(name);
+      if (name === "torvox") {
+        await p.tap("#talk");
+        assert.match(
+          await p.innerText("#panel"),
+          /Even those who have forgotten what it means/,
+        );
+        await shot("torvox-story");
+        await p.getByRole("button", { name: "Leave", exact: true }).tap();
+      }
     }
     await p.evaluate(() => sceneAt(11, -14, 2.7, 12, -0.53));
     await p.tap("#talk");

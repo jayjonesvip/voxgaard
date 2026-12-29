@@ -45,7 +45,7 @@ const memories = [
     ],
     [
       "Two cuts",
-      "Gunnar stood on your left for six seasons. I cut two marks in his shield rim so he could pick it out in the dark. He carried it the night Ashwick burned.",
+      "Voxgunn stood on your left for six seasons. I cut two marks in his shield rim so he could pick it out in the dark. He carried it the night Ashwick burned.",
     ],
     [
       "An order in plain words",
@@ -53,7 +53,7 @@ const memories = [
     ],
     [
       "The price of a lie",
-      "I cut the first likeness of you for the Jarl. He paid me one silver ring to leave the gate out of the carving. Gunnar broke his shield across my bench when he saw it.",
+      "I cut the first likeness of you for the Jarl. He paid me one silver ring to leave the gate out of the carving. Voxgunn broke his shield across my bench when he saw it.",
     ],
   ],
   [
@@ -75,14 +75,108 @@ const memories = [
     ],
   ],
 ];
-export function recollect(panel, id, trust, name) {
-  const unlocked = memories[id - 10].filter((_, i) => trust >= memoryTrust[i]);
+// Each elder can be the first person the player asks about the name.
+const nameStories = [
+  [
+    [
+      "A hail in the fog",
+      "Lost in the fog? Call ‘Vox!’ and listen for two knocks on a hull. My father made me give him my troth before he let me take an oar. ‘When it’s your turn on shore, lad, you answer.’",
+    ],
+    [
+      "The first boats",
+      "They say the first boats here came from seven shores. Seven words for a wave about to break over you. One cry they all knew by the time they made land. Vox.",
+    ],
+    [
+      "The empty bench",
+      "We used to leave one seat empty on the last boat home. A boy once asked me whose it was. ‘Somebody with Vox in their name,’ I said. He spent half the crossing trying to guess who.",
+    ],
+    [
+      "The man on the bank",
+      "At Ashwick a man in the Jarl’s colors called ‘Vox!’ from the bank. I put my hand over the boy’s knuckles to keep him quiet. He knocked twice with his other hand. We pulled the man aboard.",
+    ],
+  ],
+  [
+    [
+      "A name in two voices",
+      "At a naming, the family speaks one part. The rest of us say ‘Vox.’ That’s our troth to the little one. She’ll always have a hearth here. You should’ve heard the racket when my granddaughter was born.",
+    ],
+    [
+      "Who speaks first",
+      "My mother liked the village to go first. ‘Let the little one hear how many of us there are,’ she said. That’s how I came to be Voxyra. My daughter wanted the last word to ring out all the way to the fields.",
+    ],
+    [
+      "A winter’s worth",
+      "That first winter my daughter fell ill. Every morning somebody left a crock of milk on the step. I thanked the herdsman. He looked puzzled. ‘I said Vox at her naming, didn’t I?’",
+    ],
+    [
+      "One voice short",
+      "My granddaughter asked if you’d been at her naming. I said I’d never seen you before the fire. ‘Then how did you know to come for me?’ she asked. I’m still thinking on that.",
+    ],
+  ],
+  [
+    [
+      "Under the grip",
+      "I carve your name under the grip and drive a brass pin through the Vox of it. Feel it under your thumb? That’s for the day your knees shake and you need to remember who you gave your troth to.",
+    ],
+    [
+      "The left edge",
+      "First time you stand in a shield wall you want the whole board in front of you. Feel that pin? Slide your shield over till the man on your left can get his shoulder behind it too.",
+    ],
+    [
+      "Six seasons",
+      "Voxgunn wore his pin smooth in six seasons beside you. After Ashwick he brought me his shield in two pieces. Asked me to take the Vox out of his name.",
+    ],
+    [
+      "A smith’s debt",
+      "I told Voxgunn who took the Jarl’s silver to carve that lie about you. Me. He laid the brass pin in my palm. ‘Then you’ll be needing the reminder more than I do.’ Here. Feel the handle of my hammer.",
+    ],
+  ],
+  [
+    [
+      "Five columns of smoke",
+      "From up here you can see the smoke of five villages. Ask a child where she’s from and she’ll name one. Ask her when she’s far across the sea and she’ll give you the part we all carry. Vox.",
+    ],
+    [
+      "The long table",
+      "At first thaw I speak the names of those we lost over winter. The children sing the Vox of each name. It’s how we keep our troth to the dead. Some years I can barely hear myself for the children.",
+    ],
+    [
+      "A singer’s trick",
+      "Listen to the Jarl’s song about Ashwick. He gives every man in his crew a name. You alone he calls Rope-Cutter. A clever singer. He knew what the children would sing back if he gave them half a chance.",
+    ],
+    [
+      "The missing verse",
+      "I heard a girl singing that song on the bridge. When she got to ‘Rope-Cutter’ she stopped and waited. From the far end a little voice sang ‘Vox!’ Then they traded places and sang it all over again.",
+    ],
+  ],
+];
+
+export function recollect(
+  panel,
+  id,
+  trust,
+  name,
+  topic = "memory",
+  knowsWarrior = false,
+) {
+  const naming = topic === "names";
+  const accounts = naming ? nameStories : memories;
+  const unlocked = accounts[id - 10].filter((_, i) => trust >= memoryTrust[i]);
+  const tell = (words) =>
+    knowsWarrior
+      ? words
+      : words
+          .replace(/^Voxgunn/, "Your shield brother")
+          .replace("I told Voxgunn", "I told your shield brother")
+          .replace("Voxgunn", "Your shield brother");
   const [title, words] = unlocked.pop();
   panel.innerHTML =
-    '<section class="saga cord"><div class="origin">Ashwick</div><h1>' +
+    '<section class="saga cord"><div class="origin">' +
+    (naming ? "Carrying Vox" : "Ashwick") +
+    "</div><h1>" +
     title +
     '</h1><div class="witness">“' +
-    words +
+    tell(words) +
     '”</div><div class="teller">' +
     name +
     " · " +
@@ -95,7 +189,7 @@ export function recollect(panel, id, trust, name) {
           "<details><summary>" +
           title +
           "</summary><p>“" +
-          words +
+          tell(words) +
           "”</p></details>",
       )
       .join("") +
@@ -409,7 +503,7 @@ export function relics({
     box(x, 1.86, z + 0.179, 0.25, 0.088, 0.04, silver);
   }
   mark(fragments[0], -89.82, -2.26, 1.35);
-  // The broken halves of Gunnar's painted shield lean against the old forge.
+  // The broken halves of Voxgunn's painted shield lean against the old forge.
   box(-85.25, 0.203, 2.49, 1.45, 0.4, 0.39, 0x686163);
   for (let i = -5; i <= 5; i++) {
     let h = Math.sqrt(32 - i * i) * 0.19,

@@ -83,6 +83,7 @@ function head(key) {
 <meta name="description" content="${description}">
 <link rel="canonical" href="${url}">
 <meta name="theme-color" content="#0a1c23">
+${key === "home" ? '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="Voxgaard"><meta name="mobile-web-app-capable" content="yes">' : ""}
 <meta name="robots" content="max-image-preview:large">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(fs.readFileSync("site/icon.svg", "utf8"))}">
 <meta property="og:type" content="website">
@@ -102,6 +103,15 @@ function head(key) {
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": data })}</script>`;
 }
 function publish() {
+  for (const file of [
+    "manifest.webmanifest",
+    "sw.js",
+    "icon-192.png",
+    "icon-512.png",
+    "maskable-512.png",
+    "apple-touch-icon.png",
+  ])
+    fs.copyFileSync("site/" + file, "docs/" + file);
   fs.copyFileSync("site/style.css", "docs/style.css");
   for (const [name, weight] of [
     ["cinzel", 700],

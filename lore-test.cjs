@@ -40,6 +40,27 @@ window.trustBoundary=()=>{
  }
  return results;
 };
+window.introductions=()=>{
+  store=openStore(actors,can,canRestore);
+  const base=snapshot();base.met=[];
+  const check=(v,msg)=>{if(!v)throw Error(msg)};
+  enterGame(base);
+  for(const a of actors.filter(a=>a.friend)){
+    const name=stories[a.id][0],desc=role(a.id);
+    check(!a.tag.textContent.includes(name)&&a.tag.textContent.includes(desc),"unknown "+name);
+    near=a;menu("talk");
+    const greeting=$("panel").querySelector(".welcome")?.textContent;
+    check(greeting?.includes(name)&&$("panel").querySelector("h1").textContent===desc,"greeting "+name);
+    close();check(a.tag.textContent.includes(name),"known "+name);
+    near=a;menu("talk");check(!$("panel").textContent.includes(greeting),"repeated introduction "+name);close();
+  }
+  const saved=store.parse(JSON.stringify(snapshot()));
+  check(saved?.met.length>=17,"save introductions");enterGame(saved);
+  const known=()=>actors.filter(a=>a.friend&&a.tag.textContent.includes(stories[a.id][0])).length;
+  check(known()===17,"load names");enterGame(base);check(known()===0,"new game");
+  const old={...base};delete old.met;check(store.parse(JSON.stringify(old)),"legacy save");
+  check(!store.parse(JSON.stringify({...base,met:[null]})),"invalid entry");
+};
 window.noChange=()=>[bread,tonic,iron,trust,xp,elapsedDay];
 window.checkAlerts=()=>{
   window.storiesView(0);
@@ -116,16 +137,24 @@ window.checkAlerts=()=>{
     }
     await p.evaluate(() => window.checkAlerts());
     await p.setViewportSize({ width: 320, height: 568 });
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     assert(await p.evaluate(() => window.tell(52)));
+    assert.match(await p.innerText("#talk"),/Barley farmer/);
+    await p.screenshot({path:"views/unknown-farmer.png"});
     await p.tap("#talk");
+    assert.match(await p.innerText("#panel"),/I’m Voxinga/);
+    await p.screenshot({path:"views/meet-farmer.png"});
     await p.getByText("Tell me a tale").tap();
     assert.equal(await p.innerText(".saga h1"), "Odin’s ravens");
     await p.screenshot({ path: "views/lore-small.png" });
-    await p.getByText("Back to Inga").tap();
-    assert.equal(await p.locator("#panel h1").innerText(), "Inga");
+    await p.getByText("Back to Voxinga").tap();
+    assert.equal(await p.locator("#panel h1").innerText(), "Voxinga");
     await resume();
     await p.evaluate(() => window.tell(10));
+    assert.match(await p.innerText("#talk"),/Voxinga/);
+    await p.screenshot({path:"views/known-farmer.png"});
     await p.tap("#talk");
+    assert.doesNotMatch(await p.innerText("#panel"),/I’m Voxinga/);
     assert.equal(await p.getByText("Tell me a tale").count(), 0);
     await resume();
     const rows = await p.evaluate(() => window.trustBoundary());
@@ -139,6 +168,7 @@ window.checkAlerts=()=>{
       ]);
       assert.deepEqual(rows.shift(), [false, false, false, score > 25, 1]);
     }
+    await p.evaluate(()=>window.introductions());
     assert.deepEqual(errors, []);
     console.log(
       "All four carvings, touch and keyboard, dialogue, combat and trust passed",

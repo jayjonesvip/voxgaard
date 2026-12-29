@@ -2,6 +2,16 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
+## Shield wear, repair and upgrades
+
+Find Ketvox at the blue shield bench on the east side of Stone Bay between 06:00 and 19:00. He repairs any damaged or broken shield for 1 iron and 1 bread when the village is safe. Repairs are available at any village trust. If you hit him, he still refuses until dawn. Upgrades require 50 trust and also restore full durability. Reinforced oak costs 2 iron and 1 bread. Iron-bound costs 4 iron and 2 bread. Successful blocks cost 20% and 40% less stamina respectively than with oak. The final handoff equips your shield. Continue Game resumes unfinished work.
+
+A successful block costs 1 durability. Huscarls, Jarls and the Draugr cost 2, and forest trolls cost 3. Oak has 40 points, reinforced oak 60 and iron-bound 90. The ring around Guard turns yellow at 50% and red at 20%. Open the satchel for exact points. At zero, the last block still protects you but the shield breaks and drops out of view until restored. Older saves begin with full durability for their equipped tier.
+
+## Installation
+
+Serve the docs directory from the site root over HTTPS or localhost. Choose Install Voxgaard on the title screen, then open the installed app and start or continue a game. The welcome pack grants 2 bread and 1 tonic once per local profile. Keep a backup before changing browsers. The service worker caches the game for offline launches. Opening the standalone HTML file directly still works without installation.
+
 ## Frame pacing and diagnostics
 
 Set MAX_RENDER_FPS in `pacing.mjs` and run `npm run build`. The default is 60. The independent simulation interval is 1/60 second. Rendering coalesces changes into a single presentation, including the reflection, main scene, composite and weapon passes. Values lower than 60 reduce presentation frequency. The game avoids drawing duplicate unchanged frames.
@@ -16,11 +26,11 @@ Run `node pacing-test.cjs` for deterministic browser gameplay with controlled ca
 
 ## Skarvik and the crossing
 
-Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvald beside the shore fire at level 5 or higher with at least 85 village trust. Hearing his story unlocks Bjorn. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
+Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvox beside the shore fire at level 5 or higher with at least 85 village trust. Hearing his story unlocks Jayvox. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
 
-The pier east of Raven’s Rest is Bjorn’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. Approach the end of the pier and talk to him at 85 village trust. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available. Saves also work in the boat.
+The pier east of Raven’s Rest is Jayvox’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. Approach the end of the pier and talk to him at 85 village trust. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available. Saves also work in the boat.
 
-Skarvik has 12,795 square metres of land. Open Island map from Pause for a local relief map. The map has no objectives. The two trust scores on the island are R for Ragnhild and S for Sten. Inventory shows both names, scores and mainland trust. The widow and the warrior remember Ashwick differently. They have daily routines and may leave food, retreat from danger or refuse company.
+Skarvik has 12,795 square metres of land. Open Island map from Pause for a local relief map. The map has no objectives. Until introductions, the island trust display uses W for the widow and crossed swords for the warrior. It then uses R for Ragnavox and S for Stenvox. Inventory shows both names, scores and mainland trust. The widow and the warrior remember Ashwick differently. They have daily routines and may leave food, retreat from danger or refuse company.
 
 Protecting the croft and tower from wolves and rats, sharing bread and fighting the Jarl’s landing parties earn personal trust. Stealing fish, smashing crates, striking the residents or searching graves costs trust. The residents forgive a blow at dawn but remember changes to their scores. A barrow vambrace adds five percentage points of damage reduction. A white stag sometimes appears at first light.
 
@@ -60,6 +70,8 @@ When changing to the renamed file, use **Download backup** in the previous game 
 
 Reopen the same file or address in the same browser profile and choose Continue Game. The game saves every three seconds of play, after progress changes, when paused and when sent to the background. Pause shows the last save time. Save & quit takes you back to the title. Starting over with New Game or replacing a save asks for confirmation.
 
+People appear by trade or description until they introduce themselves. A villager who refuses to speak keeps their name private. Viking names appear when you hear them speak. Continue remembers the names you learned. New Game clears them. Older saves recover introductions from recorded help, crafting and travel where possible.
+
 The save includes position, view direction, health, stamina, level, XP, inventory, weapon and armor tiers, trust, defeated Vikings, village defenses, villagers, the clock, Viking activities, active landings and raids, and the current day’s golden boar sighting. Time stands still while the game is closed. After a defeat, return to Raven’s Rest with your gear, XP and village progress.
 
 Progress is stored locally. Before moving the game, switching browsers or clearing site data, choose Pause and Download backup. Use Load backup on the title screen to restore that JSON file. If the title screen warns that browser storage is blocked, download a backup before closing. A private browsing session may discard data when closed. Older saves, including those made on the rope bridge, open in this version. The elders, other villagers and mountain sentry join the roster without resetting an ongoing raid. If the fjord, a cliff, a camp, a building or the ruins at Ashwick block a saved position, the game moves the affected character to a nearby clear spot. You can save halfway across the bridge and resume there. Older builds without saving have no progress to import.
@@ -88,9 +100,11 @@ The number of marked doors follows your current trust. At 50 trust there are fou
 
 Jarl Hroth offers twelve silver rings for the warrior with the blue stone. Read his carved warrant on the right-hand lamp as you enter any village from the south. On the western road, Ashwick’s burned timbers still stand. Look closely at the remains of the gate, the split shield and the little wooden horse. Tap the prompt or press E to read. Each object can be examined at any time.
 
-Watch the crews around their evening fires from the edge of the clearing. They trade conflicting accounts of the night Ashwick burned. Watchman Hakon shouts “Rope-Cutter!” aloud. The other challenges and overheard exchanges appear in captions. A warrior who once stood beside you may lower his axe for a moment if he sees you before fighting starts. His hesitation survives a save and reload.
+Watch the crews around their evening fires from the edge of the clearing. They trade conflicting accounts of the night Ashwick burned. Watchman Hakvox shouts “Rope-Cutter!” aloud. The other challenges and overheard exchanges appear in captions. A warrior who once stood beside you may lower his axe for a moment if he sees you before fighting starts. His hesitation survives a save and reload.
 
-Choose **Ask about Ashwick** with Halvard, Thyra, Ketil or Svala. Each remembers a different part of that night. Their four accounts deepen at **60, 75, 85 and 95 trust**. The latest memory appears first. Tap any earlier title to hear it again. The elders decide how much to share based on your current trust across the island. You can visit them in any order, or simply explore. Nothing adds a mission, route marker or journal entry.
+Choose **What does Vox mean?** with any of the four village elders. Each shares four stories about carrying the island’s name, at 60, 75, 85 and 95 village trust. Torvox has his own account by the fire in Ember Cove.
+
+Choose **Ask about Ashwick** with Halvox, Voxyra, Ketvox or Voxvala. Each remembers a different part of that night. Their four accounts deepen at **60, 75, 85 and 95 trust**. The latest memory appears first. Tap any earlier title to hear it again. The elders decide how much to share based on your current trust across the island. You can visit them in any order, or simply explore. Nothing adds a mission, route marker or journal entry.
 
 ## Island map
 
@@ -98,7 +112,7 @@ Choose **Pause** and **Island map**, or press **M** during play. Pinch, scroll o
 
 Voxgaard spans 233 metres east to west and 265 metres north to south. The terrain has 31,332 square metres of land and reaches 22 metres above sea level. These numbers use the one-metre terrain cells at or above sea level, excluding open water and the bridge and pier decks. The map shows relief, contours every two metres, spot heights, woodland, settlements, camps, ruins and existing roads. The full-size export in **Voxgaard-Topography.png** has no player marker.
 
-Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Arne works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. He takes your blade and returns it after five hammer strikes. An interrupted upgrade resumes from the last autosave. Vikings keep clear of the forge yard. If the forge is closed, sleep for free in either of the two halls just north of it. If you hurt him, he needs until dawn to forgive you.
+Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Voxjar works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. He takes your blade and returns it after five hammer strikes. An interrupted upgrade resumes from the last autosave. Vikings keep clear of the forge yard. If the forge is closed, sleep for free in either of the two halls just north of it. If you hurt him, he needs until dawn to forgive you.
 
 Forest trolls hunt from 18:00 until 06:00. They are two to four levels above you, can outrun you and hit hard. Stay on the roads or rest until dawn. Villagers start warning you at 16:00.
 
@@ -116,12 +130,12 @@ Look just to the right of the steps north of Raven’s Rest. A fire burns below 
 
 | Viking | What you might see |
 | --- | --- |
-| Hakon and Egil, watchmen | Hakon watches the ravens and fishes on the coast. Egil reads tracks and leaves offerings. |
-| Vidar and Knut, hunters | Vidar practices axe throws. Knut prays at the mountain camp and takes an afternoon nap. |
-| Ulf, drunkard | Ulf sleeps late and drinks from a horn. A tonic can restore up to 25 of his health once a day. |
-| Gunnar and Geir, warriors | Gunnar trains with his axe. Geir splits wood and mends his shield. |
-| Rolf, bully | He threatens villagers, demands tribute, drives livestock and blocks roads. |
-| Aslak and Skardi, raiders | They search halls, tip barrels, raid stores and carry sacks away. Each can smash one crate a day when you are nearby. |
+| Hakvox and Voxgil, watchmen | Hakvox watches the ravens and fishes on the coast. Voxgil reads tracks and leaves offerings. |
+| Vidvox and Knutvox, hunters | Vidvox practices axe throws. Knutvox prays at the mountain camp and takes an afternoon nap. |
+| Voxulf, drunkard | Voxulf sleeps late and drinks from a horn. A tonic can restore up to 25 of his health once a day. |
+| Voxgunn and Geirvox, warriors | Voxgunn trains with his axe. Geirvox splits wood and mends his shield. |
+| Voxrolf, bully | He threatens villagers, demands tribute, drives livestock and blocks roads. |
+| Voxlak and Skarvox, raiders | They search halls, tip barrels, raid stores and carry sacks away. Each can smash one crate a day when you are nearby. |
 | Jarl | A Viking who reaches this rank commands the watch and receives salutes. |
 
 Names follow the ten patrol slots as enemies return. Level determines combat strength. The same personality can turn up on a different road. Watchmen can sound a horn and alert a nearby companion. A survivor may discover a fallen Viking and kneel to mourn him.
@@ -138,10 +152,10 @@ Each village has an elder. Look for a walking staff, grey hair and a fur collar 
 
 | Village | Elder | Knowledge |
 | --- | --- | --- |
-| Raven’s Rest | Halvard | Landing parties and warning horns |
-| Birch Hollow | Thyra | Freyr’s boar and stolen supplies |
-| Stone Bay | Ketil | Shield timing and the Jarl’s second blow |
-| Eagle’s Peak | Svala | Torch patrols and sleeping hunters |
+| Raven’s Rest | Halvox | Landing parties and warning horns |
+| Birch Hollow | Voxyra | Freyr’s boar and stolen supplies |
+| Stone Bay | Ketvox | Shield timing and the Jarl’s second blow |
+| Eagle’s Peak | Voxvala | Torch patrols and sleeping hunters |
 
 ## Viking movement
 
@@ -203,7 +217,7 @@ Run node clip.cjs --horns with FFmpeg on PATH to recreate it.
 
 ## Village life
 
-The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes four minutes of simulation time and stops in menus. Find Astrid at the loom, Inga in the barley, Arne at the Southwatch forge and Leif on the pier. Liv and Oddvar tend the stalls near the forge. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
+The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes four minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Mayvox and Oddvox tend the stalls near the forge. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
 
 Animal movement reserves room for each animal’s head, feet and hindquarters even while turning or lowering its head to graze. Pigs, sheep and hens try another direction if a lantern, building, fence or neighbour blocks their path. A restored crate prompts a check for a clear spot nearby.
 
@@ -221,7 +235,7 @@ Pause to change quality. Medium is the default on narrow screens and High on wid
 
 The island keeps its original block heights and paths. Fire rings and carved camp posts have solid footprints. The renderer draws only exposed terrain surfaces. It bakes ambient occlusion into the four corners of each face, then merges adjacent flat tiles only when their material, height, color and lighting agree. Moisture, elevation and proximity to the coast influence ground color. Warm edges catch sunlight, while recesses and the undersides of branches stay cool.
 
-Pines have uneven tiers of boughs, highland snow caps and trailing lichen. Look under the birches for fallen leaves, mushrooms, roots and branches. Grass brushes aside as you pass. Clusters of flowers, shrubs, gravel and shoreline reeds use coordinate-based seeds and have no collision. Look for the stack of split firewood by the hall and the catch hanging up to dry near Leif’s pier. The islands and lookout on the horizon are scenery.
+Pines have uneven tiers of boughs, highland snow caps and trailing lichen. Look under the birches for fallen leaves, mushrooms, roots and branches. Grass brushes aside as you pass. Clusters of flowers, shrubs, gravel and shoreline reeds use coordinate-based seeds and have no collision. Look for the stack of split firewood by the hall and the catch hanging up to dry near Leifvox’s pier. The islands and lookout on the horizon are scenery.
 
 Wind moves the crowns, grass, flowers, banners, sails, smoke, leaves, pollen and water. Two layers of block clouds drift above a band of high haze. Morning mist gathers in low ground. The sun and moon cross the sky continuously, and the sea reflects the changing light. The original game clock still controls village routines, rest, raids and encounters. All 56 fires keep their individual flame movement and light. Outdoor firelight fades gradually at dawn and returns at dusk.
 
@@ -229,7 +243,7 @@ For optional gameplay recordings, use the clip commands below with FFmpeg. The a
 
 ## The expanded island
 
-Raven’s Rest is a quiet starting harbor. Follow the wide, pale road between the lanterns. The loom and barley are on the left and the carpenter’s bench is on the right. At the first crossing, turn right to reach Leif on the pier. Narrow paths along the sides of the street lead to hall doors. At night the villagers rest on either side of the hearth. The northern path leads to a sentry 34 metres from spawn. The other two roads out of the harbor lead toward Birch Hollow and Stone Bay. An attentive sentry can spot you from ten metres away.
+Raven’s Rest is a quiet starting harbor. Follow the wide, pale road between the lanterns. The loom and barley are on the left and the carpenter’s bench is on the right. At the first crossing, turn right to reach Leifvox on the pier. Narrow paths along the sides of the street lead to hall doors. At night the villagers rest on either side of the hearth. The northern path leads to a sentry 34 metres from spawn. The other two roads out of the harbor lead toward Birch Hollow and Stone Bay. An attentive sentry can spot you from ten metres away.
 
 ### Raven Fjord
 
@@ -239,7 +253,7 @@ Beyond the second gateway, the trail bends west at the carved stones. It follows
 
 ### Eagle’s Peak
 
-Across the bridge, go straight between the two carved stones. The steps climb eleven metres to the blue and gold eagle banners above the pass. Three snow-covered halls surround a street leading to a watchtower. Meet Runa by the sheep and Ivar at his workbench, or take shelter with them when the raiders come. The supply chest, dawn resupply, gifts and defense rewards work here as in the other villages.
+Across the bridge, go straight between the two carved stones. The steps climb eleven metres to the blue and gold eagle banners above the pass. Three snow-covered halls surround a street leading to a watchtower. Meet Runvox by the sheep and Ivarvox at his workbench, or take shelter with them when the raiders come. The supply chest, dawn resupply, gifts and defense rewards work here as in the other villages.
 
 ### Fighting
 
@@ -255,7 +269,7 @@ The fjord loop and raven calls were made with Sound. Web Audio plays the two cro
 - In portrait, use the left thumbstick to move. Drag the scenery with your right thumb to look. Tap the sword for one right-to-left cut. Hold it for alternating cuts. Raise the shield before the axe comes down. The turquoise bar shows stamina. Let go to recover.
 - On desktop, use WASD to move and the mouse to aim. Left-click to attack or hold for repeated swings. Hold the right button to guard. Escape releases the mouse and pauses the game. Arrow keys, Space and Shift also work for looking, attacking and guarding. Press E to talk, I for inventory, and Escape to pause. Use 7 for bread and 8 for tonic, including on the number pad. The original 2 and 3 shortcuts still work.
 - Explore Raven’s Rest, Birch Hollow, Stone Bay and Eagle’s Peak in any order. There are no assigned missions. Use the roads, lamps and compass to find your way, or go off the beaten path.
-- Each hunter drops two iron and earns three trust. Reinforce armor in the satchel and visit Arne at Southwatch for sword upgrades. Bread restores 25 health and a tonic restores 55.
+- Each hunter drops two iron and earns three trust. Look for Freyvox by the stretched hide in eastern Birch Hollow. From 06:00 to 19:00 she stitches leather for 2 iron (20% protection) and hardens it for 3 more (40%). For chainmail, take 4 iron to Voxjar in Southwatch, then bring his rings to Freyvox for a free fitting (60%). Both trades work at any village trust. Your satchel shows your armor and any rings you carry. Voxjar also reforges swords. Bread restores 25 health and a tonic restores 55.
 - Walk up to a named villager and face them. They flee nearby raiders and offer supplies once per in-game day, with fresh supplies at dawn. Hitting a villager reduces only their personal trust, by 15 for an elder or a woman and 5 for other men. They scowl up close and withhold all help and stories until 06:00, when personal trust returns to 100. Saving and continuing preserves the grudge. They scramble upright, flee and eventually return to their routines. They cannot die, and extra swings during recovery cost no additional trust. Older saves bring back any villagers previously lost. New games start at zero village trust. Workers share stories above 25 trust and offer gifts at 30 trust. Elders offer counsel at 75. Defending the villages can restore trust.
 
 ## Setting and reading
@@ -263,14 +277,14 @@ The fjord loop and raven calls were made with Sound. Web Audio plays the two cro
 Voxgaard, its characters and their dialogue are fictional. The raids, upgrades, travel distances and trust scores are game mechanics. The settlements draw on Danish Viking Age archaeology. The National Museum of Denmark, JORVIK Viking Centre and museums in Sweden and Norway supplied the following references.
 
 - [Farm life and everyday work](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/) — Most people lived by farming. The game separates raiders from local households.
-- [Homes](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/viking-homes/) — Torsten explains the supports and fire in the timber halls. Look for the posts, sloping roofs, central cooking fires and plank beds that double as seats.
+- [Homes](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/viking-homes/) — Voxgrim explains the supports and fire in the timber halls. Look for the posts, sloping roofs, central cooking fires and plank beds that double as seats.
 - [JORVIK Viking Centre](https://www.jorvikvikingcentre.co.uk/the-vikings/how-did-they-live/) describes hearth borders made with reused stone, tile or wood in Viking York.
 - [Museum of the Viking Age, object C10408 I and II](https://www.vikingtidsmuseet.no/de-nye-utstillingene/key-objects-16.12..2021.pdf#page=68) shows stallion heads on Gokstad bedposts. Voxgaard’s carved antlers are an original design inspired by this animal ornament.
-- [Clothes and jewellery](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/) — Astrid, Yrsa, Signe, Inga and Runa wear wool strap dresses over shifts, fastened with paired brooches and beads. The five women keep their previous jobs and relationships.
+- [Clothes and jewellery](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/clothes-and-jewellery/) — Astravox, Voxyrsa, Sigvox, Voxinga and Runvox wear wool strap dresses over shifts, fastened with paired brooches and beads. The five women keep their previous jobs and relationships.
 - [The Swedish History Museum](https://vikingar.historiska.se/object_details.php?e=&l=en&object=9440ACB8-D25C-4B8D-964D-CBD24CB88156) describes a small bronze figure in a long skirt with a hair knot. The high blonde buns, colors and weaving patterns are artistic choices.
-- [Meat and fish](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/food/meat-and-fish/) — Leif and Yrsa describe preserving the catch and keeping animals for milk.
-- [Trade](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/) — Signe describes barter and silver weighed in pieces.
-- [Children](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/children/) — Einar talks about chores and wooden toys.
+- [Meat and fish](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/food/meat-and-fish/) — Leifvox and Voxyrsa describe preserving the catch and keeping animals for milk.
+- [Trade](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/) — Sigvox describes barter and silver weighed in pieces.
+- [Children](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-people/children/) — Voxnar talks about chores and wooden toys.
 
 ## Development
 
@@ -292,7 +306,7 @@ The lead hand lifts the blade to shoulder height, extends into a cut and recover
 
 Run node landscape-test.cjs --quick to check the terrain. To generate your own comparison, run node landscape-test.cjs --before on the baseline, then node landscape-test.cjs after changes and node compare.cjs to create Compare.html.
 
-Open the fifteen files in models/ in Blockbench as free models. They include one model for each Viking rank, two workers, the four elders, a sword, DrinkingHorn.bbmodel, Raven.bbmodel and Gullinbursti.bbmodel. The raven’s wing tips pivot at the wrists. The boar has four leg joints and a pivot for rooting. Woman.bbmodel uses Astrid’s dress and hairstyle. They have grouped cubes and embedded palette textures. The game and exporter share the definitions in models.mjs, myth-models.mjs and progression.mjs. The exporter writes fresh .bbmodel copies on build. Save Blockbench edits under new names. There is no automatic import of edited models into the game.
+Open the fifteen files in models/ in Blockbench as free models. They include one model for each Viking rank, two workers, the four elders, a sword, DrinkingHorn.bbmodel, Raven.bbmodel and Gullinbursti.bbmodel. The raven’s wing tips pivot at the wrists. The boar has four leg joints and a pivot for rooting. Woman.bbmodel uses Astravox’s dress and hairstyle. They have grouped cubes and embedded palette textures. The game and exporter share the definitions in models.mjs, myth-models.mjs and progression.mjs. The exporter writes fresh .bbmodel copies on build. Save Blockbench edits under new names. There is no automatic import of edited models into the game.
 
 
 ## Test results and limits
@@ -311,7 +325,7 @@ Open the fifteen files in models/ in Blockbench as free models. They include one
 - The sword test checks the blade at contact on five viewport sizes and samples both swings at 20, 30, 60 and 90 frames per second. It checks that every follow-through can lead into the next swing or return to the starting pose.
 - The village test checks that 28 paths are connected, including all eleven hall exits, the pier, the first sentry and the climb to Eagle’s Peak. It checks that villagers leave entrances open at night and an older save can be loaded after furniture moves.
 - The progression test stages nine duels on one road and checks that more hunters appear after the ninth kill. It also exercises high-level patrols, elite shields, the Jarl’s follow-up, XP carryover and healing limits.
-- The save test opens the offline game in an isolated Chrome profile, defeats a hunter, upgrades armor, restarts the browser and checks Continue Game. It covers New Game confirmation, backup download and restoring with storage disabled. The village tests save and restore a damaged chest mid-raid in each settlement.
+- The save test opens the offline game in an isolated Chrome profile, defeats a hunter, checks the armor guide in the satchel, restarts the browser and checks Continue Game. It covers New Game confirmation, backup download and restoring with storage disabled. The village tests save and restore a damaged chest mid-raid in each settlement.
 - The terrain check found no gaps along 19,536 exposed edges and no moving terrain tiles across 22,195 rendered columns.
 - Run node fjord-test.cjs to check both crossings, the rope rails, a pursuing Viking, the western trail with the bridge blocked, save migration and resuming on the deck. The test also captures the crossing by day and after dark in views/.
 - Run node peak-test.cjs to check the width of the pass, armor, blocks, damage feedback, pest movement and rewards, the trust cap, respawn delays and older bridge saves.

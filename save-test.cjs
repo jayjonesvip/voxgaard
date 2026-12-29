@@ -50,7 +50,10 @@ const read = (p) =>
     await p.keyboard.up("w");
     await p.keyboard.up("Space");
     await p.tap("#bag");
-    await p.getByText("Reinforce armor", { exact: false }).tap();
+    assert.equal(await p.getByText("Reinforce armor", { exact: false }).count(),0);
+    const bag=await p.locator("#panel").innerText();
+    assert.match(bag,/Leatherworker/);
+    assert.doesNotMatch(bag,/Freyvox|Voxjar|Ketvox/);
     await p.getByText("Resume", { exact: true }).tap();
     await p.keyboard.down("s");
     await p.waitForTimeout(450);
@@ -65,8 +68,8 @@ const read = (p) =>
     );
     assert.equal(saved.actors[0].life, 0);
     assert.equal(saved.blade, 1);
-    assert.equal(saved.armor, 1);
-    assert.equal(saved.iron, 0);
+    assert.equal(saved.armor, 0);
+    assert.equal(saved.iron, 2);
     await browser.close();
     p = await open();
     assert(await p.isEnabled("#continueGame"));

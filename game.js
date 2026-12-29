@@ -10,6 +10,8 @@ import {
   halls,
   lamps,
   bench,
+  leatherX,
+  leatherZ,
   loom,
   chestX,
   crateSites,
@@ -674,6 +676,10 @@ for (const [townId, [a, b]] of towns.entries()) {
   solid(a - 4.72, b + 1.55, 0.16, 0.16);
   solid(a + chestX, b, 1.07, 0.86);
   solid(a + bench[0], b + bench[1], 1.8, 0.79);
+  if (townId === 1) {
+    solid(leatherX, leatherZ, 1.84, 0.86);
+    solid(leatherX + 1.65, leatherZ + 0.93, 1.5, 0.24);
+  }
   solid(a + loom[0], b + loom[1], 0.16, 1.55);
   // Short field fence alongside the road, open at both ends.
   for (let j = 0; j < 5; j++) {
@@ -910,71 +916,93 @@ import {
   chainTime,
   attackDuration,
 } from "./swordplay";
-// Permanent villager IDs, including Thyra and Svala.
-const villageWomen = new Set([0, 2, 4, 6, 8, 11, 13, 14]);
+// Permanent villager IDs, including Voxyra and Voxvala.
+import { acquaintances } from "./people";
+const people = acquaintances(() => {
+  dirty = true;
+});
+const villageWomen = new Set([0, 2, 4, 6, 8, 11, 13, 14, 16]);
 const stories = [
   [
-    "Astrid",
+    "Astravox",
     "Weaver",
     "I wove the blue bed cover in the north hall. The sheep give us wool, but for the shift under my dress I grow flax. We pull it, soak the stalks and separate the fibres before we can even spin.",
   ],
   [
-    "Leif",
+    "Leifvox",
     "Fisher",
     "The raiders came past my nets. I set them for herring. We salt the catch in brine or dry it for the cold months. When the sea keeps us ashore, those stores feed the whole farm.",
   ],
   [
-    "Yrsa",
+    "Voxyrsa",
     "Farmer",
     "I hid the cattle behind the hall. A living cow gives us milk for butter and cheese. Slaughter her and we have meat today, but what will we eat next spring?",
   ],
   [
-    "Torsten",
+    "Voxgrim",
     "Builder",
     "See those posts beside the hearth? They carry the roof. We scorch the ends to slow the rot in the earth. The smoke finds its way out through a hole above the fire, though plenty stays in our eyes.",
   ],
   [
-    "Signe",
+    "Sigvox",
     "Trader",
     "I took grain to market and brought back glass beads. Some traders swap goods directly. Others weigh silver on little scales, even pieces cut from a bracelet. The weight matters more than the shape.",
   ],
   [
-    "Einar",
+    "Voxnar",
     "Herdsman",
     "My youngest minds the geese and gathers firewood. We all help at harvest. I carved him a tiny ship for the evenings. Now he wants a real one, even after seeing those sails in the bay.",
   ],
   [
-    "Inga",
+    "Voxinga",
     "Farmer",
     "We cut barley when the ears turn gold. Grain from this field goes into bread and porridge. Help us keep the raiders away from our winter stores.",
   ],
   [
-    "Arne",
+    "Voxjar",
     "Blacksmith",
     "Bring me iron and a loaf of bread. I’ll put a new edge on that sword.",
   ],
   [
-    "Runa",
+    "Runvox",
     "Shepherd",
     "I bring the flock up here when the snow melts. The ewes know the way across the bridge better than I do. Watch your footing near the hay. Snakes hide in the straw.",
   ],
   [
-    "Ivar",
+    "Ivarvox",
     "Carpenter",
     "See the antlers above our beds? I carved those last winter. By day we sit on those planks to mend our tools. At night we spread out the fleeces and sleep there.",
   ],
   ...elders,
   [
-    "Liv",
+    "Mayvox",
     "Baker",
-    "If Arne’s banked his fire, find a bed in either house. I’ll have the first loaves out when he lifts his hammer at dawn.",
+    "If the smith’s banked his fire, find a bed in either house. I’ll have the first loaves out when he lifts his hammer at dawn.",
   ],
   [
-    "Oddvar",
+    "Oddvox",
     "Woodworker",
     "I built both halls facing south. Even in winter the sun gets in through the open doors. There’s a spare bed by each fire.",
   ],
+  [
+    "Freyvox",
+    "Leatherworker",
+    "Iron holds the edge. Good hide keeps it off your ribs.",
+  ],
 ];
+const role = (id) =>
+  id === 2 ? "Cattle farmer" : id === 6 ? "Barley farmer" : stories[id][1];
+const villager = (id) => people.label(stories[id][0], role(id));
+function tagVillager(tag, id) {
+  const name = stories[id][0];
+  tag.textContent =
+    "◆ " +
+    (!people.has(name)
+      ? role(id)
+      : (id >= 10 && id < 14 ? "Elder " : "") +
+        name +
+        ([7, 16].includes(id) ? " · " + role(id) : ""));
+}
 let band;
 let actors = [],
   player = { x: 0, z: 0 },
@@ -991,7 +1019,10 @@ let actors = [],
   trust = 0,
   iron = 0,
   blade = 1,
+  shieldTier = 1,
+  shieldPoints = shieldCapacity[1],
   armor = 0,
+  mailRings = false,
   bread = 2,
   tonic = 1,
   kills = 0,
@@ -1054,6 +1085,7 @@ function spawn(x, z, size, id, rank = null, slot = null) {
                   null,
                   0x3c8486,
                   0x964729,
+                  0x893c4b,
                 ][id]
               : rank.coat,
             rank,
@@ -1084,11 +1116,7 @@ function spawn(x, z, size, id, rank = null, slot = null) {
   group.rotation.order = "YXZ";
   let tag = document.createElement("div");
   tag.className = "tag" + (friend ? "" : " enemy");
-  if (friend)
-    tag.textContent =
-      (id >= 10 && id < 14 ? "◆ Elder " : "◆ ") +
-      stories[id][0] +
-      (id === 7 ? " · Blacksmith" : "");
+  if (friend) tagVillager(tag, id);
   else {
     tag.dataset.level = rank.level;
     tag.innerHTML = `<div></div><span><b>LV ${rank.level}</b>${rank.name}</span><em></em>`;
@@ -1307,9 +1335,15 @@ spawn(bench[0], summit[1] + bench[1] + 1, 0.87, 9);
 hunter(-10, -106, 0.86, 1);
 const beforeElders = seed;
 for (const [i, [x, z]] of towns.entries())
-  spawn(x - 3.53, z - 2.86, 0.82, 10 + i);
+  spawn(
+    i === 2 ? shieldX : x - 3.53,
+    i === 2 ? shieldZ + 1 : z - 2.86,
+    0.82,
+    10 + i,
+  );
 spawn(-67, 97, 0.82, 14);
 spawn(-54, 97.75, 0.88, 15);
+spawn(leatherX, leatherZ + 1, 0.85, 16);
 seed = beforeElders;
 const view = new T.Scene(),
   vc = new T.PerspectiveCamera(90, 1, 0.02, 10),
@@ -1317,23 +1351,78 @@ const view = new T.Scene(),
     mesh(items, parent, cast, mat, { key: "hand" }),
   ),
   steel = rig.steel,
-  shield = new T.Group();
-view.add(shield, new T.HemisphereLight(0xffffff, 0xf3d7c1, 1.8));
+  shield = rig.shield;
+view.add(new T.HemisphereLight(0xffffff, 0xf3d7c1, 1.8));
 const fill = new T.DirectionalLight(0xfff3cd, 2.1);
 fill.position.set(-3, 6, 4);
 view.add(fill);
-mesh(
-  figure().shield.map(([x, y, z, ...d]) => [
-    x - 5.28,
-    y - 8.26,
-    z - 4.47,
-    ...d,
-  ]),
-  shield,
-  true,
-  mat,
-  { key: "shield" },
+import {
+  innerShield,
+  shieldCapacity,
+  condition,
+  splits,
+  shieldTrust,
+  shieldX,
+  shieldZ,
+  shieldNames,
+  blockCost,
+} from "./shields";
+const shields = [1, 2, 3].map((tier) =>
+  mesh(innerShield(tier), shield, true, mat, { key: "shield" }),
 );
+const wearMarks = mesh(splits(1.03), shield, false, mat, { key: "shield" });
+function refreshShield() {
+  const percent = condition(shieldPoints, shieldTier),
+    button = $("block");
+  const state = !percent
+    ? "broken"
+    : percent <= 20
+      ? "critical"
+      : percent <= 50
+        ? "worn"
+        : "good";
+  button.style.setProperty("--health", percent + "%");
+  button.dataset.wear = state;
+  button.dataset.left = percent ? percent + "%" : "Broken";
+  button.setAttribute(
+    "aria-label",
+    percent
+      ? "Guard · Shield " + percent + "%"
+      : "Broken shield · Visit Stone Bay",
+  );
+  wearMarks.count = 4 * Math.floor((100 - percent) / 20);
+  wearMarks.visible = wearMarks.count > 0;
+}
+function blockImpact(cost, wear) {
+  energy -= cost;
+  const before = condition(shieldPoints, shieldTier);
+  shieldPoints = max(0, shieldPoints - wear);
+  const pct = condition(shieldPoints, shieldTier);
+  refreshShield();
+  dirty = true;
+  if (!shieldPoints) {
+    guard = mouseShield = false;
+    audio.brush(830, 80, 0.33, 0.24);
+    note("Shield broken · Repair at Stone Bay");
+  } else if (before > 20 && pct <= 20)
+    note("Shield cracking · " + pct + "% left");
+  else if (before > 50 && pct <= 50) note("Shield worn · " + pct + "% left");
+}
+function startGuard() {
+  if (!shieldPoints) {
+    note("Broken shield · Visit Stone Bay");
+    return false;
+  }
+  start();
+  guard = true;
+  holding = queuedCut = false;
+  return true;
+}
+function equipShield(tier) {
+  shields.forEach((m, i) => (m.visible = i + 1 === tier));
+}
+equipShield(1);
+refreshShield();
 const handFinish = sharedFigure.clone();
 view.traverse((m) => {
   if (m.material === sharedFigure) m.material = handFinish;
@@ -1403,9 +1492,7 @@ function hud() {
           ? Math.ceil((next - xp) / 1000) + "k"
           : next - xp) + " XP left"
       : xp - base + " / " + (next - base) + " XP";
-  $("rep").textContent = sea?.state.island
-    ? "R " + sea.state.trust[0] + " · S " + sea.state.trust[1]
-    : trust;
+  $("rep").textContent = sea?.state.island ? sea.trustLabel() : trust;
   $("bread").textContent = bread;
   $("tonic").textContent = tonic;
 }
@@ -1662,6 +1749,7 @@ const life = village({
   },
 });
 band = routines({
+  people,
   scene,
   mesh,
   actors,
@@ -1690,6 +1778,7 @@ function armorPercent() {
 }
 const pests = vermin({ mesh, scene, ground, can, player, clear, audio, fx });
 sea = passage({
+  people,
   bedPair,
   mesh,
   scene,
@@ -1751,18 +1840,24 @@ sea = passage({
   },
   harm: receiveBlow,
 });
-function receiveBlow(a, power, cost = 7) {
+function receiveBlow(a, power, baseCost = 7) {
+  const cost = blockCost(baseCost, shieldTier);
   if (!hp) return;
   const dx = a.x - player.x,
     dz = a.z - player.z,
     d = max(0.01, hypot(dx, dz));
-  if (guard && (dx * sin(yaw) - dz * cos(yaw)) / d > 0.42 && energy >= cost) {
-    energy -= cost;
+  if (
+    guard &&
+    shieldPoints > 0 &&
+    (dx * sin(yaw) - dz * cos(yaw)) / d > 0.42 &&
+    energy >= cost
+  ) {
+    blockImpact(cost, baseCost >= 25 ? 3 : power >= 30 ? 2 : 1);
     parried = 0.28;
     impact = 0.15;
     sound(965, 360, 0.18);
     fx.burst(
-      camera.localToWorld(new T.Vector3(-0.16, -0.3, -1.34)),
+      camera.localToWorld(new T.Vector3(-0.16, -0.06, -1.34)),
       "block",
       12,
     );
@@ -1946,7 +2041,12 @@ function contact(crate) {
     sea.state.flight = 6;
     impact = 0.09;
     swordLanded = dirty = true;
-    note("Torvald · " + (100 - sea.state.resent) + " personal trust");
+    note(
+      people.label("Torvox", "Pipe-smoking elder") +
+        " · " +
+        (100 - sea.state.resent) +
+        " personal trust",
+    );
     sound(116, 42, 0.14);
     return;
   }
@@ -2014,7 +2114,7 @@ function contact(crate) {
     a.personalTrust -= loss;
     dirty = true;
     note(
-      stories[a.id][0] +
+      villager(a.id) +
         "  ·  " +
         (loss ? "−" + loss + " personal trust" : "Still angry"),
     );
@@ -2138,9 +2238,18 @@ function close() {
   persist();
 }
 import { smithScene, finishSword } from "./forge";
+import { installMenu, welcomePack } from "./install";
+installMenu();
+let installPack = false;
 const smith = actors.find((a) => a.friend && a.id === 7);
+const ketvox = actors.find((a) => a.id === 12);
+const leatherworker = actors.find((a) => a.id === 16);
+const armorNames = ["Unarmored", "Leather", "Hardened leather", "Chainmail"];
 const forging = smithScene({
+  leatherworker,
   smith,
+  ketvox,
+  equipShield,
   rig,
   shield,
   mesh,
@@ -2151,6 +2260,23 @@ const forging = smithScene({
   scene,
 });
 
+const atShieldBench = () => atBench(ketvox, shieldX, shieldZ, 2);
+const atLeatherBench = () => atBench(leatherworker, leatherX, leatherZ, 1);
+function atBench(worker, x, z, town) {
+  return (
+    !forging.active &&
+    !sea.state.ride &&
+    !sea.state.island &&
+    timeOfDay >= 6 &&
+    timeOfDay < 19 &&
+    !worker.alarm &&
+    !worker.fright &&
+    life.raid?.town !== town &&
+    dist(worker.x, worker.z, x, z + 1) < 0.48 &&
+    dist(player.x, player.z, x, z) < 3.3 &&
+    dist(player.x, player.z, worker.x, worker.z) < 3.2
+  );
+}
 function atForge() {
   return (
     !sea.state.island &&
@@ -2174,6 +2300,14 @@ function menu(kind, site) {
   unlockMouse();
   audio.hush();
   release();
+  const first =
+    kind === "talk" &&
+    near &&
+    near.personalTrust === 100 &&
+    people.meet(stories[near.id][0]);
+  if (first) tagVillager(near.tag, near.id);
+  const greeting = (info = "", title) =>
+    people.heading(stories[near.id][0], role(near.id), first, info, title);
   persist();
   $("modal").hidden = false;
   let p = $("panel"),
@@ -2218,15 +2352,191 @@ function menu(kind, site) {
   const summary = `<div class="hero"><span>${xp} XP total</span><b>Level ${level}</b><br>${hp} / ${maxHealth(level)} health · ${next - xp} XP to level ${level + 1}</div>`;
   if (
     near?.personalTrust < 100 &&
-    ["talk", "counsel", "memory", "lore"].includes(kind)
+    ["talk", "counsel", "memory", "names", "lore", "shield", "repair"].includes(
+      kind,
+    )
   ) {
-    p.innerHTML = `<h1>${stories[near.id][0]}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
+    p.innerHTML = `<h1>${villager(near.id)}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
+    btn("Resume", close);
+    return;
+  }
+  const damaged = shieldPoints < shieldCapacity[shieldTier];
+  const repairOption = () => {
+    if (near === ketvox && damaged)
+      btn("Repair shield · " + condition(shieldPoints, shieldTier) + "%", () =>
+        menu("repair"),
+      );
+  };
+  if (kind === "repair" && near === ketvox && damaged) {
+    const tier = shieldTier;
+    p.innerHTML = `<h1>Ketvox · Shield repair</h1><div class="hero"><b>${shieldNames[tier]} · ${condition(shieldPoints, tier)}% → 100%</b><br>${shieldPoints} / ${shieldCapacity[tier]} durability</div>`;
+    if (!atShieldBench())
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>“Bring it to the blue shield bench in Stone Bay when it’s safe. I work from dawn until seven in the evening.”</p>",
+      );
+    else {
+      p.insertAdjacentHTML(
+        "beforeend",
+        `<p>“I’ll mend the boards and reset the rim. One iron for the rivets and a loaf for my supper.”</p><p>You carry ${iron} iron and ${bread} bread.</p>`,
+      );
+      btn(
+        "Repair · 1 iron + 1 bread",
+        () => {
+          if (
+            !paused ||
+            !atShieldBench() ||
+            near !== ketvox ||
+            ketvox.personalTrust < 100 ||
+            tier !== shieldTier ||
+            shieldPoints >= shieldCapacity[tier] ||
+            iron < 1 ||
+            bread < 1
+          )
+            return;
+          iron--;
+          bread--;
+          start();
+          hitPending = false;
+          cool = raise = parried = 0;
+          rig.reset();
+          forging.begin(0, tier, true, "mend");
+          hud();
+          close();
+        },
+        iron < 1 || bread < 1,
+      );
+    }
+    btn("Back to Ketvox", () => menu("talk"));
+    btn("Resume", close);
+    return;
+  }
+  if (kind === "shield" && near === ketvox) {
+    const tier = shieldTier,
+      metal = tier * 2;
+    p.innerHTML = "<h1>Ketvox · Shield maker</h1>";
+    if (tier === 3)
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>“That iron rim will hold. Keep the boards dry.”</p><p>Iron-bound · 40% less stamina per block</p>",
+      );
+    else if (trust < shieldTrust)
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>“Show me I can trust you with my work.”</p><p>Requires 50 trust</p>",
+      );
+    else if (!atShieldBench())
+      p.insertAdjacentHTML(
+        "beforeend",
+        "<p>“Come to my bench on the east side of Stone Bay. Look for the blue shield. I work from dawn until seven in the evening when the village is safe.”</p>",
+      );
+    else {
+      p.insertAdjacentHTML(
+        "beforeend",
+        `<p>“${tier === 1 ? "I’ll bind the boards with rawhide. The next axe won’t shake your arm so hard." : "Iron on the rim, braces across the grain. Hold it steady while I set the rivets."}”</p>
+       <div class="hero"><b>${shieldNames[tier]} → ${shieldNames[tier + 1]}</b><br>${tier * 20}% less stamina per block than oak<br>Restores full durability · ${shieldCapacity[tier + 1]} points</div><p>You carry ${iron} iron and ${bread} bread.</p>`,
+      );
+      btn(
+        "Upgrade shield · " + metal + " iron + " + tier + " bread",
+        () => {
+          if (
+            !paused ||
+            !atShieldBench() ||
+            near !== ketvox ||
+            ketvox.personalTrust < 100 ||
+            trust < shieldTrust ||
+            tier !== shieldTier ||
+            iron < metal ||
+            bread < tier
+          )
+            return;
+          iron -= metal;
+          bread -= tier;
+          start();
+          hitPending = false;
+          cool = raise = 0;
+          rig.reset();
+          forging.begin(0, tier, true);
+          hud();
+          close();
+        },
+        iron < metal || bread < tier,
+      );
+    }
+    btn("Back to Ketvox", () => menu("talk"));
+    btn("Resume", close);
+    return;
+  }
+  function armorOrder(label, job, price) {
+    const tier = armor,
+      worker = near,
+      rings = job === "rings";
+    btn(
+      label,
+      () => {
+        if (
+          !paused ||
+          near !== worker ||
+          worker.personalTrust < 100 ||
+          armor !== tier ||
+          iron < price ||
+          (rings
+            ? !atForge() || mailRings
+            : !atLeatherBench() || (tier === 2 && !mailRings))
+        )
+          return;
+        iron -= price;
+        start();
+        hitPending = false;
+        cool = raise = 0;
+        rig.reset();
+        forging.begin(0, tier, false, job);
+        hud();
+        close();
+      },
+      iron < price,
+    );
+  }
+  if (kind === "talk" && near === leatherworker) {
+    p.innerHTML = greeting("", "Freyvox · Leatherworker");
+    const say = (line) =>
+      p.insertAdjacentHTML("beforeend", "<p>“" + line + "”</p>");
+    if (armor === 3) say("That mail will turn an axe. Keep the rings oiled.");
+    else if (!atLeatherBench()) {
+      say(
+        "Look for the stretched hide on the east side of Birch Hollow. I work from dawn until seven in the evening, when the village is safe.",
+      );
+      btn("Check supplies", () => menu("bag"));
+    } else if (armor === 2 && !mailRings)
+      say(
+        `You’ll need rings for mail. Take four iron to ${people.label("Voxjar", "the blacksmith")} in Southwatch, then bring his rings back. I’ll stitch them to your leather for free.`,
+      );
+    else {
+      say(
+        [
+          stories[16][2],
+          "I’ll double the shoulders and set rivets in the seams.",
+          "Those rings will do! Hold still. I’ll fit the mail over your leather.",
+        ][armor],
+      );
+      p.insertAdjacentHTML(
+        "beforeend",
+        `<div class="hero"><b>${armorNames[armor + 1]}</b><br>${armorPercent()}% → ${armorPercent() + 20}% damage reduction</div><p>${mailRings ? "One set of mail rings ready" : "You carry " + iron + " iron."}</p>`,
+      );
+      armorOrder(
+        mailRings
+          ? "Fit chainmail · Use rings"
+          : "Stitch armor · " + (armor + 2) + " iron",
+        "leather",
+        mailRings ? 0 : armor + 2,
+      );
+    }
     btn("Resume", close);
     return;
   }
   if (kind === "talk" && near === smith) {
     const cost = blade * 2;
-    p.innerHTML = "<h1>Arne · Blacksmith</h1>";
+    p.innerHTML = greeting("", "Voxjar · Blacksmith");
     if (!atForge()) {
       p.insertAdjacentHTML(
         "beforeend",
@@ -2271,13 +2581,24 @@ function menu(kind, site) {
       );
     }
 
+    if (armor === 2 && atForge()) {
+      p.insertAdjacentHTML(
+        "beforeend",
+        mailRings
+          ? `<p>“${people.label("Freyvox", "The leatherworker")} can fit those rings in Birch Hollow.”</p>`
+          : `<p>“For ${people.label("Freyvox", "the leatherworker")}? Four iron will make enough rings for a shirt. Save your bread.”</p><p>You carry ` +
+              iron +
+              " iron.</p>",
+      );
+      if (!mailRings) armorOrder("Forge mail rings · 4 iron", "rings", 4);
+    }
     btn("Resume", close);
     return;
   }
   const warning =
     kind === "talk" && near ? woodWarning(near.id, timeOfDay) : "";
   if (kind === "talk" && near && trust <= 25) {
-    const [name, job] = stories[near.id];
+    const [, job] = stories[near.id];
     const reply = near.elder
       ? "I keep my counsel, stranger."
       : [
@@ -2286,13 +2607,20 @@ function menu(kind, site) {
           "Keep your questions for another day.",
           "We’ve only just met, stranger.",
         ][near.id % 4];
-    p.innerHTML = `<h1>${name}</h1><p>${job} · ${trust} trust</p><hr><p>“${warning ? "Stay out of the woods after dusk. Trolls." : reply}”</p>`;
+    p.innerHTML =
+      greeting(`${first ? "" : job + " · "}${trust} trust`) +
+      `<p>“${warning ? "Stay out of the woods after dusk. Trolls." : reply}”</p>`;
+    repairOption();
     btn("Resume", close);
     return;
   }
-  if (kind === "memory" && near?.elder && trust >= memoryTrust[0]) {
+  if (
+    (kind === "memory" || kind === "names") &&
+    near?.elder &&
+    trust >= memoryTrust[0]
+  ) {
     const name = stories[near.id][0];
-    recollect(p, near.id, trust, name);
+    recollect(p, near.id, trust, name, kind, people.has("Voxgunn"));
     btn("Back to " + name, () => menu("talk"));
   } else if (kind === "trace") {
     readTrace(p, site.source);
@@ -2301,37 +2629,41 @@ function menu(kind, site) {
     lore.show(p, site, near && stories[near.id][0]);
     if (near) btn("Back to " + stories[near.id][0], () => menu("talk"));
   } else if (kind === "bag") {
+    const tailor = villager(16),
+      smithName = villager(7);
     p.innerHTML = `<h1>Inventory</h1>${summary}
     <p>${iron} iron · ${trust} village trust · ${kills} raiders defeated</p>
- ${sea.state.island ? "<p>Ragnhild · " + sea.state.trust[0] + " trust<br>Sten · " + sea.state.trust[1] + " trust</p>" : ""}
+ ${sea.state.island ? "<p>" + sea.resident(0) + " · " + sea.state.trust[0] + " trust<br>" + sea.resident(1) + " · " + sea.state.trust[1] + " trust</p>" : ""}
     ${sea.state.taken & 4 ? "<p>Three pieces of grave silver</p>" : ""}${sea.state.taken & 8 ? "<p>Barrow vambrace equipped · +5% armor</p>" : ""}
     <hr><p>Iron sword · Tier ${blade}<br>${swordDamage(level, blade)} damage per strike</p>`;
-    function upgrade(s, c, l, fn) {
-      btn(
-        l >= 3 ? "Fully upgraded" : s + "  ·  " + c + " iron",
-        () => {
-          iron -= c;
-          fn();
-          menu("bag");
-        },
-        iron < c || l >= 3,
-      );
-    }
     p.insertAdjacentHTML(
       "beforeend",
       blade >= 3
         ? "<p>Fully upgraded</p>"
-        : `<p class="welcome">Sword upgrade · ${blade * 2} iron + 1 bread<br>Visit Arne at Southwatch. Follow the trail south from Birch Hollow and look for the hanging sword. Open 06:00–19:00. No village trust needed.</p>`,
+        : `<p class="welcome">Sword upgrade · ${blade * 2} iron + 1 bread<br>Visit ${people.label("Voxjar", "the blacksmith")} at Southwatch. Follow the trail south from Birch Hollow and look for the hanging sword. Open 06:00–19:00. No village trust needed.</p>`,
     );
     p.insertAdjacentHTML(
       "beforeend",
-      "<p>Armor · Tier " +
+      "<p>Armor · " +
+        armorNames[armor] +
+        " · Tier " +
         armor +
         "<br>" +
         armorPercent() +
         "% damage reduction</p>",
     );
-    upgrade("Reinforce armor", 2 + armor, armor, () => armor++);
+    if (armor < 3)
+      p.insertAdjacentHTML(
+        "beforeend",
+        `<p class="welcome">${armor < 2 ? armorNames[armor + 1] + " · " + (armor + 2) + " iron<br>" + tailor + " · East Birch Hollow" : mailRings ? "Mail rings × 1 · Fitting included<br>" + tailor + " · East Birch Hollow" : "Mail rings · 4 iron · " + smithName + " in Southwatch<br>Fitting · " + tailor + " in Birch Hollow"} · 06:00–19:00</p>`,
+      );
+    p.insertAdjacentHTML(
+      "beforeend",
+      `<p>${shieldNames[shieldTier]} shield · Tier ${shieldTier}<br>${shieldPoints ? "Durability " + shieldPoints + " / " + shieldCapacity[shieldTier] : "Broken · Cannot block"}${damaged ? "<br>Repair · 1 iron + 1 bread · " + villager(12) + " in Stone Bay" : ""}<br>${shieldTier === 1 ? "Standard block cost" : (shieldTier - 1) * 20 + "% less stamina per block"}</p>` +
+        (shieldTier < 3
+          ? `<p class="welcome">${villager(12)} · Stone Bay · 50 trust<br>${shieldTier * 2} iron + ${shieldTier} bread · 06:00–19:00</p>`
+          : ""),
+    );
     p.insertAdjacentHTML(
       "beforeend",
       "<p>Bread × " + bread + " (+25 health) · Tonic × " + tonic + " (+55)</p>",
@@ -2350,10 +2682,27 @@ function menu(kind, site) {
         hp >= maxHealth(level),
       );
   } else if (kind === "talk" && near?.elder) {
-    const [name, role] = stories[near.id];
-    p.innerHTML =
-      "<h1>" + name + "</h1><p>" + role + " · " + trust + " trust</p><hr>";
-    if (trust < elderTrust) {
+    p.innerHTML = greeting(
+      (first ? "" : role(near.id) + " · ") + trust + " trust",
+    );
+    if (near === ketvox) {
+      if (trust >= shieldTrust)
+        btn(
+          shieldTier === 3
+            ? "Iron-bound shield · Fully upgraded"
+            : "Upgrade shield",
+          () => menu("shield"),
+        );
+      else
+        p.insertAdjacentHTML(
+          "beforeend",
+          "<p>Shield upgrades require 50 trust.</p>",
+        );
+      repairOption();
+    }
+    const guidance =
+      trust >= elderTrust ? counsel(near.id, patrol, player, people) : null;
+    if (!guidance) {
       p.insertAdjacentHTML(
         "beforeend",
         "<p>“First show me how you treat the folk here. Keep our stores safe and the vermin out of the grain.”</p><p>Earn " +
@@ -2365,11 +2714,16 @@ function menu(kind, site) {
           "beforeend",
           "<p>“I’ve seen your face on the Jarl’s boards. I won’t speak of Ashwick. Not yet.”</p>",
         );
-      else btn("Ask about Ashwick", () => menu("memory"));
     } else {
-      const [first, second, report] = counsel(near.id, patrol, player);
+      const [first] = guidance;
       p.insertAdjacentHTML("beforeend", "<p>“" + first + "”</p>");
+    }
+    if (trust >= memoryTrust[0]) {
       btn("Ask about Ashwick", () => menu("memory"));
+      btn("What does Vox mean?", () => menu("names"));
+    }
+    if (guidance) {
+      const [, second, report] = guidance;
       btn("Ask about the roads", () => menu("counsel", { second, report }));
       btn("Tell me a tale", () => menu("lore", lore.sites[near.town]));
     }
@@ -2385,16 +2739,11 @@ function menu(kind, site) {
     btn("Back to " + stories[near.id][0], () => menu("talk"));
   } else if (kind === "talk" && near) {
     let a = near,
-      [name, job, msg] = stories[a.id],
+      [, job, msg] = stories[a.id],
       canGive = trust >= 30;
     p.innerHTML =
-      "<h1>" +
-      name +
-      "</h1><p>" +
-      job +
-      " · " +
-      trust +
-      " trust</p><hr><p>“" +
+      greeting((first ? "" : job + " · ") + trust + " trust") +
+      "<p>“" +
       msg +
       "”</p>";
     if (trust >= 50)
@@ -2457,10 +2806,12 @@ function menu(kind, site) {
       <p>Stand beside a bed inside a house and tap Rest until dawn or press R. Wake at 06:00 with full health and stamina for free.</p>
       <p>Move with the stick and drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
       <p>Explore the island at your own pace. Patrols return on distant roads. Most are your level or lower. Each level gives you 10 health and 3 damage.</p>
-      <p>Visit Arne at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade. If Arne has closed, you can sleep in either house. Armor can be reinforced in your satchel.</p>
+      <p>Blocks wear down your shield. The guard ring turns yellow at 50% and red at 20%. At zero you can’t block. The shield maker in Stone Bay repairs any tier for 1 iron and 1 bread from 06:00 to 19:00.</p>
+      <p>At 50 trust, bring iron and bread to the blue shield bench in Stone Bay from 06:00 to 19:00. Reinforced oak saves 20% stamina per block and iron-bound saves 40%.</p>
+      <p>Visit the blacksmith at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade. If the forge has closed, you can sleep in either house. </p><p>Look for the stretched hide in eastern Birch Hollow. The leatherworker stitches leather for 2 iron and hardens it for 3. The smith forges mail rings for 4 iron. Fitting is free.</p>
       <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
-      <p>${sea.state.introduced ? "Bjorn moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
+      <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
@@ -2550,9 +2901,7 @@ press(
 press(
   "block",
   () => {
-    start();
-    guard = true;
-    holding = false;
+    startGuard();
   },
   () => (guard = false),
 );
@@ -2629,9 +2978,7 @@ viewCanvas.onmousedown = (e) => {
   e.preventDefault();
   captureMouse();
   if (e.button === 2) {
-    start();
-    mouseShield = guard = true;
-    holding = queuedCut = false;
+    mouseShield = startGuard();
   } else if (!mouseShield) {
     holding = true;
     strike();
@@ -2641,7 +2988,7 @@ addEventListener("mouseup", (e) => {
   if (e.button === 0 && mouseMode) holding = false;
   if (e.button === 2 && mouseShield) {
     mouseShield = false;
-    guard = !!keys.shift;
+    guard = !!keys.shift && shieldPoints > 0;
   }
 });
 viewCanvas.onpointerdown = (e) => {
@@ -2693,7 +3040,7 @@ onkeydown = (e) => {
   if (k === "e") interact();
   if (k === "r") rest();
   if (k === " ") strike();
-  if (k === "shift") guard = true;
+  if (k === "shift") startGuard();
   if (!e.altKey && !e.ctrlKey && !e.metaKey) {
     const digit = /^(?:Digit|Numpad)([12378])$/.exec(e.code)?.[1] ?? k;
     if (digit === "7" || digit === "8") {
@@ -2705,7 +3052,7 @@ onkeydown = (e) => {
 };
 onkeyup = (e) => {
   delete keys[e.key.toLowerCase()];
-  if (e.key === "Shift") guard = mouseShield;
+  if (e.key === "Shift") guard = mouseShield && shieldPoints > 0;
 };
 function background() {
   release();
@@ -2848,13 +3195,13 @@ function raiderAI(a, d, dx, dz, face, dt) {
       a.followUp = false;
       const aligned = (dx * sin(a.attackYaw) + dz * cos(a.attackYaw)) / d;
       if (d < 3.22 && seen && aligned > 0.7) {
-        const cost = min(17, 9 + (rank.level - 1) * 2);
-        if (guard && face > 0.12 && energy >= cost) {
-          energy -= cost;
+        const cost = blockCost(min(17, 9 + (rank.level - 1) * 2), shieldTier);
+        if (guard && shieldPoints > 0 && face > 0.12 && energy >= cost) {
+          blockImpact(cost, rank.level >= 4 ? 2 : 1);
           if (rank.level >= 3) a.wait += 0.65;
           parried = 0.26;
           impact = 0.19;
-          const p = camera.localToWorld(new T.Vector3(-0.16, -0.33, -1.42));
+          const p = camera.localToWorld(new T.Vector3(-0.16, -0.065, -1.42));
           fx.burst(p, "block", 16);
           sound(970, 670, 0.24, 0.11);
           sound(464, 334, 0.3, 0.09);
@@ -2981,14 +3328,41 @@ function update(dt) {
   if (forging.active) {
     fx.update(dt);
     const done = forging.tick(dt, t, player, eye, yaw, pitch);
+    // Return the restored board in the left hand, including after a break.
+    if (forging.shieldWork && forging.elapsed > 6.36) {
+      wearMarks.visible = false;
+      rig.animate(dt, attackDuration, ratio, 1, false, false, 0, bob, t, 0);
+    }
     world.update(t, timeOfDay, dt);
     if (!done) return;
+    const { shieldWork, craft } = forging;
     forging.reset();
-    blade++;
-    updateBlade();
+    if (craft === "rings") mailRings = true;
+    else if (craft === "leather") {
+      armor++;
+      mailRings = false;
+    } else if (shieldWork) {
+      if (!craft) shieldTier++;
+      shieldPoints = shieldCapacity[shieldTier];
+      refreshShield();
+      equipShield(shieldTier);
+    } else {
+      blade++;
+      updateBlade();
+    }
     release();
     hud();
-    note("Arne reforged your sword · Tier " + blade);
+    note(
+      craft === "rings"
+        ? "Mail rings · " + villager(16) + " · Birch Hollow"
+        : craft === "leather"
+          ? armorNames[armor] + " · " + armorPercent() + "% protection"
+          : shieldWork
+            ? "Ketvox · " +
+              shieldNames[shieldTier] +
+              (craft === "mend" ? " repaired · 100%" : " shield")
+            : "Voxjar reforged your sword · Tier " + blade,
+    );
     persist();
     dt = 0;
   }
@@ -3005,7 +3379,7 @@ function update(dt) {
     audio.brush(2070, 210, 0.216, 0.208, 0.064);
   impact = max(0, impact - dt);
   parried = max(0, parried - dt);
-  raise = T.MathUtils.damp(raise, guard ? 1 : 0, 20, dt);
+  raise = clamp(raise + dt * (guard ? 5.25 : -4.4), 0, 1);
   fx.update(dt);
   const recoil = hurt.tick(dt);
   const chainLeft = attackDuration - chainTime;
@@ -3102,9 +3476,7 @@ function update(dt) {
       : sea.state.island
         ? "Skarvik"
         : "Raven’s Rest";
-    $("rep").textContent = sea.state.island
-      ? "R " + sea.state.trust[0] + " · S " + sea.state.trust[1]
-      : trust;
+    $("rep").textContent = sea.state.island ? sea.trustLabel() : trust;
     if (sea.state.ride) $("quarry").hidden = true;
     if (hitPending && cool <= attackDuration - contactTime + 1e-8)
       contact(null);
@@ -3295,6 +3667,17 @@ function update(dt) {
         v = forgeZ - z;
       if (u * sin(yaw) - v * cos(yaw) > 0.82 * hypot(u, v)) near = smith;
     }
+    if (!alert && !near && !crate && atShieldBench()) {
+      const u = shieldX - x,
+        v = shieldZ - z;
+      if (u * sin(yaw) - v * cos(yaw) > 0.82 * hypot(u, v)) near = ketvox;
+    }
+    if (!alert && !near && !crate && atLeatherBench()) {
+      const u = leatherX - x,
+        v = leatherZ - z;
+      if (u * sin(yaw) - v * cos(yaw) > 0.82 * hypot(u, v))
+        near = leatherworker;
+    }
     const exploring = !alert && !crate && !near && $("quarry").hidden;
     fishTarget = exploring ? aimFish() : null;
     carving =
@@ -3315,9 +3698,13 @@ function update(dt) {
     if (near || carving || fishTarget)
       $("talk").textContent =
         (near
-          ? near === smith && atForge()
-            ? "Forge with Arne"
-            : "Talk to " + stories[near.id][0]
+          ? !people.has(stories[near.id][0])
+            ? "Talk to " + role(near.id)
+            : near === smith && atForge()
+              ? "Forge with Voxjar"
+              : near === leatherworker && atLeatherBench()
+                ? "Armor with Freyvox"
+                : "Talk to " + stories[near.id][0]
           : fishTarget
             ? "Steal fish  ·  −" + fishCost + " trust"
             : (carving?.label ?? "Read carving")) +
@@ -3327,7 +3714,7 @@ function update(dt) {
   warnOfVikings();
   marks.forEach((e, i) => {
     const a = (i * pi) / 36 - yaw;
-    e.style.left = 50 + Math.atan2(sin(a), cos(a)) * 61 + "%";
+    e.style.left = 50 + Math.atan2(sin(a), cos(a)) * 40 + "%";
   });
   if (away || sea.focus) {
     $("talk").hidden = !sea.focus;
@@ -3336,7 +3723,6 @@ function update(dt) {
         sea.focus.label + (navigator.maxTouchPoints ? "" : " · E");
   }
   $("rest").hidden = !bedside();
-  const w = min(1, ratio / 0.95);
   rig.animate(
     dt,
     elapsed,
@@ -3348,15 +3734,10 @@ function update(dt) {
     bob,
     t,
     raise,
+    parried,
+    shieldPoints === 0,
   );
-  shield.visible = !sea.state.ride && raise > 0.01;
-  shield.scale.setScalar(0.079 * w);
-  shield.rotation.set(-0.17 - parried * 1.05, 0.26, 0.04 + parried * 0.42);
-  shield.position.set(
-    -ratio * 0.32,
-    -0.405 - (1 - raise) * 1.02 - parried * 0.21,
-    -0.86,
-  );
+  shield.visible = !sea.state.ride;
   updateFalls(t, x, z);
   world.update(t, timeOfDay, dt);
 }
@@ -3372,6 +3753,7 @@ function snapshot() {
     version: 1,
     layout: layoutVersion,
     savedAt: Date.now(),
+    met: people.snapshot(),
     x: sea.state.island ? 11 : player.x,
     z: sea.state.island ? -14 : player.z,
     passage: sea.snapshot(),
@@ -3388,6 +3770,7 @@ function snapshot() {
     iron,
     blade,
     armor,
+    mailRings,
     bread,
     tonic,
     kills,
@@ -3404,7 +3787,13 @@ function snapshot() {
     watch: band.snapshot(),
     pests: pests.snapshot(),
     troll: trolls.snapshot(),
+    installPack,
     forging: forging.elapsed,
+    armorWork: forging.craft === "mend" ? null : forging.craft,
+    shieldRepair: forging.craft === "mend",
+    shieldPoints,
+    shieldTier,
+    shieldWork: forging.shieldWork,
     brokenCrates,
   };
 }
@@ -3420,6 +3809,9 @@ function updateBlade() {
   finishSword(steel, blade);
 }
 function enterGame(state) {
+  state = { ...state };
+  const gift = welcomePack(state, store);
+  installPack = !!state.installPack;
   forging.reset();
   active = false;
   release();
@@ -3457,6 +3849,7 @@ function enterGame(state) {
     iron,
     blade,
     armor,
+    mailRings = false,
     bread,
     tonic,
     kills,
@@ -3465,6 +3858,21 @@ function enterGame(state) {
     nextSpawn,
     t,
   } = state);
+  people.restore(state.met);
+  // Older saves only establish introductions where an interaction was recorded.
+  if (state.met === undefined) {
+    if (state.passage?.introduced) people.meet("Torvox");
+    if (state.passage?.island || state.passage?.ride) people.meet("Jayvox");
+    if (
+      state.blade > 1 ||
+      state.armorWork === "rings" ||
+      (state.forging != null && !state.shieldWork && !state.armorWork)
+    )
+      people.meet("Voxjar");
+    if (state.shieldTier > 1 || state.shieldWork) people.meet("Ketvox");
+    if (state.armorWork === "leather" || state.mailRings)
+      people.meet("Freyvox");
+  }
   nextPatrolCheck = elapsedDay + 2;
   timeOfDay = (8 + elapsedDay / 10) % 24;
   player.x = state.x;
@@ -3484,6 +3892,9 @@ function enterGame(state) {
     a.skin.needsUpdate = true;
     a.step = 0;
     if (a.friend) {
+      if (state.met === undefined && saved.helped)
+        people.meet(stories[a.id][0]);
+      tagVillager(a.tag, a.id);
       a.life = a.full;
       a.personalTrust = saved.personalTrust ?? 100;
       a.fright = saved.fright ?? 0;
@@ -3536,6 +3947,10 @@ function enterGame(state) {
   if (world.lens !== state.lens) world.toggleLens();
   if (audio.muted !== state.muted) audio.toggle();
   updateBlade();
+  shieldTier = state.shieldTier ?? 1;
+  shieldPoints = state.shieldPoints ?? shieldCapacity[shieldTier];
+  refreshShield();
+  equipShield(shieldTier);
   rig.root.visible = true;
   hud();
   paused = false;
@@ -3543,11 +3958,17 @@ function enterGame(state) {
   captureMouse();
   update(0);
   if (state.forging != null) {
-    forging.begin(state.forging, blade);
+    forging.begin(
+      state.forging,
+      state.armorWork ? armor : state.shieldWork ? shieldTier : blade,
+      !!state.shieldWork,
+      state.shieldRepair ? "mend" : state.armorWork,
+    );
     update(0);
   }
   restartClock();
   persist();
+  if (gift) note("Welcome pack · +2 bread · +1 tonic");
   if (!store.available) note("Autosave unavailable · Back up in Pause");
 }
 function showTitle() {

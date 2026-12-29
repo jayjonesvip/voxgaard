@@ -78,7 +78,14 @@ trust=30;let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20
 menu('talk');$('panel').querySelector('button').click();let gift=[a.helped,bread,tonic,iron]
 advance(20);strike();advance(20);strike();advance(6);let penalty=[trust,a.life,xp,a.fright,a.personalTrust];trust=25
 let b=actors[4];player.x=b.x-1.85;player.z=b.z;yaw=pi/2;advance(1);menu('talk');let refused=$('panel').innerText
-close();iron=3;menu('bag');panel.querySelectorAll('button')[0].click();close();let defense=[armor,iron];hp=10;use(1);use(2);let healed=hp;return {quiet,peaceful,sizeCheck,gap,fallen,down,gone,defense,healed,reach,blocked,wounded,fight,upgrade,gift,penalty,refused,homes:actors.map(a=>can(a.homeX,a.homeZ))}
+close();iron=3;
+// Give Freyvox time to walk back from shelter after the village is safe.
+life.restore({...life.snapshot(),next:1e6,raid:null},timeOfDay);
+for(const a of patrol)if(dist(a.x,a.z,leatherX,leatherZ)<26)a.life=0;
+Object.assign(player,{x:leatherX-1.05,z:leatherZ-1.55});yaw=2.68;update(0);
+for(let i=0;i<520&&!atLeatherBench();i++)advance(1);
+if(!atLeatherBench())throw Error("Freyvox did not return "+[leatherworker.x,leatherworker.z,leatherworker.activity,life.raid?.town,leatherworker.alarm?.enemy?.life]);
+interact();panel.querySelector("button").click();advance(138);let defense=[armor,iron];hp=10;use(1);use(2);let healed=hp;return {quiet,peaceful,sizeCheck,gap,fallen,down,gone,defense,healed,reach,blocked,wounded,fight,upgrade,gift,penalty,refused,homes:actors.map(a=>can(a.homeX,a.homeZ))}
 }`,
         resolveDir: process.cwd(),
       },
