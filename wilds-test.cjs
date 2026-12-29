@@ -152,7 +152,7 @@ window.checkWilds=()=>{
  visit();check(!order(),"finished mail");close();
  check(!store.parse(JSON.stringify({...initial,armorWork:"leather",armor:2,forging:1,x:leatherX-1,z:leatherZ-1})),"no fitting without rings");
  enterGame(initial);near=actors.find(a=>a.friend&&!a.elder&&a!==smith);timeOfDay=17;menu("talk");check(/troll/i.test($("panel").innerText),"warning");close();
- enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=100;timeOfDay=18;started=true;update(0);
+ enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=125;timeOfDay=18;started=true;update(0);
  const a=trolls.actor,run=(h,n)=>{for(let j=0;j<n;j++)trolls.tick(1/60,t,elapsedDay,h,level,false)};
  run(17.99,120);check(!a.life,"daytime");run(18,100);check(a.life&&a.level>=level+2&&a.level<=level+4,"dusk");
  const health=a.life;trolls.hit(1,elapsedDay);load();check(a.life===health-1,"troll restore");

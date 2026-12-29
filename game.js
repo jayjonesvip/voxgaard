@@ -1,3 +1,4 @@
+import { clockOffset, savedOffset, restoreCalendar, hourAt, dayAt, nextDawn, hourSeconds } from "./calendar.mjs";
 import { expression, mood } from "./expressions";
 import { inEast, coveName, slope, eastRoad, buildCove } from "./cove";
 import { passage } from "./skarvik";
@@ -2220,8 +2221,7 @@ function rest() {
 }
 function wake() {
   if (!bedside()) return close();
-  // Dawn is 220 seconds after the starting 08:00, then every 240 seconds.
-  const dawn = 220 + 240 * floor((elapsedDay + 20) / 240);
+  const dawn = nextDawn(elapsedDay);
   const skipped = dawn - elapsedDay;
   start();
   elapsedDay = dawn;
@@ -2941,7 +2941,7 @@ function menu(kind, site) {
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
       <p>Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
-      <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
+      <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
   }
@@ -3569,7 +3569,7 @@ function update(dt) {
   let { x, z } = player;
   if (started) {
     elapsedDay += dt;
-    timeOfDay = (8 + elapsedDay / 10) % 24;
+    timeOfDay = hourAt(elapsedDay);
     if (!away && elapsedDay >= nextPatrolCheck) replenish();
   }
   life.tick(started ? dt : 0, elapsedDay, timeOfDay, t, !!away);
@@ -3932,6 +3932,7 @@ function snapshot() {
     kills,
     started,
     elapsedDay,
+    clockOffset,
     nextSpawn,
     t,
     seed,
@@ -4031,7 +4032,8 @@ function enterGame(state) {
       people.meet("Freyvox");
   }
   nextPatrolCheck = elapsedDay + 2;
-  timeOfDay = (8 + elapsedDay / 10) % 24;
+  restoreCalendar(state);
+  timeOfDay = hourAt(elapsedDay);
   player.x = state.x;
   player.z = state.z;
   for (const [i, a] of actors.entries()) {
@@ -4166,7 +4168,7 @@ function showTitle() {
                 : nearFjord(save.x, save.z) && save.z < -43
                   ? "Raven Fjord"
                   : "Voxgaard"));
-    const day = 1 + floor((save.elapsedDay + 80) / 240);
+    const day = 1 + dayAt(save.elapsedDay, savedOffset(save));
     $("saveDetail").innerHTML =
       `<b>${place} · Day ${day}</b>Level ${save.level} &nbsp; · &nbsp; ${save.xp} XP &nbsp; · &nbsp; ${save.trust} trust`;
   }

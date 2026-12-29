@@ -221,7 +221,7 @@ Run node clip.cjs --horns with FFmpeg on PATH to recreate it.
 
 ## Village life
 
-The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes four minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Mayvox and Oddvox tend the stalls near the forge. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
+The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes five minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Mayvox and Oddvox tend the stalls near the forge. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
 
 Animal movement reserves room for each animal’s head, feet and hindquarters even while turning or lowering its head to graze. Pigs, sheep and hens try another direction if a lantern, building, fence or neighbour blocks their path. A restored crate prompts a check for a clear spot nearby.
 

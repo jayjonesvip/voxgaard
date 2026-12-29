@@ -22,7 +22,7 @@ window.longDay=()=>{
  nextPatrolCheck=Infinity;
  const seen=new Set(),all=patrol.map(()=>new Set());
  const drinker=patrol[2];drinker.life-=30;
- for(let sec=0;sec<480;sec++){
+ for(let sec=0;sec<600;sec++){
   advance(1);
   for(const a of patrol){
     seen.add(a.duty);all[a.number].add(a.duty);
@@ -30,8 +30,8 @@ window.longDay=()=>{
     check(Number.isFinite(a.facing),"Invalid heading");
   }
   if(sec%10===9)check(store.parse(JSON.stringify(snapshot())),"Invalid save at "+sec);
-  if(sec===29)check(drinker.tonicDay===0 && drinker.life===drinker.full-5,"Tonic "+drinker.life+"/"+drinker.full);
-  if(sec===129)check(patrol.some(a=>a.duty==="game"&&a.kit?.board?.visible),"No game");
+  if(sec===36)check(drinker.tonicDay===0 && drinker.life===drinker.full-5,"Tonic "+drinker.life+"/"+drinker.full);
+  if(sec===161)check(patrol.some(a=>a.duty==="game"&&a.kit?.board?.visible),"No game");
  }
  check(new Set(patrol.map(a=>a.name)).size===10 && all.every(s=>s.size>=9),"Missing routines");
  return [[...seen].sort(),all.map(s=>s.size),hp];
@@ -39,7 +39,7 @@ window.longDay=()=>{
 window.campCheck=()=>{
  enterGame(initial);start();nextPatrolCheck=Infinity;
  life.restore({...life.snapshot(),next:1e6,raid:null},8);
- advance(124);
+ advance(154);
  player.x=.6;player.z=-27.53;eye=ground(player.x,player.z)+1.65;
  yaw=.26;pitch=-.17;
  advance(.25);
@@ -86,13 +86,13 @@ window.reactions=()=>{
  enterGame(initial);
  moveTo(b,3.44,-33.78);moveTo(a,1.02,-33.78);
  spawn(a.x,a.z,.88,-1,rankAt(5),a);
- band.update(a,.1,111,34);band.update(b,.1,111,34);
+ band.update(a,.1,138.5,34);band.update(b,.1,138.5,34);
  check(a.personality==="Jarl"&&b.duty==="salute","No Jarl greeting "+b.duty);
  enterGame(initial);
  const s=patrol[7];
  moveTo(player,-85,-51);
  moveTo(s,-65.12,-62.11);
- for(let i=0;i<60;i++)band.update(s,.05,21+.05*i,21);
+ for(let i=0;i<60;i++)band.update(s,.05,26+.05*i,21);
  check(brokenCrates&&s.tributeDay===0,"Unbroken crate");
  check(trust===initial.trust,"Viking damage charged to player");
  const saved=store.parse(JSON.stringify(snapshot()));

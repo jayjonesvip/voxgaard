@@ -6,7 +6,7 @@ const probe = `
 store=openStore(actors,can,canRestore);initial=snapshot();enterGame(initial);
 const check=(v,m)=>{if(!v)throw Error(m)};
 const stage=(x,z,y,h,p=-.14)=>{
- Object.assign(player,{x,z});yaw=y;eye=ground(x,z)+1.65;pitch=p;elapsedDay=((h+16)%24)*10;start();update(0);renderGame()
+ Object.assign(player,{x,z});yaw=y;eye=ground(x,z)+1.65;pitch=p;elapsedDay=((h+16)%24)*hourSeconds;start();update(0);renderGame()
 };
 const advance=n=>{for(let j=0;j<n;j++)update(.05);renderGame()};
 const reload=()=>{const old=store.parse(JSON.stringify(snapshot()));check(old,"save rejected");enterGame(old)};
@@ -50,10 +50,10 @@ window.extra=()=>{
  stage(194,-13.7,0,14);strike();advance(10);check(sea.state.grudge[0]===1&&trust===85,"personal grudge");
  enterGame(base);
  let audit=[];Object.assign(player,{x:260,z:-20});
- for(let j=1;j<=2400;j++){
+ for(let j=1;j<=3000;j++){
  let at=elapsedDay+j/10;
- sea.tick(.1,t+j/10,at,(8+at/10)%24,level,yaw,pitch);
- if(j%200===0)audit.push(sea.actors.slice(0,2).map(a=>[a.job,Math.round(a.x),Math.round(a.z)]));
+ sea.tick(.1,t+j/10,at,hourAt(at),level,yaw,pitch);
+ if(j%250===0)audit.push(sea.actors.slice(0,2).map(a=>[a.job,Math.round(a.x),Math.round(a.z)]));
  if(j===676){
  const party=sea.actors.slice(13).filter(a=>a.active);check(party.length>=3&&party.length<=5,"crew");
  check(party.every(a=>sea.open(a.x,a.z)),"landing on obstacle")

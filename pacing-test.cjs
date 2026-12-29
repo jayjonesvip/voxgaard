@@ -37,7 +37,7 @@ window.exercise=hz=>{
    if(ticks===240){run=runStart-player.z;keys.w=keys.v=0}
  };
  for(let i=1;i<=hz*10;i++)pump(1000+i*1000/hz);
- const result={hz,ticks,contact,recovered,expired,walk,guardWalk,halfStickWalk,run,pose,energy,elapsedDay,renders,metrics:window.voxgaardPerformance()};
+ const result={hz,ticks,contact,recovered,expired,walk,guardWalk,halfStickWalk,run,pose,energy,elapsedDay,timeOfDay,renders,metrics:window.voxgaardPerformance()};
  function visibility(value){
    Object.defineProperty(document,"hidden",{configurable:true,value});
    document.dispatchEvent(new Event("visibilitychange"));
@@ -115,6 +115,7 @@ window.exercise=hz=>{
       assert.equal(r.recovered, 48);
       assert.equal(r.energy, 100);
       assert(Math.abs(r.elapsedDay - 10) < 1e-8);
+      assert(Math.abs(r.timeOfDay - 8.8) < 1e-8);
       assert(Math.abs(r.walk - 2.4) < 1e-8);
       assert(Math.abs(r.guardWalk - 2) < 1e-8);
       assert(Math.abs(r.halfStickWalk - 1.2) < 1e-8);

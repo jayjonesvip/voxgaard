@@ -19,7 +19,7 @@ function boxes(group,cb){
 window.poseOmen=([x,z,a,b,h,clock,bx,bz,angle])=>{
   player.x=x;player.z=z;yaw=a;pitch=b;
   eye=ground(player.x,player.z)+1.65;
-  timeOfDay=h;elapsedDay=(h-8)*10;t=clock;
+  timeOfDay=h;elapsedDay=(h-8)*hourSeconds;t=clock;
   const sighting=bx?{day:0,until:elapsedDay+42,x:bx,z:bz,angle}:null;
   life.restore({...life.snapshot(),raid:null,next:5000,sighting},h);
   update(0);renderGame();
@@ -92,20 +92,20 @@ window.checkBoar=(hz)=>{
     check(boar.visible===(i<10)&&draws===i+1,"return or restore rerolled");
   }
   value=.005;
-  life.tick(1/hz,159.99,23.999,159.99);
+  life.tick(1/hz,199.99,23.999,199.99);
   check(!boar.visible && draws===100,"a second chance before midnight");
-  life.tick(1/hz,160,0,160);
+  life.tick(1/hz,200,0,200);
   check(boar.visible&&draws===101,"midnight");
   value=1;
   const last=new T.Vector3();
   for(let i=0;i<45*hz;i++){
     const s=i/hz;
-    t=elapsedDay=160+s;
+    t=elapsedDay=200+s;
     if(s>10){
       player.x=x+sin(s*1.25)*1.25;
       player.z=z+cos(s*.47)*7;
     }
-    life.tick(1/hz,elapsedDay,s/10,t);
+    life.tick(1/hz,elapsedDay,s/hourSeconds,t);
     check(boar.visible,"disappeared at "+s);
     const pos=boar.position;
     if(i)travel+=pos.distanceTo(last);
@@ -116,8 +116,8 @@ window.checkBoar=(hz)=>{
       reset(null);
       check(!boar.visible,"new game retained visitor");
       reset(mem);
-      life.tick(0,elapsedDay,s/10,t);
-      check(boar.visible&&boar.position.x===mem.x&&boar.position.z===mem.z&&life.snapshot().sighting.until===205,"lost progress");
+      life.tick(0,elapsedDay,s/hourSeconds,t);
+      check(boar.visible&&boar.position.x===mem.x&&boar.position.z===mem.z&&life.snapshot().sighting.until===245,"lost progress");
       delete state.village.sighting;
       check(!!save.parse(JSON.stringify(state)),"older backup rejected");
       for(const bad of [{until:300},{x:null},{day:2},{angle:"0"},{z:20-1}]){
@@ -139,7 +139,7 @@ window.checkBoar=(hz)=>{
     for(const g of stock) if(g.visible)
       check(hypot(pos.x-g.position.x,pos.z-g.position.z)>r+.35,"herd overlap");
   }
-  life.tick(1/hz,205,4.5,205);
+  life.tick(1/hz,245,3.6,245);
   check(!boar.visible&&travel>8&&draws===101,"expiry, travel or count "+[travel,draws]);
   check(oldSeed===seed,"changed gameplay RNG");
   return {hz,wins,draws,samples,travel,radius};

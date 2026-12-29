@@ -66,10 +66,10 @@ const { chromium } = require("playwright-core"),
   if(protect)advance(1)
   if(!protect&&town===0){
      assertState(life.looted.has(0),"stores")
-     elapsedDay=125;advance(8)
+     elapsedDay=156.25;advance(8)
      assertState(timeOfDay>20&&actors.some(a=>a.activity==='resting'),"night")
      actors[3].helped=true;
-     elapsedDay=219;advance(2)
+     elapsedDay=274;advance(2)
      assertState(timeOfDay>6&&timeOfDay<7&&!life.looted.has(0)&&!actors[3].helped,"dawn")
   }
   for(const job of ["hoeing","fishing","carpentry","weaving"])assertState(seen.has(job),job)

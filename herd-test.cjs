@@ -59,7 +59,7 @@ window.pigView=()=>{
   const [u,v]=towns[1];
   player.x=u+1.43;player.z=v-4.22;yaw=.63;pitch=-.43;
   eye=ground(player.x,player.z)+1.65;
-  timeOfDay=16.05;elapsedDay=80.5;t=.46;
+  timeOfDay=16.05;elapsedDay=100.625;t=.46;
   life.restore({...life.snapshot(),raid:null,next:5000},16);
   update(0);renderGame();
   return [can(player.x,player.z),r.getContext().getError()];

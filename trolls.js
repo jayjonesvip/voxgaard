@@ -1,3 +1,4 @@
+import { hoursAt } from "./calendar.mjs";
 import * as T from "three";
 const { sin, cos, hypot, max, min, round, atan2, floor } = Math;
 import { forgeX, forgeZ } from "./wilds.mjs";
@@ -284,7 +285,7 @@ export function forestTrolls({
     place(
       bx,
       bz,
-      level + 2 + (Math.abs(bx + 3 * bz + floor(elapsed / 240)) % 3),
+      level + 2 + (Math.abs(bx + 3 * bz + floor((hoursAt(elapsed) - 8) / 24)) % 3),
     );
     audio.brush(440, 64, 0.86, 0.32);
     audio.tone(103, 39, 0.74, 0.27);

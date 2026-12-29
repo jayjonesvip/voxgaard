@@ -50,7 +50,7 @@ window.hesitation=()=>{
 window.listenCheck=()=>{
  enterGame(initial);start();nextPatrolCheck=Infinity;
  life.restore({...life.snapshot(),next:1e6,raid:null},8);
- advance(122);
+ advance(152);
  stage(.6,-27.53,.26,-.17);advance(.25);renderGame();
  const words=[];
  for(let i=0;i<15;i++){

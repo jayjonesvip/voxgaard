@@ -56,7 +56,7 @@ window.verify=()=>{
 let advance=n=>{while(n--)update(.05)}
 advance(1);route(actors[0]);let reach=actors.map(a=>steps[idx(Math.round(a.x),Math.round(a.z))])
 let sizeCheck=heights.filter(h=>h>=0).length
-start(); advance(400); // Waiting at spawn never activates an enemy.
+start(); advance(2 * hourSeconds / .05); // Waiting at spawn never activates an enemy.
 const quiet=hp===100&&actors.every(a=>!a.awake)
 keys.w=1;advance(Math.round(18 / (walkSpeed * .05)));
 const peaceful=actors.every(a=>!a.awake)

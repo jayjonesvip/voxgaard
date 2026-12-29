@@ -6,7 +6,7 @@ const probe = `
 window.fires=fires;
 window.photo=(x,z,angle,tilt,clock,q=1,hour=21)=>{
   player.x=x;player.z=z;eye=ground(x,z)+1.65;yaw=angle;pitch=tilt;t=clock;
-  timeOfDay=hour;elapsedDay=10*(hour-8);nextPatrolCheck=Infinity;
+  timeOfDay=hour;elapsedDay=hourSeconds*(hour-8);nextPatrolCheck=Infinity;
   life.restore({...life.snapshot(),raid:null,next:5000},hour);
   if(q!==world.level)world.setLevel(q);
   update(0);renderGame();

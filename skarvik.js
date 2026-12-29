@@ -1,3 +1,4 @@
+import { dawnCount } from "./calendar.mjs";
 import { keeper } from "./cove";
 import * as T from "three";
 import { highland, dock, home } from "./skarvik-land";
@@ -644,7 +645,7 @@ export function passage(ctx) {
   function tick(dt, t, elapsed, h, level, yaw, pitch) {
     clock = elapsed;
     hour = h;
-    day = floor((clock + 20) / 240);
+    day = dawnCount(clock);
     if (s.lastDawn !== day) {
       s.lastDawn = day;
       s.resent = 0;

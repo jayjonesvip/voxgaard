@@ -14,6 +14,8 @@ const rig = swordRig(new T.Scene(), (items, parent) => {
     new T.MeshStandardMaterial(),
     items.length,
   );
+  if (parent.name.endsWith(" sleeve"))
+    mesh.userData.cloth = items.find((box) => box[1] < -20);
   parent.add(mesh);
   return mesh;
 });
@@ -23,9 +25,32 @@ for (const [width, height] of [
   [390, 712],
   [768, 1024],
   [1280, 760],
+  [1920, 1080],
+  [1774, 741],
+  [3840, 1080],
 ]) {
   const ratio = width / height;
   const camera = new T.PerspectiveCamera(90, ratio, 0.02, 10);
+  const sleeves = ["Sword sleeve", "Shield sleeve"].map((name) =>
+    rig.root.getObjectByName(name),
+  );
+  // The shoulder end of each sleeve must stay outside the camera view.
+  function checkSleeves() {
+    for (const arm of sleeves) {
+      const [, y, , w, h, d] = arm.children[0].userData.cloth;
+      for (const x of [-w / 2, w / 2]) {
+        for (const z of [-d / 2, d / 2]) {
+          const tip = arm.localToWorld(new T.Vector3(x, y - h / 2, z));
+          if (tip.z >= -camera.near) continue;
+          tip.project(camera);
+          assert(
+            Math.abs(tip.x) > 1 || Math.abs(tip.y) > 1,
+            arm.name + " ends on screen at " + width + "x" + height + " " + tip.toArray(),
+          );
+        }
+      }
+    }
+  }
   const point = (y) =>
     rig.steel.localToWorld(new T.Vector3(0, y, 0)).project(camera);
   const pose = (
@@ -36,6 +61,7 @@ for (const [width, height] of [
     frame = 1 / 60,
   ) => {
     rig.animate(frame, t, ratio, side, linked, landed, 0, 0, 0, 0);
+    checkSleeves();
     const p = point(16.5);
     assert(Number.isFinite(p.x + p.y + p.z) && Math.abs(p.z) < 1);
     return p;
@@ -46,6 +72,7 @@ for (const [width, height] of [
   for(const raise of [0,.15,.5,.85,1]){
     for(const swing of [attackDuration,contactTime,chainTime]){
       rig.animate(1/60,swing,ratio,1,false,false,0,1.7,2,raise,raise===1?.26:0);
+      checkSleeves();
       const handle=rig.shield.localToWorld(new T.Vector3(0,0,3));
       assert(handle.distanceTo(left.getWorldPosition(new T.Vector3()))<1e-6,"lost shield grip");
       assert(left.visible&&rig.shield.visible);
@@ -53,6 +80,7 @@ for (const [width, height] of [
   }
   const stridePose = (phase,run) => {
     rig.animate(1/60,attackDuration,ratio,1,false,false,0,phase,0,0,0,false,run);
+    checkSleeves();
     return [rig.steel.parent.position.y,rig.shield.position.y];
   };
   const stride = run => {
@@ -129,5 +157,5 @@ for (const [width, height] of [
   }
 }
 console.log(
-  "Tonic horn, sword lift, both cuts, center contact, chained swings and recovery passed at five viewport sizes.",
+  "Tonic horn, sword lift, both cuts, center contact, chained swings, recovery and sleeve coverage passed at eight viewport sizes.",
 );

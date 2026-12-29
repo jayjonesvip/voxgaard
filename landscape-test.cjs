@@ -27,7 +27,7 @@ const additions=[...ruins,...campFootprints];
 import {campFootprints} from "./layout.mjs";
 window.photo=(x,z,angle,tilt,h,q,n)=>{
   player.x=x;player.z=z;eye=ground(x,z)+1.65;yaw=angle;pitch=tilt;t=12;bob=0;
-  timeOfDay=h;elapsedDay=(h-8)*10;nextPatrolCheck=Infinity;
+  timeOfDay=h;elapsedDay=(h-8)*hourSeconds;nextPatrolCheck=Infinity;
   life.restore({...life.snapshot(),raid:null,next:5000},h);
   if(q!==world.level)world.setLevel(q);
   resize();

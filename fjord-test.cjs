@@ -75,7 +75,7 @@ window.bridgeCheck=()=>{
 window.shot=(x,z,heading,tilt,hour,q)=>{
   player.x=x;player.z=z;eye=ground(x,z)+1.65;yaw=heading;pitch=tilt;
   life.restore({...life.snapshot(),raid:null,next:5000},hour);
-  timeOfDay=hour;elapsedDay=10*(hour-8);nextPatrolCheck=Infinity;
+  timeOfDay=hour;elapsedDay=hourSeconds*(hour-8);nextPatrolCheck=Infinity;
   if(q!==world.level)world.setLevel(q);
   update(0);renderGame();
   return [can(x,z),ground(x,z),r.getContext().getError()];

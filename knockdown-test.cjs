@@ -55,7 +55,7 @@ window.forgive=()=>{
  close();
  const neighbor=actors.find(b=>b.friend&&b!==subject&&!b.elder);
  near=neighbor;menu("talk");check($("panel").textContent.includes(stories[neighbor.id][2]),"neighbor silent");close();
- elapsedDay=219.97;life.restore({...life.snapshot(),next:1e6,raid:null},5.997);
+ elapsedDay=274.97;life.restore({...life.snapshot(),next:1e6,raid:null},5.997);
  update(.01);check(subject.personalTrust<100,"early forgiveness");
  update(.04);check(subject.personalTrust===100&&!subject.furrowed&&near===subject,"dawn");
  menu("talk");check(!$("panel").textContent.includes("Leave me be")&&$("panel").querySelectorAll("button").length>1,"silent after dawn");close();

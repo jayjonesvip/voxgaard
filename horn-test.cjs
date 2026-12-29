@@ -6,7 +6,7 @@ const probe = `
 const cup=view.getObjectByName("Tonic horn"),host=actors.find(a=>a.friend&&a.id===0),foe=patrol[0];
 const position=(x,z,a,b,h)=>{
  noticeTime=0;$('notice').textContent='';player.x=x;player.z=z;yaw=a;pitch=b;eye=ground(x,z)+1.65;
- timeOfDay=h;elapsedDay=(h-8)*10;nextPatrolCheck=Infinity;
+ timeOfDay=h;elapsedDay=(h-8)*hourSeconds;nextPatrolCheck=Infinity;
  life.restore({...life.snapshot(),raid:null,next:5000},h);
 };
 window.prepare=()=>{

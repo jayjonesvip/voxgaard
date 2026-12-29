@@ -44,7 +44,8 @@ function sleeve() {
     [0, -7.61, 2.04, 3.37, 9.68, 0.36, 0x854a29],
     [0, -13, 0, 5.62, 1.38, 4.73, 0x647487],
     [0, -13.68, 0, 5.73, 0.42, 4.81, 0xaab5b8],
-    [0, -24, 0, 5.56, 20.8, 4.6, 0x393038],
+    // Keep the cloth anchored at the bracer and extend it beyond the camera.
+    [0, -32, 0, 5.56, 36.8, 4.6, 0x393038],
   ];
   for (const y of [-4, -11.48]) {
     boxes.push([0, y, 0, 5.39, 1.38, 4.64, 0x45291f]);
@@ -92,6 +93,7 @@ export function swordRig(view, mesh) {
     const hand = new T.Group(),
       arm = new T.Group();
     hand.name=side===1?"Sword hand":"Shield hand";
+    arm.name = side === 1 ? "Sword sleeve" : "Shield sleeve";
     root.add(hand, arm);
     mesh(fist(side), hand);
     mesh(sleeve(), arm);
@@ -347,11 +349,14 @@ export function swordRig(view, mesh) {
       // Aim each sleeve from its cuff toward its own elbow, behind the near edge
       // of the frame. The forearm keeps its volume as the wrist turns over.
       const cross = smoothstep(-pose[4], -24, 89);
+      // A wide lens sees past the old side anchor on the follow-through.
+      // Draw the elbow down and back toward the shoulder as the wrist crosses.
+      const tuck = wide * cross;
       const ex = off
         ? -(0.19 + 0.34 * width) + 0.12 * brace
-        : 0.37 + 0.34 * width;
-      const ey = off ? -0.74 + 0.31 * brace : -0.62 + 0.5 * cross;
-      toElbow.set(ex, ey, -0.25).sub(arm.position);
+        : 0.37 + 0.34 * width - 0.29 * tuck;
+      const ey = off ? -0.74 + 0.31 * brace : -0.62 + 0.5 * cross - 0.42 * tuck;
+      toElbow.set(ex, ey, -0.25 + (off ? 0 : 0.13 * tuck)).sub(arm.position);
       arm.quaternion.setFromUnitVectors(down, toElbow.normalize());
       arm.scale.setScalar(unit);
     }

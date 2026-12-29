@@ -5,7 +5,7 @@ const { chromium } = require("playwright-core"),
 const probe = `
 window.indoor=(x,z,angle,tilt,hour)=>{
   player.x=x;player.z=z;eye=ground(x,z)+1.65;yaw=angle;pitch=tilt;
-  t=1.1;timeOfDay=hour;elapsedDay=(hour-8)*10;nextPatrolCheck=Infinity;
+  t=1.1;timeOfDay=hour;elapsedDay=(hour-8)*hourSeconds;nextPatrolCheck=Infinity;
   life.restore({...life.snapshot(),raid:null,next:5000},hour);
   update(.05);renderGame();
   return [can(x,z),r.getContext().getError()];

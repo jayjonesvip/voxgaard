@@ -7,7 +7,7 @@ window.storiesView=(id,reverse=false)=>{
   const [u,v]=towns[id];
   player.x=u+1.01;player.z=v-7.85;yaw=(reverse?1:-1)*pi/2;pitch=-.07;
   eye=ground(player.x,player.z)+1.65;
-  timeOfDay=[10.3,15.9,12.7,11.2][id];elapsedDay=(timeOfDay-8)*10;t=4.41;
+  timeOfDay=[10.3,15.9,12.7,11.2][id];elapsedDay=(timeOfDay-8)*hourSeconds;t=4.41;
   life.restore({...life.snapshot(),raid:null,next:5000},timeOfDay);
   update(0);renderGame();
   return [can(player.x,player.z),r.getContext().getError(),carving?.title||""];

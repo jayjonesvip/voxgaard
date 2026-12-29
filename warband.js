@@ -1,5 +1,6 @@
 import { camps, crateSites, chestX } from "./layout.mjs";
 import { campAct, stow } from "./viking-poses";
+import { hoursAt, dayAt as nowDay } from "./calendar.mjs";
 const { sin, cos, hypot, atan2, min, abs, floor } = Math;
 const distance = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const point = (x, z) => ({ x, z });
@@ -169,7 +170,6 @@ export function routines(ctx) {
   const fires = camps.map(([x, z]) => point(x, z));
   const shore = point(5, -30);
   const birds = ["Huginn", "Muninn"].map((n) => scene.getObjectByName(n));
-  const nowDay = (t) => floor((t + 80) / 240);
   const nearest = (origin, list, valid = () => true) => {
     let best = null,
       range = Infinity;
@@ -526,8 +526,8 @@ export function routines(ctx) {
       reply = null;
       return;
     }
-    const slot = floor((t + 80) / 10),
-      beat = floor((t % 10) / 2.5);
+    // Four 2.5-second voice cues per exchange, independent of the sun.
+    const slot = floor(t / 10) + 8, beat = floor((t % 10) / 2.5);
     // Allow a pause between stories. A reply belongs to the same pair as
     // the opening line, even when two different fires are within earshot.
     if (t < restUntil || heardAt === slot * 4 + beat || (beat % 2 && !reply))
@@ -615,7 +615,7 @@ export function routines(ctx) {
     return true;
   }
   function act(a, dt, elapsed, d) {
-    const slot = floor((elapsed + 80) / 10),
+    const hours = hoursAt(elapsed), slot = floor(hours),
       day = nowDay(elapsed);
     if (a.warning > elapsed) {
       set(a, "horn");
@@ -674,7 +674,7 @@ export function routines(ctx) {
         );
       }
     }
-    if (kind === "pair" && p.stage === 1 && (elapsed + 80) % 10 > 5) {
+    if (kind === "pair" && p.stage === 1 && hours - slot > 0.5) {
       p.stage = 2;
       goal = p.goal = nearSpot(
         a.post,
@@ -682,7 +682,7 @@ export function routines(ctx) {
         p.fire.z + 1.35,
       );
     }
-    if (kind === "change" && calm(partner) && (elapsed + 80) % 10 > 3.5) {
+    if (kind === "change" && calm(partner) && hours - slot > 0.35) {
       kind = p.side > 0 ? "guard" : "warm";
       if (!p.stage) {
         p.stage = 1;
@@ -1034,7 +1034,7 @@ export function routines(ctx) {
     });
     patrol.forEach((a, i) => {
       if (a.duty && calm(a)) {
-        a.plan = choose(a, floor((elapsed + 80) / 10), nowDay(elapsed));
+        a.plan = choose(a, floor(hoursAt(elapsed)), nowDay(elapsed));
         a.plan.taken = rows[i][7];
       }
     });

@@ -25,7 +25,7 @@ window.faceChecks=()=>{
 window.pose=(name)=>{
  const house=name==="hall",enemy=["snarl","yell","hurt","laugh","sleep"].includes(name);
  Object.assign(player,{x:house?-.1:0,z:house?-10.5:-8.14}); yaw=house?-.69:0; pitch=house?.195:-.19;eye=ground(player.x,player.z)+1.65;
- t=6.33;timeOfDay=9.8;elapsedDay=18;trust=85;hud();
+ t=6.33;timeOfDay=9.8;elapsedDay=22.5;trust=85;hud();
  Object.assign(host,{x:enemy||house?4:0,z:-10,y:0,heading:0,personalTrust:name==="angry"?85:100,fright:name==="afraid"?3:0});
  if(name==="snarl")spawn(0,-10,.94,-1,rankAt(2),foe);
  if(enemy){foe.wind=name==="snarl"?.57:name==="yell"?.22:0;foe.attackYaw=0;foe.hit=name==="hurt"?.23:0;foe.duty=name==="sleep"?"nap":name==="laugh"?"toast":null;foe.awake=name!=="sleep"&&name!=="laugh"}

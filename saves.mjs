@@ -1,3 +1,4 @@
+import { dayAt, savedOffset } from "./calendar.mjs";
 import {
   x0,
   z0,
@@ -299,6 +300,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       !int(s.trust, 0, 100) ||
       ![s.iron, s.bread, s.tonic, s.kills, s.seed].every((v) => int(v)) ||
       ![s.elapsedDay, s.nextSpawn, s.t].every((v) => num(v)) ||
+      (s.clockOffset !== undefined && !num(s.clockOffset, 0, s.elapsedDay)) ||
       !int(s.quality, 0, 3) ||
       ![s.started, s.lens, s.muted].every((v) => typeof v === "boolean") ||
       !Array.isArray(s.actors) ||
@@ -345,7 +347,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (o != null) {
       const [x, z] = towns[1];
       if (
-        !int(o.day, 0, Math.floor((s.elapsedDay + 80) / 240)) ||
+        !int(o.day, 0, dayAt(s.elapsedDay, savedOffset(s))) ||
         !num(o.until, 0, s.elapsedDay + 45.001) ||
         (o.until > 0 &&
           (!num(o.x, x - 16, x + 16) ||

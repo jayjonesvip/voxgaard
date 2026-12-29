@@ -47,7 +47,7 @@ window.shelterCheck=()=>{
 };
 window.routeShot=(x,z,angle,hour,raid)=>{
   start();player.x=x;player.z=z;eye=1.65;yaw=angle;pitch=-.16;
-  elapsedDay=(hour-8)*10;
+  elapsedDay=(hour-8)*hourSeconds;
   nextPatrolCheck=Infinity;
   const v={...life.snapshot(),next:5000,raid:null};
   if(raid){

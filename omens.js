@@ -1,3 +1,4 @@
+import { dayAt } from "./calendar.mjs";
 import * as T from "three";
 import {
   raven,
@@ -224,7 +225,7 @@ export function omens(ctx, { open, spaced, stroll }) {
     return false;
   }
   function visit(dt, elapsed) {
-    const today = Math.floor((elapsed + 80) / 240);
+    const today = dayAt(elapsed);
     const range = hypot(player.x - cx, player.z - cz);
     // Use a separate draw from the fixed terrain, loot and patrol stream.
     // One roll on the first visit of each game day, never on a render frame.
