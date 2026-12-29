@@ -132,6 +132,19 @@ body.mouseAim #hud :is(#stick,#attack,#block){display:none}
 #landing nav a{display:inline-flex;align-items:center;color:#ffe1a8;min-height:44px;text-underline-offset:4px;text-decoration-color:#d6b47988;padding:0 6px}
 #landing nav a:hover,#landing nav a:focus-visible{color:white;text-decoration-color:currentColor}
 @media(max-height:680px){#landing header{margin-bottom:8px}#landing nav{font-size:16px}}
+#hud{--radius:clamp(42px,10.8vh,91px)}
+#threat{left:50%;top:50%;pointer-events:none}
+#bearing{position:absolute;left:calc(-1 * var(--radius));top:calc(-1 * var(--radius));width:calc(2 * var(--radius));height:calc(2 * var(--radius));filter:drop-shadow(0 1px 2px #280201) drop-shadow(0 0 5px #ff4115)}
+#threat div,#quarry:has(b){position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;padding:6px 11px;font:clamp(15px,4.4vw,18px)/1.18 Barlow;color:#fff1d1;border:1px solid #edcc87b0;border-bottom:2px solid #f4c077;background:#0d1923f2;box-shadow:0 2px 4px #0007}
+#threat div{top:calc(var(--radius) + 10px);background:linear-gradient(90deg,#290f10f7,#561514f2,#290f10f7);border:1px solid #ffad73;font-size:clamp(14px,2.1vh,18px)}
+#threat span,#quarry :is(b,span){margin-left:9px;border-left:1px solid #fff4;padding-left:9px}
+#threat b,#quarry b{color:#ffca86;font-weight:normal}
+#quarry span{color:#a3efdb}
+#quarry:has(b){top:calc(50% - var(--radius) - 46px)}
+#threat:not([hidden])~:is(#voice,#talk,#rest){top:calc(50% + var(--radius) + 51px)}
+@media(max-height:670px){#threat:not([hidden])~#voice{top:auto;bottom:calc(50% + var(--radius) + 8px)}}
+@media(max-width:350px){#quarry:has(b){font-size:14px;padding-inline:6px}#quarry :is(b,span){margin-left:5px;padding-left:5px}}
+@media(pointer:fine){#belt [data-key]::before{content:attr(data-key);position:absolute;left:-5px;top:-8px;background:#102128;color:#ffe2ac;border:1px solid #deb571;border-radius:3px;padding:0 5px 2px;font:17px/1.1 Barlow;z-index:1}}
 </style></head><body>
 <div id="flash" aria-hidden="true"><div id="bruise"></div>
 <svg id="cleave" viewBox="0 0 800 500" preserveAspectRatio="none">
@@ -147,9 +160,17 @@ body.mouseAim #hud :is(#stick,#attack,#block){display:none}
 <div id="lost"><b id="lostAmount"></b> <small>HP</small></div></div><div id="hud"><div id="stats"><div class="meter"><span data-icon="heart"></span><div class="track"><div id="loss"></div><div class="fill" id="health"></div></div></div><div class="meter"><span data-icon="bolt"></span><div class="track"><div class="fill" id="energy"></div></div></div><div id="progress"><b id="level">LV 1</b><div id="xpTrack"><i id="xpBar"></i><b id="xpText"></b></div></div></div><div id="trust"><span data-icon="people"></span>TRUST <b id="rep">0</b></div>
 <div id="nav"><div id="scale"></div><div id="place"></div></div>
 <div id="menus"><button class="tile" id="bag" aria-label="Inventory" data-icon="bag"></button><button class="tile" id="pause" aria-label="Pause" data-icon="pause"></button></div>
-<div id="time"></div><div id="raid" hidden></div><div id="labels"></div><div id="aim"></div><div id="quarry" hidden></div><div id="stick"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><div id="nub"></div></div>
+<div id="time"></div><div id="raid" hidden></div><div id="labels"></div><div id="aim"></div>
+<div id="threat" hidden>
+<svg aria-hidden="true" id="bearing" viewBox="0 0 182 182">
+<path d="M37 47 Q91 -11 145 47 Q91 11 37 47" fill="#ed321e" stroke="#781313" stroke-width="2"/>
+<path d="M44 41 Q91 6 138 41 Q91 -3 44 41" fill="#ffaf6d"/>
+<path d="M75 26L91 5 107 26 91 20Z" fill="#ffefd1" stroke="#a72a18" stroke-width="2"/>
+</svg>
+<div><b>Viking</b><span id="threatDir"></span><span id="threatRange"></span></div>
+</div><div id="quarry" hidden></div><div id="stick"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><div id="nub"></div></div>
 <button id="attack" class="round" aria-label="Strike" data-icon="blade"></button><button id="block" class="round" aria-label="Guard" data-icon="shield"></button>
-<div id="belt"><button class="tile" aria-label="Sword" data-icon="sword"></button><button class="tile" aria-label="Eat bread" data-icon="bread"><small id="bread"></small></button><button class="tile" aria-label="Drink tonic" data-icon="horn"><small id="tonic"></small></button></div>
+<div id="belt"><button class="tile" aria-label="Sword" data-icon="sword"></button><button class="tile" aria-label="Eat bread" aria-keyshortcuts="7 2" data-key="7" data-icon="bread"><small id="bread"></small></button><button class="tile" aria-label="Drink tonic" aria-keyshortcuts="8 3" data-key="8" data-icon="horn"><small id="tonic"></small></button></div>
 <div id="voice" role="status" hidden></div><div id="messages" role="status"><div id="reward" hidden></div><div id="notice"></div></div><button id="talk" hidden></button><button id="rest" hidden></button></div><div id="modal" hidden><article id="panel"></article></div>
 <main id="landing">
 <header><svg viewBox="0 0 250 54" fill="none" stroke="#ffd791" stroke-width="2">

@@ -22,7 +22,7 @@ const { chromium } = require("playwright-core"),
     );
     const code =
       fs.readFileSync("game.js", "utf8") +
-      "\nwindow.state=()=>({yaw,pitch,x:player.x,z:player.z,guard,holding,cool,paused,mouseMode})";
+      "\nwindow.prepareHealing=()=>{hp=10;bread=tonic=2;hud()};window.state=()=>({yaw,pitch,x:player.x,z:player.z,guard,holding,cool,paused,mouseMode,hp,bread,tonic})";
     const js = es.buildSync({
       stdin: { contents: code, resolveDir: process.cwd() },
       bundle: true,
@@ -41,6 +41,19 @@ const { chromium } = require("playwright-core"),
     await locked();
     const before = await state();
     assert.equal(before.cool, 0);
+    for (const [breadKey, tonicKey] of [
+      ["7", "8"],
+      ["Numpad7", "Numpad8"],
+      ["2", "3"],
+    ]) {
+      await p.evaluate(() => prepareHealing());
+      await p.keyboard.press(breadKey);
+      assert.equal((await state()).hp, 35);
+      assert.equal((await state()).bread, 1);
+      await p.keyboard.press(tonicKey);
+      assert.equal((await state()).hp, 90);
+      assert.equal((await state()).tonic, 1);
+    }
     await p.mouse.move(620, 350);
     await p.mouse.move(655, 370);
     await p.waitForFunction(

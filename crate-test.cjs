@@ -58,7 +58,7 @@ window.readyCrate=()=>{
  aimAt(x+.14,z+1.98,x,z);
  check(can(player.x,player.z),"blocked player");
  check(!can(x,z),"crate should block before strike");
- check(!$("quarry").hidden&&$("quarry").textContent.includes("Crate"),"missing crate hint");
+ check(!$("quarry").hidden&&$("quarry").textContent.includes("Village crate"),"missing crate hint");
 };
 window.smash=()=>{
  check(hitPending,"attack tap did not start swing");
@@ -75,6 +75,75 @@ window.smash=()=>{
  check(bread===first.bread+1&&iron===first.iron&&tonic===first.tonic,"loot");
  check($("bread").textContent===String(bread)&&$("notice").textContent.includes("+1 bread"),"feedback");
  check(trust===first.trust-3&&xp===0&&kills===0,"reward leaked to progression");
+};
+window.raidCrate=(index=0)=>{
+ enterGame(first);
+ const c=crateSites.filter(c=>c.viking)[index];
+ for(let j=0;j<32;j++){
+ const theta=2*pi*j/32;
+ const x=c.x+1.75*sin(theta),z=c.z+1.75*cos(theta);
+ if(!can(x,z))continue;
+ aimAt(x,z,c.x,c.z);
+ if(crates.aim(camera.position,yaw,pitch,brokenCrates)?.bit===c.bit){
+ check($("quarry").textContent.includes("Viking crate")&&$("quarry").textContent.includes("No trust loss"),"marked crate");
+ return c;
+ }
+ }
+ throw Error("Cannot aim "+index)
+};
+window.campStrike=()=>{
+ const original=Math.random;
+ try{
+  step(17);check(!brokenCrates,"early Viking crate break");
+  Math.random=()=>.2;
+  step(1);
+  check(brokenCrates===crateSites.find(c=>c.viking).bit && trust===50,"camp strike");
+  check($("notice").textContent.includes("Ambush!")&&bread===first.bread+1,"camp loot and alarm");
+  const hunter=patrol.find(a=>a.awake&&dist(a.x,a.z,player.x,player.z)<12);
+  check(hunter&&!threat.hidden,"pursuit warning");
+ }finally{Math.random=original}
+};
+window.raidRoll=(index,roll)=>{
+ const c=window.raidCrate(index);
+ const before=patrol.length;
+ start();
+ const original=Math.random;
+ try{
+   Math.random=()=>roll;
+   breakCrate({...c,y:ground(c.x,c.z)});
+   const result=$("notice").textContent;
+   check(result.includes("Ambush!") === (roll<.25),"threshold "+index+" "+roll+" "+result);
+   check(brokenCrates===c.bit&&trust===first.trust&&can(c.x,c.z,.05),"mask or trust");
+   check(patrol.length===before&&patrol.some(a=>a.awake)===(roll<.25),"ambush roster");
+   const pack=JSON.stringify(snapshot());
+   breakCrate({...c,y:ground(c.x,c.z)});
+   check(pack===JSON.stringify({...snapshot(),savedAt:JSON.parse(pack).savedAt}),"second roll");
+   const restored=store.parse(pack);
+   check(restored,"Viking crate save "+index);
+   const attacker=patrol.findIndex(a=>a.awake);
+   check(restored.actors.some(a=>a.awake)===(roll<.25),"saved alarm");
+   enterGame(restored);
+   // The normal detection tick can independently wake guards on load.
+   check(brokenCrates===c.bit && trust===first.trust && (attacker<0||patrol[attacker].awake),"reload ambush "+index+" "+roll);
+ }finally{Math.random=original}
+};
+window.directionCheck=()=>{
+ enterGame(first);start();
+ const a=patrol[0];
+ Object.assign(player,{x:0,z:-7});yaw=0;pitch=0;eye=ground(player.x,player.z)+1.65;
+ update(0);renderGame();
+ Object.assign(a,{x:0,z:2,awake:false});
+ warnOfVikings();check(threat.hidden,"idle");
+ a.awake=true;
+ for(const [i,name] of ["Behind","Rear right","Right","Front right","Ahead","Front left","Left","Rear left"].entries()){
+   yaw=i*pi/4;
+   warnOfVikings();
+   check(!threat.hidden&&heading.textContent===name&&rangeLabel.textContent==="9 m","bearing "+name);
+ }
+ a.life=0;warnOfVikings();check(threat.hidden,"dead");
+ a.life=a.full;a.z=9;warnOfVikings();check(threat.hidden,"out of range");
+ yaw=0;a.x=6.36;a.z=-.64;warnOfVikings();
+ check(heading.textContent==="Rear right"&&arc.style.transform==="rotate(135deg)","rear right arc")
 };
 window.crateChecks=()=>{
  step(47);strike();step(55);
@@ -204,6 +273,16 @@ window.crateChecks=()=>{
       "Reachable crates",
       await p.evaluate(() => window.crateChecks()),
     );
+    await p.evaluate(() => window.raidCrate());
+    await p.screenshot({ path: "views/viking-crate.png" });
+    await p.tap("#attack");
+    await p.evaluate(()=>window.campStrike());
+    for (let i = 0; i < 7; i++) {
+      for (const roll of [0.25, 0.24999])
+        await p.evaluate(([i, r]) => window.raidRoll(i, r), [i, roll]);
+    }
+    await p.evaluate(() => window.directionCheck());
+    await p.screenshot({ path: "views/approach-warning.png" });
     assert.deepEqual(errors, []);
     console.log(
       "Touch attack, timing, loot, navigation, saves and supplies passed",

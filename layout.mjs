@@ -35,7 +35,7 @@ const crateOffsets = [
   [3.25, 7.29],
   [3.25, -11.11],
 ];
-export const crateSites = towns
+const villageCrates = towns
   .flatMap(([a, b], town) =>
     crateOffsets.map(([u, v]) => ({ x: a + u, z: b + v, town })),
   )
@@ -89,7 +89,17 @@ export const camps = [
   [-58, -37],
   [-9, -108],
 ];
+// Keep each camp crate inside the original chest footprint. The first 20
+// bits in existing saves remain reserved for the village crates.
+export const crateSites = villageCrates.concat(
+  camps.map(([x, z], i) => ({
+    x: x + 0.95,
+    z: z - 1,
+    viking: true,
+    bit: 1 << (villageCrates.length + i),
+  })),
+);
 export const campFootprints = camps.flatMap(([x, z]) => [
   [x, z, 0.98, 0.98],
-  [x + 0.45, z - 1, 1.94, 0.8],
+  [x, z - 1, 0.88, 0.8],
 ]);

@@ -7,7 +7,6 @@ export function campsites({ solid, box, fires, ground }) {
     const oak = 0x835637,
       edge = 0xb87945,
       dark = 0x48291e,
-      metal = 0x647487,
       trim = 0xffc553,
       red = i % 2 ? 0x942e29 : 0x1e5965;
     for (let k = 0; k < 10; k++) {
@@ -54,10 +53,6 @@ export function campsites({ solid, box, fires, ground }) {
       if (i !== 0) b(i * 0.113, 1.19, -1.43, 0.116, h * 0.76, 0.033, red);
     }
     b(0, 1.19, -1.46, 0.177, 0.179, 0.055, 0xffe3a0, 0.785);
-    b(0.95, 0.285, -1, 0.78, 0.55, 0.62, oak);
-    b(0.95, 0.57, -1, 0.81, 0.11, 0.65, edge);
-    for (const s of [-1, 1])
-      b(0.95 + 0.245 * s, 0.31, -1, 0.092, 0.64, 0.68, metal);
-    b(0.95, 0.44, -0.659, 0.141, 0.136, 0.075, trim);
+
   }
 }

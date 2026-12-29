@@ -147,13 +147,15 @@ In the open, Vikings keep their usual fighting distance. They can turn a little 
 
 Run node clip.cjs --steering with FFmpeg on PATH to reproduce the scripted encounter.
 
-## Village property
+## Viking camps and village property
 
-Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the joiner in Raven’s Rest. Get close, look down until “Crate · Strike” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
+Each of the seven mainland camps has a red crate marked with ivory crossed axes. Breaking one costs no trust and independently rolls a 25% chance of an ambush. A guard nearby can respond, or a hunter can approach from behind. The encounter uses the existing patrol limit. Within 12 metres a red arc points toward a pursuing Viking, with a direction and distance below the crosshair. A close opponent already in your sights yields the warning to flankers.
+
+Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the joiner in Raven’s Rest. Get close, look down until “Village crate” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
 
 Run node clip.cjs --crates with FFmpeg on PATH to record a new one. The sword swings are scripted and the loot uses the normal random rolls.
 
-Each crate has a 35% chance to contain one item. The chances per crate are 16% for bread, 13% for iron and 6% for tonic. The others are empty. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking one costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
+Each crate has a 35% chance to contain one item. The chances per crate are 16% for bread, 13% for iron and 6% for tonic. The others are empty. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
 
 At Raven’s Rest, face the six hanging fish on the drying rack beside the pier. Aim at a fish and tap **Steal fish** or press **E**. Each fish costs **5 trust**. Open the satchel and choose **Eat salt fish** to recover up to 20 health. You can carry fish overnight. Empty strings stay empty through saving and reloading until the rack refills at 06:00. Both theft and crate damage affect the trust that controls elder memories and village assistance.
 
@@ -247,7 +249,7 @@ The fjord loop and raven calls were made with Sound. Web Audio plays the two cro
 ## How to play
 
 - In portrait, use the left thumbstick to move. Drag the scenery with your right thumb to look. Tap the sword for one right-to-left cut. Hold it for alternating cuts. Raise the shield before the axe comes down. The turquoise bar shows stamina. Let go to recover.
-- On desktop, use WASD to move and the mouse to aim. Left-click to attack or hold for repeated swings. Hold the right button to guard. Escape releases the mouse and pauses the game. Arrow keys, Space and Shift also work for looking, attacking and guarding. Press E to talk, I for inventory, and Escape to pause. Use 2 and 3 for food and tonic.
+- On desktop, use WASD to move and the mouse to aim. Left-click to attack or hold for repeated swings. Hold the right button to guard. Escape releases the mouse and pauses the game. Arrow keys, Space and Shift also work for looking, attacking and guarding. Press E to talk, I for inventory, and Escape to pause. Use 7 for bread and 8 for tonic, including on the number pad. The original 2 and 3 shortcuts still work.
 - Explore Raven’s Rest, Birch Hollow, Stone Bay and Eagle’s Peak in any order. There are no assigned missions. Use the roads, lamps and compass to find your way, or go off the beaten path.
 - Each hunter drops two iron and earns three trust. Open the satchel to improve the sword or armor. Bread restores 25 health and a tonic restores 55.
 - Walk up to a named villager and face them. They flee nearby raiders and offer supplies once per in-game day, with fresh supplies at dawn. Hitting a villager reduces only their personal trust, by 15 for an elder or a woman and 5 for other men. They scowl up close and withhold all help and stories until 06:00, when personal trust returns to 100. Saving and continuing preserves the grudge. They scramble upright, flee and eventually return to their routines. They cannot die, and extra swings during recovery cost no additional trust. Older saves bring back any villagers previously lost. New games start at zero village trust. Workers share stories above 25 trust and offer gifts at 30 trust. Elders offer counsel at 75. Defending the villages can restore trust.
@@ -296,7 +298,7 @@ Open the fifteen files in models/ in Blockbench as free models. They include one
 - Run `node cut-rope-test.cjs` for the map controls, eleven doorposts and their trust thresholds, four bounty carvings, three Ashwick objects, all sixteen elder memories, Viking recognition and a saved hesitation.
 - Run node watch-test.cjs for two in-game days of Viking activity, a saved hnefatafl match, the four elders on both sides of the trust threshold, a landing saved at sea, a warning horn, mourning, crate damage and a Jarl’s salute.
 - Run node steering-test.cjs to check obstacle avoidance at 20 and 60 updates per second, moving targets, groups, crate removal, retreat and a blocked bridge. It also checks 5,000 seeded single-Viking chases in the four villages, starting within pursuit range.
-- Run node crate-test.cjs to test a touch strike, loot, range, collision, save restoration, chest protection, trust costs, all six fish, healing, dawn restocking, legacy XP conversion and access to all 20 crates.
+- Run node crate-test.cjs to test a touch strike, loot, range, collision, save restoration, chest protection, trust costs, all six fish, healing, dawn restocking, legacy XP conversion and access to all 27 crates, ambush odds and warning directions.
 - Run node horn-test.cjs to verify tonic use on touch, interruption by a block or attack, the evening routine, helmet variants, model exports and axe clearance across 2,610 poses. Portrait captures are in views/horn-*.png.
 - Run node omens-test.cjs to check the ravens against village geometry across a full circuit, daily odds, re-entry, saving, older backups, expiration and the boar’s clearance at 20 and 60 updates per second. See views/omen-*.png.
 - Run node herd-test.cjs to sample all 28 animals during grazing, raids, crate changes, close approaches and nightfall. The test measures the animated cubes at 20 and 60 updates per second and checks clearance against solid objects. Run node lore-test.cjs to check reading, dialogue, combat priority and trust on touch and keyboard. Images are in views/lore-*.png.

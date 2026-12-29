@@ -30,7 +30,7 @@ import {
 } from "./fjord.js";
 import { highPass } from "./peak";
 import { damageFeedback } from "./damage";
-import { createCrates, crateLoot } from "./crates";
+import { createCrates, crateLoot, rollsAmbush } from "./crates";
 import { vermin } from "./pests";
 import { terrain, scatter } from "./terrain";
 import { cloudBanks } from "./atmosphere";
@@ -1741,6 +1741,57 @@ function loseTrust(cost, action) {
   note(action + "  ·  " + (loss ? "−" + loss + " trust" : "Trust at zero"));
   hud();
 }
+// Answer a broken seal with one hunter. Prefer someone already on site.
+// Never pull fighters out of a raid or teleport a visible sentry.
+function ambush() {
+  const gap = (a) => dist(a.x, a.z, player.x, player.z);
+  const free = (a) =>
+    !a.raiding && !a.boarding && !a.withdraw && !a.awake && !a.wind;
+  const local = patrol.find(
+    (a) => free(a) && a.life > 0 && gap(a) <= 12 && clear(a, 0.06),
+  );
+  if (local) {
+    local.awake = true;
+    return true;
+  }
+  const slot =
+    patrol.find(
+      (a) => a.life <= 0 && a.fall >= 7 && !a.raiding && !a.boarding,
+    ) ?? patrol.find((a) => free(a) && a.life === a.full && gap(a) > 55);
+  if (slot) {
+    // Walkable, connected ground behind either shoulder leaves time to turn.
+    flood(Math.round(player.x), Math.round(player.z));
+    const side = rand() < 0.5 ? 1 : -1;
+    for (const radius of [9, 8, 10, 7, 11])
+      for (let j = 0; j < 15; j++) {
+        const angle =
+          yaw + pi + side * (j % 2 ? 1 : -1) * ((Math.floor(j / 2) + 1) * 0.19);
+        const x = Math.round(player.x + radius * sin(angle));
+        const z = Math.round(player.z - radius * cos(angle));
+        const routeLength = steps[idx(x, z)];
+        if (
+          !(routeLength > 0 && routeLength < 24) ||
+          !can(x, z, 0.45) ||
+          actors.some((a) => a.life > 0 && dist(x, z, a.x, a.z) < 2)
+        )
+          continue;
+        const rank = rankAt(
+          pickLevel(
+            level,
+            !patrol.some((a) => a.life > 0 && a.rank.level > level),
+            rand(),
+          ),
+        );
+        spawn(x, z, 0.82 + rand() * 0.12, -1, rank, slot);
+        slot.awake = true;
+        return true;
+      }
+  }
+  // If the roster is busy, alert a resting guard within pursuit range.
+  const nearby = patrol.find((a) => free(a) && a.life > 0 && gap(a) < 24);
+  if (nearby) nearby.awake = true;
+  return !!nearby;
+}
 function breakCrate(crate) {
   if (brokenCrates & crate.bit) return;
   setBrokenCrates(brokenCrates | crate.bit);
@@ -1761,7 +1812,11 @@ function breakCrate(crate) {
     fx.burst(pos, "spark", 8);
     sound(570, 986, 0.24, 0.073);
   }
-  loseTrust(crateCost, item ? "Crate  ·  +1 " + item : "Empty crate");
+  const loot = item ? "Crate  ·  +1 " + item : "Empty crate";
+  if (!crate.viking) return loseTrust(crateCost, loot);
+  const alarm = rollsAmbush() && ambush();
+  hud();
+  note(alarm ? "Ambush!  ·  " + loot : loot + "  ·  No trust lost");
 }
 function contact(crate) {
   hitPending = false;
@@ -1961,6 +2016,7 @@ function menu(kind, site) {
   dismissAtlas?.();
   dismissAtlas = null;
   paused = true;
+  threat.hidden = true;
   unlockMouse();
   audio.hush();
   release();
@@ -2197,9 +2253,9 @@ function menu(kind, site) {
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
-      <p>Breaking a village crate costs ${crateCost} trust, even when empty. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. A red arc around your aim shows which way to turn toward an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts four minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
-      <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 2 / 3 heal · Esc pause</p></details>`,
+      <p>WASD move · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
   }
   if (kind === "pause") {
@@ -2415,7 +2471,13 @@ onkeydown = (e) => {
   if (k === "r") rest();
   if (k === " ") strike();
   if (k === "shift") guard = true;
-  if ("123".includes(k)) use(+k - 1);
+  if (!e.altKey && !e.ctrlKey && !e.metaKey) {
+    const digit = /^(?:Digit|Numpad)([12378])$/.exec(e.code)?.[1] ?? k;
+    if (digit === "7" || digit === "8") {
+      e.preventDefault();
+      use(digit === "7" ? 1 : 2);
+    } else if (/^[123]$/.test(digit)) use(+digit - 1);
+  }
   if ("wasd".includes(k)) start();
 };
 onkeyup = (e) => {
@@ -2619,6 +2681,57 @@ function raiderAI(a, d, dx, dz, face, dt) {
   return false;
 }
 
+const directions = [
+  "Ahead",
+  "Front right",
+  "Right",
+  "Rear right",
+  "Behind",
+  "Rear left",
+  "Left",
+  "Front left",
+];
+const threat = $("threat"),
+  arc = $("bearing"),
+  heading = $("threatDir"),
+  rangeLabel = $("threatRange");
+function warnOfVikings() {
+  let nearest = 12,
+    angle = 0,
+    found = false;
+  if (started && hp && !sea.state.ride) {
+    const island = sea.state.island;
+    for (const a of island ? sea.actors : patrol) {
+      if (
+        island
+          ? a.name !== "Hunter" || !a.active || a.hp <= 0 || a.drop > 0
+          : !a.awake || a.life <= 0 || a.withdraw || a.boarding || a.siege
+      )
+        continue;
+      const dx = a.x - player.x,
+        dz = a.z - player.z;
+      const distance = hypot(dx, dz);
+      if (distance > nearest) continue;
+      const bearing = Math.atan2(dx, -dz) - yaw;
+      // A close enemy already under the crosshair has a charge meter.
+      // Keep warning about an unseen flanker instead.
+      if (distance < 5 && cos(bearing) > 0.94 && (island || !a.tag.hidden))
+        continue;
+      angle = bearing;
+      nearest = distance;
+      found = true;
+    }
+  }
+  if (threat.hidden === found) threat.hidden = !found;
+  if (!found) return;
+  const degree = ((Math.round((angle * 180) / pi) % 360) + 360) % 360;
+  const direction = directions[Math.round(degree / 45) % 8];
+  const meters = Math.max(1, Math.round(nearest)) + " m";
+  if (heading.textContent !== direction) heading.textContent = direction;
+  if (rangeLabel.textContent !== meters) rangeLabel.textContent = meters;
+  const turn = "rotate(" + degree + "deg)";
+  if (arc.style.transform !== turn) arc.style.transform = turn;
+}
 function update(dt) {
   t += dt;
   if (noticeTime > 0 && (noticeTime -= dt) <= 0) $("notice").textContent = "";
@@ -2742,8 +2855,14 @@ function update(dt) {
     if (crate) {
       const label = $("quarry");
       label.hidden = false;
-      const hint = "Crate  ·  Strike  −" + crateCost + " trust";
-      if (label.textContent !== hint) label.textContent = hint;
+      const hint = crate.viking ? "Viking crate" : "Village crate";
+      if (label.firstChild?.textContent !== hint) {
+        label.innerHTML =
+          hint +
+          (crate.viking
+            ? "<span>No trust loss</span><b>Ambush risk</b>"
+            : "<b>−" + crateCost + " trust</b>");
+      }
     }
     if (hitPending && cool <= attackDuration - contactTime + 1e-8)
       contact(crate);
@@ -2921,6 +3040,7 @@ function update(dt) {
             : (carving?.label ?? "Read carving")) +
         (navigator.maxTouchPoints ? "" : "  ·  E");
   }
+  warnOfVikings();
   marks.forEach((e, i) => {
     const a = (i * pi) / 36 - yaw;
     e.style.left = 50 + Math.atan2(sin(a), cos(a)) * 61 + "%";
