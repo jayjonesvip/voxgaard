@@ -127,7 +127,7 @@ export function soundscape(coast, hearths) {
       );
   }
   function murmur(index, number, dx, dz, yaw, owner = "camp") {
-    const sample = owner === "camp" ? camp : town;
+    const sample = owner === "camp" || owner === "pub" ? camp : town;
     hush();
     if (
       !sample ||

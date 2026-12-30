@@ -87,11 +87,11 @@ export function exchange(bag, actor, trust, key, sell) {
   return true;
 }
 export const silverRange = (level, troll) =>
-  troll ? [4, 12] : level < 3 ? [1, 3] : level < 8 ? [3, 6] : [5, 10];
+  troll ? [100,150] : level < 3 ? [1, 3] : level < 8 ? [3, 6] : [5, 10];
 export const rollSilver = ([a, b], random = Math.random) =>
   a + Math.floor(random() * (b - a + 1));
 export const dropLimits = {
-  hacksilver: 12,
+  hacksilver: 150,
   timber: 2,
   fieldstone: 2,
   seeds: 1,

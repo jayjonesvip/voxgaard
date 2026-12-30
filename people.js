@@ -25,6 +25,7 @@ const greetings = {
   Stenvox: "Stenvox. We were on the same side once.",
 };
 
+export const townsfolk=Object.keys(greetings);
 const trustGreeting =
   '<p class="trustGreeting">“The more we trust you, the more we’ll share. First a bit of news, then bread and tonic. Even killing a rat or a snake goes a long way. Bring down a Viking and the whole village hears about it.”</p>' +
   '<p class="trustGains">Trust gained · Rat +1 · Snake +1 · Viking +3</p>';

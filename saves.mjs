@@ -15,6 +15,7 @@ import {
 } from "./wilds.mjs";
 import { shieldX, shieldZ, shieldCapacity } from "./shields.js";
 import { forgeDuration } from "./forge.js";
+import {atPub,pubX,pubZ} from "./wilds.mjs";
 import { trollHealth } from "./trolls.js";
 import { legacyCredit, levelForXP, maxHealth, rankAt } from "./progression.mjs";
 
@@ -29,7 +30,7 @@ import { ranges } from "./wildlife.js";
 import { dens, pestDelay } from "./pests.js";
 import { emptyHome, validHome, yard } from "./homestead";
 import { inBarrows, graveX, graveZ } from "./layout.mjs";
-export const layoutVersion = 12;
+export const layoutVersion = 13;
 export const maxDrops = 64;
 const key = "frostholm.watch.v1";
 export const actorFields = [
@@ -198,7 +199,10 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
     if(s.mourner!==undefined && (!s.mourner || !int(s.mourner.resentment,0,100) || !num(s.mourner.flight,0,6)))return null;
-    // Lift old drops and sleeping trolls clear of the new standing stones.
+    if((s.layout===undefined||s.layout<13)&&Array.isArray(s.drops)&&s.drops.length<=maxDrops){
+ for(const d of [...s.drops,s.troll]) if(d&&atPub(d.x,d.z)&&!position(d.x,d.z)){d.x=pubX;d.z=pubZ+4}
+ }
+ // Lift old drops and sleeping trolls clear of the new standing stones.
     if((s.layout===undefined || s.layout<12) && Array.isArray(s.drops) && s.drops.length<=maxDrops){
       for(const d of [...s.drops,s.troll]){
         if(d&&num(d.x,x0,64)&&num(d.z,z0,136)&&inBarrows(d.x,d.z)&&!position(d.x,d.z)){
@@ -314,12 +318,21 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
             : !inYard(s.x, s.z)))
     )
       return null;
+    const pub=s.pub;
+    if(pub!==undefined&&(!pub||!int(pub.day,-1,dayAt(s.elapsedDay,savedOffset(s)))||
+      typeof pub.paid!=="boolean"||typeof pub.angry!=="boolean"||
+      !num(pub.buff,0,s.elapsedDay+60.01)||!Array.isArray(pub.life)||pub.life.length!==3||
+      !pub.life.every(v=>int(v,0,64))||
+      (pub.positions!==null&&(!Array.isArray(pub.positions)||pub.positions.length!==3||
+        !pub.positions.every(p=>Array.isArray(p)&&p.length===2&&position(p[0],p[1])&&Math.hypot(p[0]-pubX,p[1]-pubZ)<17.1)))))return null;
     const giant = s.troll;
     if (
       giant !== undefined &&
-      (!num(giant?.delay, 0, s.elapsedDay + 45.01) ||
+      ((giant?.health===undefined?!num(giant?.delay,0,s.elapsedDay+45.01):
+ (!int(giant.health,0,trollHealth())||giant.delay!==undefined||
+ (giant.life!==undefined&&(giant.level!==20||giant.life!==giant.health)))) ||
         (giant.life !== undefined &&
-          (!int(giant.level, 3, s.level + 4) ||
+          (!int(giant.level, 3, Math.max(20,s.level + 4)) ||
             !int(giant.life, 1, trollHealth(giant.level)) ||
             !position(giant.x, giant.z) ||
             !num(giant.facing, -4, 4) ||
@@ -338,7 +351,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 7 ||
         s.layout === 8 ||
         s.layout === 9 ||
-        s.layout === 10 || s.layout === 11) &&
+        s.layout === 10 || s.layout === 11 || s.layout===12) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {
@@ -356,7 +369,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
           (p.id !== -1 || vikingGround(x, z)) && free(x, z, w);
         const u = p[kx],
           v = p[kz];
-        if(s.layout===11&&!inBarrows(u,v))return;
+        if(s.layout>=11&&!atPub(u,v)&&(s.layout===12||!inBarrows(u,v)))return;
         if (
           !num(u, x0, x0 + size - 1) ||
           !num(v, z0, z0 + depth - 1) ||
@@ -393,6 +406,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     }
     if (
       !validDeeds(s.deeds) ||
+ (s.legacyLegend!==undefined&&typeof s.legacyLegend!=="boolean") ||
       s.version !== 1 ||
       s.layout !== layoutVersion ||
       (s.wildlife !== undefined && (!Array.isArray(s.wildlife) ||

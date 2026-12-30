@@ -30,6 +30,9 @@ import {
   refreshSeconds,
   giftLimit,
 } from "./gifts.mjs";
+import {crookedHorn} from "./crooked-horn";
+import {hall as buildPub} from "./horn-hall";
+import {pubX,pubZ,atPub} from "./wilds.mjs";
 import { journal } from "./deeds";
 import { icon } from "./icons";
 import { shop, purse } from "./market";
@@ -1179,7 +1182,7 @@ let actors = [],
   carving = null,
   nextPatrolCheck = 0,
   dirty = false;
-function spawn(x, z, size, id, rank = null, slot = null) {
+function spawn(x, z, size, id, rank = null, slot = null, guest = -1) {
   // Recycle the hunters and their scene materials and trails.
   if (slot) {
     band?.stow(slot);
@@ -1203,7 +1206,7 @@ function spawn(x, z, size, id, rank = null, slot = null) {
             friend,
             friend
               ? pick([0x713d22, 0xd39748])
-              : pick([0xb64b18, 0xd55c17, 0xc8601b]),
+              : guest>=0?[0xb64b18,0x352525,0xd8a449,0x927361][guest]:pick([0xb64b18, 0xd55c17, 0xc8601b]),
             friend
               ? [
                   0x227877,
@@ -1299,7 +1302,7 @@ function spawn(x, z, size, id, rank = null, slot = null) {
     skin,
     attackYaw: 0,
     stagger: 0,
-    side: rand() > 0.5 ? 1 : -1,
+    side: guest>=0?1:rand() > 0.5 ? 1 : -1,
     hit: 0,
     awake: false,
     y: ground(x, z),
@@ -1308,7 +1311,8 @@ function spawn(x, z, size, id, rank = null, slot = null) {
   if (slot) {
     Object.assign(slot, state);
     band?.recruit(slot);
-  } else actors.push(state);
+  } else if(guest>=0)return state;
+  else actors.push(state);
 }
 function hunter(x, z, size, level) {
   spawn(x, z, size, -1, rankAt(level));
@@ -1399,7 +1403,7 @@ groundCover({
 // Keep grass and stones clear of the playing board and the fire ring.
 blocks = blocks.filter(
   ([x, , z]) =>
-    !yard(x,z) && !camps.some(([cx, cz]) => abs(cx - x) < 1.75 && abs(cz + 0.57 - z) < 1.77),
+    !atPub(x,z) && !yard(x,z) && !camps.some(([cx, cz]) => abs(cx - x) < 1.75 && abs(cz + 0.57 - z) < 1.77),
 );
 blocks.push(...reliefs);
 reliefs.length = 0;
@@ -1560,6 +1564,7 @@ function blockImpact(cost, wear) {
   else if (before > 50 && pct <= 50) note("Shield worn · " + pct + "% left");
 }
 function startGuard() {
+  if(pub.drinking)return false;
   if (!shieldPoints) {
     note("Broken shield · Visit Stone Bay");
     return false;
@@ -1666,6 +1671,7 @@ let home=emptyHome();
 const homeFires=[];
 const showCottage=cottage({mesh,solid,fires:homeFires});
 showCottage(home);
+buildPub({mesh,solid,fire,ground});
 const memorial = cemetery({mesh,scene,ground,solid,fire,player,people,clear,labels:$("labels")});
 // Cache a walkable voxel grid. Flood from the player when a hunter loses sight.
 const walk = new Uint8Array(stride),
@@ -1756,11 +1762,12 @@ function route(a) {
     }
   return dir;
 }
-const spacing = (a) => (a.friend ? 0.89 : 1.25 + a.size * 1.6);
+const spacing = (a) => (a.pub?1.56:a.friend ? 0.89 : 1.25 + a.size * 1.6);
 function move(a, dx, dz, gap) {
   let valid = (x, z) =>
     can(x, z) &&
     (!a.allowed || a.allowed(x, z)) &&
+    (x>pubX+19||!pub.blocks(a,x,z)) &&
     (abs(x-memorial.point.x)>1 || dist(x,z,memorial.point.x,memorial.point.z)>=min(.84,dist(a.x,a.z,memorial.point.x,memorial.point.z))) &&
     (a !== player ||
       !trolls.actor.life ||
@@ -1865,7 +1872,7 @@ function replenish() {
   nextSpawn = elapsedDay + 14;
   dirty = true;
 }
-const allHearths = [...hearths, [46.5, -92]],
+const allHearths = [...hearths,[pubX+3.55,pubZ+1.22], [46.5, -92]],
   islandFires = [];
 const audio = soundscape(coasts, allHearths),
   sound = audio.tone;
@@ -2124,8 +2131,15 @@ const trolls = forestTrolls({
   fx,
   note,
   harm: receiveBlow,
-  loot(a) { deeds.mark("troll"); spoils.roll(a, a.level, true, charms); },
+  loot(a) { trust=min(100,trust+25);deeds.mark("troll"); spoils.roll(a, a.level, true, charms); },
   gainXP,
+});
+const pub=crookedHorn({mesh,scene,player,camera,ground,audio,combat:raiderAI,pose,clear,deeds,note,dirty:()=>{dirty=true},elapsed:()=>elapsedDay,
+ create:(x,z,size,i)=>spawn(x,z,size,-1,{...rankAt(1),coat:[0x942b1f,0x375767,0x756134,0x294439][i]},null,i),
+ kill(a){
+ kills++;deeds.mark("viking");trust=min(100,trust+3);
+ spoils.spawn("iron",2,a);spoils.roll(a,1,false,charms);gainXP(a.rank.xp);
+ }
 });
 world = environment({
   scene,
@@ -2148,7 +2162,7 @@ let swordSide = 1,
   swordLanded = false,
   queuedCut = false;
 function strike() {
-  if (paused || forging.active || sea.state.ride || energy < 13) return;
+  if (paused || pub.drinking || forging.active || sea.state.ride || energy < 13) return;
   if (cool > 0) {
     // Buffer one deliberate tap before the next cut or the end of recovery.
     const elapsed = attackDuration - cool;
@@ -2258,6 +2272,7 @@ function breakCrate(crate) {
 }
 function contact(crate) {
   hitPending = false;
+ if(pub.hit(yaw,pitch,swordDamage(level,blade))){swordLanded=true;impact=.14;return}
   if (sea.state.island) {
     if (sea.hit(yaw, swordDamage(level, blade), pitch)) {
       swordLanded = true;
@@ -2415,7 +2430,7 @@ function contact(crate) {
   hud();
 }
 function use(i) {
-  if (paused || forging.active) return;
+  if (paused || pub.drinking || forging.active) return;
   if (!i) return strike();
   if (hp >= maxHealth(level)) return note("Already at full health");
   if (i === 1 ? !bread : !tonic) return note("None left");
@@ -2683,7 +2698,7 @@ const conversationMenus = new Set([
   "repair",
 ]);
 function menu(kind, site) {
-  if (forging.active && kind !== "pause") return;
+  if ((forging.active||pub.drinking) && kind !== "pause" && kind!=="dead") return;
   endPortrait();
   fillMenu(kind, site);
   if (!paused) return;
@@ -2700,7 +2715,7 @@ function menu(kind, site) {
       near,
       trust,
       near.personalTrust < 100,
-      near.elder || kind !== "talk" || !!woodWarning(near.id, timeOfDay),
+      near.elder || kind !== "talk" || !!woodWarning(near.id, timeOfDay,trolls.health),
     );
   }
   if (!portrait) return;
@@ -2779,6 +2794,15 @@ function fillMenu(kind, site) {
   delete p.dataset.sheet;
   delete p.dataset.cottage;
   p.scrollTop = 0;
+  if(kind==="pub"){
+   pub.order(p,btn,close,cargo,(cost,heal,free)=>{
+     cargo.hacksilver-=cost;
+     hp=min(maxHealth(level),hp+heal);
+     note(free?"Voxbrand · To the troll slayer!":"Skål! · "+heal+" health");
+     hud();persist();
+   });
+   return;
+  }
   if (kind === "deeds") {
     deeds.show(p,icon);
     resumeButton(p,btn("Back to pause",()=>menu("pause")));
@@ -3142,7 +3166,7 @@ function fillMenu(kind, site) {
     return;
   }
   const warning =
-    kind === "talk" && near ? woodWarning(near.id, timeOfDay) : "";
+    kind === "talk" && near ? woodWarning(near.id, timeOfDay,trolls.health) : "";
   if (kind === "talk" && near && trust <= 25) {
     const [, job] = stories[near.id];
     const reply = near.elder
@@ -3155,7 +3179,7 @@ function fillMenu(kind, site) {
         ][near.id % 4];
     const welcoming = first && people.firstSpeaker(stories[near.id][0]);
     const farewell = warning
-      ? "Stay out of the woods after dusk. Trolls."
+      ? warning
       : welcoming ? "" : reply;
     p.innerHTML =
       greeting(`${first ? "" : job + " · "}${trust} trust`) +
@@ -3243,6 +3267,7 @@ function fillMenu(kind, site) {
       ["people", trust + " trust"],
       ["blade", kills + " defeated"],
     ]);
+    if(deeds.has("troll")&&!deeds.has("mount"))body.insertAdjacentHTML("beforeend","<p>Troll’s head · Face the hearth inside your restored cottage to mount it.</p>");
     const tailor = villager(16),
       smithName = villager(7),
       shieldMaker = villager(12);
@@ -3537,7 +3562,7 @@ function fillMenu(kind, site) {
       <p>Defeat a Viking for 3 trust. Look down and slash rats or snakes for 1 trust each. A label appears when they’re in reach.</p>
       <p>Listen for villagers calling out danger. Foxes, shore crabs and wasp nests earn 1 trust. Wild boars, wolves and giant spiders earn 2. A bear earns 4. Face a charging animal with your shield raised. Deer, rabbits and squirrels are harmless.</p>
       <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
-      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Village workers and Viking camp hands rebuild broken crates during the day. Rebuilt crates stay empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Walk close to glowing loot to collect it. Vikings, the Last Troll and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Village workers and Viking camp hands rebuild broken crates during the day. Rebuilt crates stay empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and may offer a gift at 30. Elders may share keepsakes or healing tonics at 95 trust. Up to three gifts refresh at dawn after 90 seconds of active play.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · F shop · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
@@ -3616,7 +3641,14 @@ function passagePrompt() {
   return focus;
 }
 function interact() {
-  if (paused) return;
+  if (paused||pub.drinking) return;
+  const special=pub.focus(yaw,home);
+  if(special){
+    if(cool>0)return;
+    start();
+    if(special==="Buy a drink")return menu("pub");
+    deeds.mark("mount");audio.tone(185,66,.34);note("Trophy mounted · The Last Troll");persist();return;
+  }
   if (sea.state.ride) return;
   if (passagePrompt()) return menu("passage");
   if (fishTarget && fishTarget === aimFish()) {
@@ -3987,7 +4019,7 @@ function raiderAI(a, d, dx, dz, face, dt) {
   const seen = clear(a, 0.06);
   if (d < 10 && seen) a.awake = true;
   if (!a.awake) return false;
-  if (seen && d < 10) band.recognize(a, elapsedDay, d);
+  if (!a.pub && seen && d < 10) band.recognize(a, elapsedDay, d);
   const { rank } = a;
   if (d > 4 || !seen) a.followUp = false;
   if (a.wind > 0) {
@@ -4075,7 +4107,7 @@ function warnOfVikings() {
     found = false;
   if (started && hp && !sea.state.ride && !inYard(player.x, player.z)) {
     const island = sea.state.island;
-    for (const a of island ? sea.actors : patrol) {
+    for (const a of island ? sea.actors : pub.hostile&&pub.crowd?[...patrol,...pub.crowd]:patrol) {
       if (
         island
           ? a.name !== "Hunter" || !a.active || a.hp <= 0 || a.drop > 0
@@ -4125,6 +4157,7 @@ function warnOfVikings() {
 }
 function update(dt) {
   t += dt;
+  if(pub.drinking){holding=guard=queuedCut=hitPending=false;}
   // Pause world simulation during the handoff. The same fixed clock drives
   // the smith, particles and lighting. Only the last frame grants the tier.
   if (forging.active) {
@@ -4155,6 +4188,7 @@ function update(dt) {
       armor++;
       mailRings = false;
     } else if (shieldWork) {
+      if(craft==="mend")deeds.mark("mend");
       if (!craft) shieldTier++;
       shieldPoints = shieldCapacity[shieldTier];
       refreshShield();
@@ -4203,7 +4237,7 @@ function update(dt) {
   if (guard) queuedCut = false;
   if (
     !sea.state.ride &&
-    (holding || keys[" "] || queuedCut) &&
+    !pub.drinking && (holding || keys[" "] || queuedCut) &&
     !guard &&
     (chain || cool === 0)
   ) {
@@ -4211,7 +4245,7 @@ function update(dt) {
     else queuedCut = false;
   }
   if (cool < 0.1 && !guard)
-    energy = min(100, energy + dt * (charms.ring === "silver" ? 25.3 : 23));
+    energy = min(100, energy + dt * (pub.buff>elapsedDay?1.5:1) * (charms.ring === "silver" ? 25.3 : 23));
   $("energy").style.width = energy + "%";
   $("block").classList.toggle("active", guard);
   let key = (k) => keys[k] || 0;
@@ -4224,7 +4258,7 @@ function update(dt) {
     speed = (dt * pace) / max(1, hypot(f, s));
   if (stick !== null) $("stick").classList.toggle("running", !!running);
   const previousStep = floor(bob / pi);
-  const travelled = sea.state.ride
+  const travelled = sea.state.ride||pub.drinking
     ? 0
     : (away ? sea.move : move)(
         player,
@@ -4298,10 +4332,14 @@ function update(dt) {
       (bridge ? 0.007 * sin(bob * 0.5) * cos(((z - midZ) * pi) / 24) : 0),
     "YXZ",
   );
+  camera.updateMatrixWorld();
+  pub.tick(dt,t,elapsedDay,timeOfDay,level,yaw,home);
+  if(!hp&&paused)return;
   trolls.tick(started ? dt : 0, t, elapsedDay, timeOfDay, level, !!away);
   if (!hp && paused) return;
   sea.tick(dt, t, elapsedDay, timeOfDay, level, yaw, pitch);
-  rig.root.visible = !sea.state.ride;
+  rig.root.visible = !sea.state.ride&&pub.stow<1;
+ rig.root.position.y=-1.5*pub.stow;
   $("hud").classList.toggle("rowing", !!sea.state.ride);
   $("hud").classList.toggle("island", sea.state.island);
   if (away) {
@@ -4344,6 +4382,7 @@ function update(dt) {
       .slice()
       .sort(([a, b], [c, d]) => dist(x, z, a, b) - dist(x, z, c, d))[0];
     $("place").textContent =
+      (pub.inside(x,z)?"The Crooked Horn":null)??
       (yard(x,z)||jetty(x,z) ? "Rope’s End" : null) ??
       (inBarrows(x,z) ? "The Still Stones" : null) ??
       coveName(x, z) ??
@@ -4360,7 +4399,7 @@ function update(dt) {
       if(inBarrows(x,z))deeds.mark("stones");
     }
     const sheltered = inYard(x, z);
-    const alert =
+    const alert = pub.hostile&&!!pub.crowd ||
       trolls.actor.awake ||
       (!sheltered &&
         patrol.some(
@@ -4594,7 +4633,10 @@ function update(dt) {
       $("talk").textContent =
         passage.label + (navigator.maxTouchPoints ? "" : " · E");
   }
-  updateShop(away || passage || sea.state.ride ? null : near);
+  const special=pub.focus(yaw,home);
+  if(special){$("talk").hidden=false;$("talk").textContent=special+(navigator.maxTouchPoints?"":" · E")}
+  if(pub.drinking)$("talk").hidden=true;
+  updateShop(away || passage || sea.state.ride || special ? null : near);
   const ownBed = bedside();
   $("rest").hidden = !ownBed && !privateBed();
   if (!$("rest").hidden) {
@@ -4616,7 +4658,7 @@ function update(dt) {
     shieldPoints === 0,
     runBlend,
   );
-  shield.visible = !sea.state.ride;
+  shield.visible = !sea.state.ride&&pub.stow<1;
   spoils.tick(dt, t, hp > 0 && !sea.state.ride);
   mend(dt);
   updateFalls(t, x, z);
@@ -4675,6 +4717,7 @@ function snapshot() {
     pests: pests.snapshot(),
     wildlife: wild.snapshot(),
     troll: trolls.snapshot(),
+    pub:pub.snapshot(),legacyLegend:deeds.legacy,
     installPack,
     forging: forging.elapsed,
     relicWork: recipes[forging.craft] ? forging.craft : null,
@@ -4842,7 +4885,8 @@ function enterGame(state) {
     for (const a of wild.animals) if (a.until) deeds.mark(a.name.toLowerCase());
   }
   deeds.resetCelebrations($("milestone"));
-  trolls.restore(hp ? state.troll : null);
+  trolls.restore(state.troll,deeds.has("troll"),!hp);
+  pub.restore(state.pub);
   sea.restore(state.passage, elapsedDay);
   memorial.restore(state.mourner);
   spoils.restore(state.drops);

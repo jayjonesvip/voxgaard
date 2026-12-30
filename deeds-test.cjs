@@ -37,7 +37,7 @@ window.completeJournal=()=>{
    deeds.celebrate(.01,true,banner,chime);
    check(banner.hidden,"reward priority");
    deeds.celebrate(.01,false,banner,chime);
-   const step=[7,13,20,26].indexOf(i)+1;
+   const step=[10,19,28,37].indexOf(i)+1;
    check(banner.hidden===!step,"milestone "+i);
    if(step){
      check(banner.textContent.includes(step*25+"%")&&bells.length===(step===4?3:2),"bell and percentage");
@@ -117,14 +117,14 @@ window.campScene=()=>{
       write: false,
       loader: { ".mp3": "base64" },
     }).outputFiles[0].text;
-    await p.addScriptTag({ content: js });
+    await p.addScriptTag({ content: js });assert.deepEqual(errors,[]);
 
     fs.mkdirSync("views", { recursive: true });
     await p.evaluate(() => journalTest());
     await p.tap("#pause");
     await p.screenshot({ path: "views/deeds-pause.png" });
-    await p.getByRole("button", { name: "Deeds 42%" }).tap();
-    assert.equal(await p.locator("[data-deed]").count(), 26);
+    await p.getByRole("button", { name: "Deeds 30%" }).tap();
+    assert.equal(await p.locator("[data-deed]").count(), 37);
     assert.equal(await p.locator("[data-deed].earned").count(), 11);
     await p.screenshot({ path: "views/deeds-top.png" });
     await p.locator("[data-deed=draugr]").scrollIntoViewIfNeeded();
@@ -141,7 +141,7 @@ window.campScene=()=>{
     );
     await p.screenshot({ path: "views/deeds-legend-pause.png" });
     await p.getByRole("button", { name: "Deeds 100%" }).tap();
-    assert.equal(await p.locator(".finished").count(), 5);
+    assert.equal(await p.locator(".finished").count(), 7);
     assert.equal(await p.locator(".legendTitle").count(), 1);
     await p.screenshot({ path: "views/deeds-legend.png" });
     await p.getByText("Back to pause").tap();

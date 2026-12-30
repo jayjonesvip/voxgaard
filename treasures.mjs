@@ -205,7 +205,7 @@ export function forgeTreasure(g, id) {
   g.owned[i] = recipes[id];
 }
 export function dropChance(level, troll) {
-  if (troll) return level >= 8 ? 0.5 : 0.35;
+  if (troll) return 1;
   return level >= 11
     ? 0.2
     : level >= 8
@@ -242,7 +242,7 @@ export function specialDrop(level, troll, gear, pending, random = Math.random) {
         !gear.owned.includes(recipes[id]) &&
         !pending.some((d) => d.kind === id));
   const grade = random();
-  const start = grade < 0.04 ? 3 : grade < 0.16 ? 2 : grade < 0.55 ? 1 : 0;
+  const start = grade < 0.04 ? 3 : grade < 0.16 ? 2 : troll||grade < 0.55 ? 1 : 0;
   for (const i of new Set([start, 0, 1, 2])) {
     const list = pool[i].filter(available);
     if (list.length) return list[Math.floor(random() * list.length)];

@@ -109,8 +109,8 @@ const { chromium } = require("playwright-core"),
       assert(result.columns > 17000 && result.risers > 1000);
       // Includes the expanded coasts at Crowstone and Southwatch.
       assert.equal(result.columns, 34820);
-      // The terraced bank beneath Rope’s End removes 57 vertical faces.
-      assert.equal(result.risers, 26023);
+      // Includes the level foundation and approach to the Crooked Horn.
+      assert.equal(result.risers, 26141);
       assert(result.merged > 0 && result.shaded > 0);
       assert.equal(result.overlaps, 0);
       assert.equal(result.missing, 0);

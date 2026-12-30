@@ -134,8 +134,7 @@ window.showGear=()=>{
     [8, false, 15],
     [10, false, 15],
     [11, false, 20],
-    [4, true, 35],
-    [8, true, 50],
+    [20, true, 100],
   ]) {
     assert.equal(dropChance(lv, troll), pct / 100);
     assert.equal(
@@ -151,7 +150,12 @@ window.showGear=()=>{
         found.add(id);
       }
   }
-  assert.deepEqual(found, new Set(dropIds));
+  // Troll hide is the fallback after the unique drops have been exhausted.
+  const gear=freshGear();
+  gear.owned=["heart","tooth","night","bone"];gear.stones=5;
+  assert.equal(specialDrop(20,true,gear,[],()=>.99),"hide");
+  found.add("hide");
+  assert.deepEqual(found,new Set(dropIds));
   console.log("All drop tiers and models passed");
   const b = await chromium.launch({
     channel: "chrome",

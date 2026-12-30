@@ -1,6 +1,6 @@
 import * as T from "three";
 import { carvings } from "./treasure-models";
-import { items, grades, tints, specialDrop } from "./treasures.mjs";
+import { items, grades, tints, recipes, specialDrop } from "./treasures.mjs";
 import { miniature, gradeColor } from "./treasure-ui";
 import { icon } from "./icons";
 import { maxDrops } from "./saves.mjs";
@@ -401,8 +401,8 @@ export function groundLoot({
       if (first) gear.viking = true;
       const kind = first
         ? "silver"
-        : specialDrop(level, troll, gear, drops, random);
-      this.money(source, silverRange(level, troll), random);
+        : specialDrop(level,troll,gear,drops,random);
+      this.money(source,silverRange(level,troll),random);
       if (!kind) return;
       let { x, z } = source;
       if (!troll) {
@@ -416,6 +416,12 @@ export function groundLoot({
             break;
           }
         }
+      }
+      // One lifetime kill. Keep all three existing crafting paths available.
+      if(troll) for(const [i,id] of ["hide","tooth","bone"].entries()){
+        if(id===kind||gear.owned.includes(id)||gear.owned.includes(recipes[id])||drops.some(d=>d.kind===id))continue;
+        const a=Math.atan2(player.z-z,player.x-x)+1.1+i*1.35,u=x+.75*cos(a),v=z+.75*sin(a);
+        spawn(id,1,open(u,v,.16)&&abs(ground(u,v)-ground(x,z))<=.5?{x:u,z:v}:source);
       }
       spawn(kind, 1, { x, z });
       return kind;

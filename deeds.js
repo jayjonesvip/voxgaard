@@ -1,3 +1,4 @@
+import { townsfolk } from "./people.js";
 import { towns, campMask } from "./layout.mjs";
 import { forgeX, forgeZ } from "./wilds.mjs";
 
@@ -14,7 +15,7 @@ const sections = [
     [
       ["viking", "Defeat a Viking"],
       ["raid", "Stop a village raid"],
-      ["troll", "Slay a forest troll"],
+      ["troll", "Slay the Last Troll"],
       ["wolf", "Defeat a wolf"],
       ["bear", "Bring down a bear"],
     ],
@@ -54,6 +55,32 @@ const sections = [
     ],
   ],
 ];
+const original = sections.flatMap(([, , rows]) => rows.map(([key]) => key));
+sections.push(
+  [
+    "Warrior’s path",
+    "blade",
+    [
+      ["lv5", "Reach level 5"],
+      ["lv10", "Reach level 10"],
+      ["lv20", "Reach level 20"],
+      ["master", "Reforge the King’s sword"],
+      ["mail", "Wear chainmail"],
+      ["mend", "Repair your shield"],
+    ],
+  ],
+  [
+    "Island stories",
+    "horn",
+    [
+      ["faces", "Talk to the townsfolk"],
+      ["mount", "Mount the troll’s head"],
+      ["round", "Visit the pub during morning drinks"],
+      ["mead", "Drink at the Crooked Horn"],
+      ["brawl", "Defeat all three pub Vikings in one morning"],
+    ],
+  ],
+);
 const keys = new Set(sections.flatMap(([, , rows]) => rows.map(([k]) => k)));
 export const validDeeds = (rows) =>
   rows === undefined ||
@@ -63,6 +90,33 @@ export const validDeeds = (rows) =>
     rows.every((k) => keys.has(k)));
 const legend = "Legend of Voxgaard";
 export function journal(changed) {
+  let legacy = false,
+    met = 0,
+    level = 1;
+  function progress(k) {
+    const target =
+      k === "faces"
+        ? townsfolk.length
+        : k.startsWith("lv")
+          ? Number(k.slice(2))
+          : 0;
+    if (!target) return "";
+    const n = done.has(k)
+      ? target
+      : Math.min(target, k === "faces" ? met : level);
+    const pc = Math.round((100 * n) / target);
+    return (
+      '<div class="deedProgress"><div class="gauge gold"><i style="width:' +
+      pc +
+      '%"></i></div><span>' +
+      n +
+      " / " +
+      target +
+      " · " +
+      pc +
+      "%</span></div>"
+    );
+  }
   const percent = () => Math.round((100 * done.size) / keys.size);
   const tier = () => Math.floor((4 * done.size) / keys.size);
   let announced = 0,
@@ -102,7 +156,7 @@ export function journal(changed) {
     if (final) audio.tone(392, 391, 1.65, 0.085);
   }
   function title() {
-    return done.size === keys.size
+    return legacy || done.size === keys.size
       ? '<div class="legendTitle">' + legend + "</div>"
       : "";
   }
@@ -120,6 +174,8 @@ export function journal(changed) {
   }
   // These milestones can also be inferred from a pre-journal save.
   function record({
+    level: lv,
+    met: names,
     blade,
     shieldTier,
     armor,
@@ -133,6 +189,13 @@ export function journal(changed) {
     troll,
     village,
   }) {
+    level = lv || 1;
+    met = townsfolk.filter((name) => names?.includes(name)).length;
+    if (met === townsfolk.length) mark("faces");
+    for (const n of [5, 10, 20]) if (level >= n) mark("lv" + n);
+    if (blade >= 4) mark("master");
+    if (armor >= 3) mark("mail");
+    if (troll?.health === 0) mark("troll");
     if (kills > Number(!!passage?.slain)) mark("viking");
     if (takenFish || passage?.taken & 16) mark("fish");
     if ((brokenCrates | repairedCrates) & campMask) mark("crate");
@@ -159,6 +222,7 @@ export function journal(changed) {
   function restore(state) {
     done.clear();
     for (const k of state.deeds ?? []) done.add(k);
+    legacy = state.legacyLegend ?? original.every((k) => done.has(k));
     record(state);
   }
   function show(panel, icon) {
@@ -199,7 +263,10 @@ export function journal(changed) {
                   '"><i role="img" aria-label="' +
                   (done.has(k) ? "Completed" : "Incomplete") +
                   '"></i>' +
+                  '<div style="flex:1">' +
                   label +
+                  progress(k) +
+                  "</div>" +
                   "</li>",
               )
               .join("") +
@@ -211,6 +278,10 @@ export function journal(changed) {
   }
   return {
     mark,
+    has: (k) => done.has(k),
+    get legacy() {
+      return legacy;
+    },
     visit,
     show,
     restore,

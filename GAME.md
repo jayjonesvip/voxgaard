@@ -2,7 +2,7 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
-Choose **Pause → Deeds** to see 26 optional milestones. Visits and deeds check off automatically and stay in your save and backups. Older saves get credit where past progress can be verified. The percentage on Pause tracks all 26 deeds. Finished categories get a gold check. A brief banner and chime celebrate crossing 25%, 50%, 75% and 100%. Finishing every deed earns the title **Legend of Voxgaard** in Pause and Deeds. New Game clears the list and title.
+Choose **Pause → Deeds** to see 37 optional milestones. Visits and deeds check off automatically and stay in your save and backups. Older saves get credit where past progress can be verified. The percentage on Pause tracks all 37 deeds. Finished categories get a gold check. A brief banner and chime celebrate crossing 25%, 50%, 75% and 100%. Finishing every deed earns the title **Legend of Voxgaard** in Pause and Deeds. Players who finished the original 26 keep their title. New Game clears the list and title. The townsfolk counter tracks 22 introductions, including Skarvik residents. Overheard names and the pub crew do not count.
 
 Walk with WASD or push the stick about halfway. Hold V while moving or push the stick to the rim to run. The rim lights up while running. Walking covers 2.4 metres per second and running covers 4.8. Guarding limits movement to 2 metres per second.
 
@@ -80,7 +80,7 @@ Accept up to three gifts across Voxgaard, one per giver. Each person has a fixed
 
 ## Gather and trade
 
-Approach cut logs, rock piles, bright ore or green-tied seed pouches. Tap Gather or press E. Each spot replenishes at dawn. Vikings drop 1–3 hacksilver at levels 1–2, 3–6 at levels 3–7 and 5–10 from level 8. Trolls carry 4–12. Relics are rolled separately.
+Approach cut logs, rock piles, bright ore or green-tied seed pouches. Tap Gather or press E. Each spot replenishes at dawn. Vikings drop 1–3 hacksilver at levels 1–2, 3–6 at levels 3–7 and 5–10 from level 8. The Last Troll carries 100–150. Relics are rolled separately.
 
 The hacksilver icon marks merchants within five metres. Approach and tap Shop or press F to buy and sell at 26 trust. Talk (E) handles introductions, stories and crafting separately. Buy from a villager’s specialty or sell spare supplies. Buy prices start 25% above standard, reach standard at 50 trust and fall 10% at 75 or 20% at 90, rounded to the nearest piece. Merchants pay 25%, 50%, 60% or 70% of base value respectively, rounded down. A leather roll replaces one iron when stitching leather or hardened armor. Run node economy-test.cjs to check trade, gathering, saves and restoration order.
 
@@ -140,7 +140,11 @@ Voxgaard spans 233 metres east to west and 265 metres north to south. The terrai
 
 Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Voxjar works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. He takes your blade and returns it after five hammer strikes. An interrupted upgrade resumes from the last autosave. Vikings keep clear of the forge yard. If you hurt him, he needs until dawn to forgive you.
 
-Forest trolls hunt from 18:00 until 06:00. They are two to four levels above you, can outrun you and hit hard. Stay on the roads or rest until dawn. Villagers start warning you at 16:00.
+The Last Troll hunts wooded ground from 18:00 until 06:00. He is level 20, with 2,500 HP. Wounds persist even if you die, rest, travel or reload. The troll deals 85–110 damage before armor. His attacks accelerate as his health falls. Stay on the roads to escape. Slaying him earns 1,000 XP and up to 25 trust. He never returns. Face the hearth inside restored Rope’s End and interact to mount his head. Earlier saves with a troll kill already qualify.
+
+The Crooked Horn stands on the western trail near Crowstone’s stone circle. Three level 1 Vikings drink there from 06:00 to 11:00. You can watch through the windows safely. Entering at levels 1–2 provokes them. At levels 3–5 they watch you. Above 5 they glance up and return to their horns. Striking one starts a group fight at any level. They return next morning.
+
+Face Voxbrand at the counter when the hall is peaceful. Small ale costs 2 hacksilver for 15 health, mead costs 5 for 35, and Crowstone Reserve costs 10 for 50 and adds 50% stamina recovery for a minute. Payment and healing happen together when the horn is set down. After the troll falls, one drink is free.
 
 ## Village voices
 
@@ -203,7 +207,7 @@ Walk within 1.55 metres of glowing loot to collect it. White marks ordinary supp
 
 ### Relics and rare drops
 
-Your first Viking always drops a Silver arm ring alongside two iron. Equip it under Relics for 10% faster stamina recovery. Subsequent Vikings can leave an extra item alongside their two iron. The odds rise from 2% at levels 1–2 to 5% at 3–4, 10% at 5–7, 15% at 8–10 and 20% above that. Skarvik hunters use the player’s level. Trolls have a 35% chance below level 8 and a 50% chance from level 8. Four percent of successful rolls try for a legendary item. Once a unique item has dropped, other finds replace repeats. Whetstones can stack and Stonehearts add 5 permanent health each up to 25.
+Your first Viking always drops a Silver arm ring alongside two iron. Equip it under Relics for 10% faster stamina recovery. Subsequent Vikings can leave an extra item alongside their two iron. The odds rise from 2% at levels 1–2 to 5% at 3–4, 10% at 5–7, 15% at 8–10 and 20% above that. Skarvik hunters use the player’s level. The Last Troll drops a guaranteed special item along with any missing troll crafting materials. Four percent of successful rolls try for a legendary item. Once a unique item has dropped, other finds replace repeats. Whetstones can stack and Stonehearts add 5 permanent health each up to 25.
 
 Open Inventory, then All relics & materials. Equip one ring, one necklace and one cloak. Passive effects apply as soon as you pick up the item. A whetstone adds 15% damage for one day. A worn Severed Knot saves you from one lethal blow per dawn. At 75 trust, show the four Cut Rope relics to any village elder who is willing to talk. The Ferryman’s Coin keeps Jayvox on his midday and evening schedule every day. You still need Torvox’s introduction and 85 trust.
 

@@ -1,14 +1,22 @@
-import { hoursAt } from "./calendar.mjs";
 import * as T from "three";
 const { sin, cos, hypot, max, min, round, atan2, floor } = Math;
 import { forgeX, forgeZ } from "./wilds.mjs";
 export const trollNight = (h) => h >= 18 || h < 6;
-export const trollHealth = (level) => 158 + level * 22;
+export const trollHealth = () => 2500;
+export const lastTrollLevel = 20;
 
-export function woodWarning(id, h) {
+export function woodWarning(id, h, health = 2500) {
+  if (!health)
+    return id % 3 === 1
+      ? "The woods have gone quiet since you slew the last troll. Even the deer have come back."
+      : "";
+  if (health <= 625)
+    return "The last troll limps now. Mind that second swing when it roars.";
+  if (health < 2500)
+    return "Something wounded the great troll. We heard it howling all night.";
   if (h < 16 && h >= 6) return "";
   return [
-    "When the sun goes down, keep to the road. The trolls won’t follow you onto it.",
+    "When the sun goes down, keep to the road. The last troll won’t follow you onto it.",
     "I heard a troll break a pine last night. Keep to the village until dawn.",
     "Those two lights between the trees? A troll’s eyes. Run for the road before it gets your scent.",
     "I’ve seen a troll outrun a deer. If you hear it in the woods, get back to the village.",
@@ -110,6 +118,40 @@ function forestGiant(mesh, scene) {
         s * 0.2,
       ]);
   }
+  const wounds = mesh(
+    [
+      ...[0, 1, 2, 3, 4].map((i) => [
+        -0.29 + 0.034 * i,
+        2.45 - 0.055 * i,
+        i === 0 ? 0.664 : 0.775,
+        0.05,
+        0.077,
+        0.039,
+        0xa6573d,
+        -0.4,
+      ]),
+      ...[0, 1, 2].map((i) => [
+        0.3 + 0.06 * i,
+        1.82 - 0.076 * i,
+        0.323,
+        0.078,
+        0.11,
+        0.04,
+        0x9d4e39,
+        -0.47,
+      ]),
+      [-0.47, 1.9, 0.28, 0.23, 0.34, 0.09, 0x44342b, -0.18],
+      [-0.47, 2, 0.34, 0.13, 0.055, 0.04, 0xbda173],
+    ],
+    chest,
+  );
+  for (const s of [-1, 1])
+    body.push(
+      [s * 0.27, 2.158, 0.8, 0.057, 0.12, 0.065, bone, s * 0.16],
+      [s * 0.55, 2.14, -0.06, 0.37, 0.16, 0.69, 0x443b37, s * -0.24],
+      [s * 0.62, 2.23, 0.12, 0.235, 0.085, 0.33, 0xbd904a, s * -0.24],
+      [s * 0.63, 2.3, 0.04, 0.09, 0.22, 0.1, bone, -s * 0.32],
+    );
   mesh(body, chest);
   mesh(eyes, chest, false, new T.MeshBasicMaterial({ color: 0xffffff }));
   return {
@@ -123,12 +165,19 @@ function forestGiant(mesh, scene) {
       const slam = max(0, (a.wait - 0.72) / 0.26);
       root.position.set(a.x, a.y, a.z);
       root.rotation.set(0, a.facing, 0);
-      root.scale.setScalar(1 + 0.025 * ((a.level - 1) % 3));
+      wounds.visible = a.life <= 1875;
+      const rage = a.life <= 625,
+        breath = a.life <= 1250 ? 0.046 * sin(5 * t) : 0;
+      root.scale.setScalar(1.09);
       chest.position.y =
-        0.037 * Math.abs(gait) + 0.023 * sin(t * 3) - 0.55 * fall;
+        breath + 0.037 * Math.abs(gait) + 0.023 * sin(t * 3) - 0.55 * fall;
       chest.rotation.x =
-        0.04 - 0.16 * lift + 0.24 * slam - 0.35 * a.hit + fall * 1.1;
-      chest.rotation.z = gait * 0.049;
+        (rage ? 0.13 : 0.04) -
+        0.16 * lift +
+        0.24 * slam -
+        0.35 * a.hit +
+        fall * 1.1;
+      chest.rotation.z = gait * (rage ? 0.14 : 0.049);
       for (const { leg, arm, s } of limbs) {
         leg.rotation.x = gait * s * 0.53;
         arm.rotation.x = -0.16 + gait * s * 0.62 - 2.32 * lift - 0.74 * slam;
@@ -197,7 +246,8 @@ export function forestTrolls({
   tag.innerHTML = "<span></span><div></div><em></em>";
   document.getElementById("labels").append(tag);
   const a = { life: 0, fall: 0, size: 0.7, allowed: inside, awake: false };
-  let delay = 0,
+  let health = trollHealth(),
+    roar = 0,
     checkIn = 0;
   function hide() {
     rig.root.visible = false;
@@ -206,12 +256,12 @@ export function forestTrolls({
     a.awake = false;
     a.navigation = null;
   }
-  function place(x, z, level) {
+  function place(x, z, level = lastTrollLevel) {
     Object.assign(a, {
       x,
       z,
       level,
-      life: trollHealth(level),
+      life: health,
       y: ground(x, z),
       facing: atan2(player.x - x, player.z - z),
       wait: 0.65,
@@ -223,7 +273,7 @@ export function forestTrolls({
       awake: true,
       navigation: null,
     });
-    tag.firstChild.textContent = "LV " + level + " · Forest troll";
+    tag.firstChild.textContent = "LV " + level + " · The Last Troll";
     rig.root.visible = true;
   }
   // Search outward on connected forest ground. Keep the queue local to the
@@ -232,7 +282,7 @@ export function forestTrolls({
     center = 480,
     queue = new Uint16Array(span * span),
     visited = new Uint8Array(span * span);
-  function emerge(level, elapsed) {
+  function emerge(elapsed) {
     const px = round(player.x),
       pz = round(player.z);
     visited.fill(0);
@@ -283,11 +333,7 @@ export function forestTrolls({
       }
     }
     if (!best) return;
-    place(
-      bx,
-      bz,
-      level + 2 + (Math.abs(bx + 3 * bz + floor((hoursAt(elapsed) - 8) / 24)) % 3),
-    );
+    place(bx, bz);
     audio.brush(440, 64, 0.86, 0.32);
     audio.tone(103, 39, 0.74, 0.27);
     note("A troll is hunting you · Find a road");
@@ -306,14 +352,14 @@ export function forestTrolls({
         else rig.pose(a, t, dt, 0);
         return;
       }
-      if (!wild || elapsed < delay || !dt) {
+      if (!wild || !health || !dt) {
         checkIn = 0;
         return;
       }
       checkIn += dt;
       if (checkIn < 1.5) return;
       checkIn = 0;
-      emerge(level, elapsed);
+      emerge(elapsed);
       if (!a.life) return;
     }
     const dx = player.x - a.x,
@@ -329,6 +375,13 @@ export function forestTrolls({
       hide();
       return;
     }
+    roar -= dt;
+    if (a.life <= 1250 && roar <= 0) {
+      const rage = a.life <= 625;
+      audio.brush(rage ? 520 : 240, 62, rage ? 0.92 : 0.48, 0.19);
+      audio.tone(rage ? 121 : 66, 37, rage ? 0.9 : 0.46, 0.13);
+      roar = rage ? 4.5 : 2.9;
+    }
     a.hit = max(0, a.hit - dt);
     a.wait = max(0, a.wait - dt);
     const oldX = a.x,
@@ -341,14 +394,14 @@ export function forestTrolls({
     } else if (a.wind > 0) {
       a.wind = max(0, a.wind - dt);
       if (a.wind === 0) {
-        a.wait = 0.98;
+        a.wait = a.life <= 625 ? 0.46 : a.life <= 1250 ? 0.72 : 0.98;
         audio.brush(340, 55, 0.32, 0.27);
         if (
           d < 3.45 &&
           seen &&
           dx * sin(a.facing) + dz * cos(a.facing) > 0.55 * d
         )
-          harm(a, 36 + 4 * a.level, 29);
+          harm(a, a.life <= 625 ? 110 : a.life <= 1250 ? 98 : 85, 29);
       }
     } else {
       a.facing = atan2(dx, dz);
@@ -359,7 +412,7 @@ export function forestTrolls({
             player.x,
             player.z,
             dt,
-            min(6.7, 5.3 + 0.12 * a.level),
+            a.life <= 625 ? 5.9 : 6.7,
             2.55,
             seen,
           );
@@ -379,7 +432,7 @@ export function forestTrolls({
       tag.hidden = true;
       return;
     }
-    point.set(a.x, a.y + 2.83, a.z).project(camera);
+    point.set(a.x, a.y + 3.04, a.z).project(camera);
     tag.hidden = point.z > 1 || Math.abs(point.x) > 1 || !clear(a);
     if (tag.hidden) return;
     tag.style.left = (1 + point.x) * 50 + "%";
@@ -388,7 +441,8 @@ export function forestTrolls({
     tag.lastChild.style.width = (a.wind ? 100 * (1 - a.wind / 0.66) : 0) + "%";
   }
   function hit(damage, elapsed) {
-    a.life = max(0, a.life - damage);
+    if (!a.life || !health) return;
+    health = a.life = max(0, a.life - damage);
     a.hit = 0.25;
     audio.brush(1370, 108, 0.16, 0.26);
     fx.burst(new T.Vector3(a.x, a.y + 1.4, a.z), "dust", 9);
@@ -397,33 +451,51 @@ export function forestTrolls({
       a.awake = false;
       a.fall = 1;
       tag.hidden = true;
-      delay = elapsed + 45;
+      health = 0;
       audio.tone(89, 28, 0.82, 0.33);
-      note("Forest troll defeated");
+      note("Last troll slain · +25 trust · Trophy at Rope’s End");
       loot(a);
-      gainXP(60);
+      gainXP(1000);
     }
   }
   function snapshot() {
-    const state = { delay };
+    const state = { health };
     if (a.life > 0)
       for (const k of ["x", "z", "life", "level", "wind", "wait", "facing"])
         state[k] = a[k];
     return state;
   }
-  function restore(s) {
+  function restore(s, dead = false, retreat = false) {
     hide();
-    delay = s?.delay ?? 0;
+    health =
+      dead || s?.delay > 0
+        ? 0
+        : (s?.health ??
+          (s?.life
+            ? Math.max(1, Math.round((2500 * s.life) / (158 + s.level * 22)))
+            : 2500));
+    roar = 0;
     checkIn = 0;
-    if (s?.life && inside(s.x, s.z)) {
-      place(s.x, s.z, s.level);
+    if (!retreat && health && s?.life && inside(s.x, s.z)) {
+      place(s.x, s.z);
       Object.assign(a, {
-        life: s.life,
+        life: health,
         wind: s.wind,
         wait: s.wait,
         facing: s.facing,
       });
     }
   }
-  return { tick, hit, label, snapshot, restore, inside, actor: a };
+  return {
+    get health() {
+      return health;
+    },
+    tick,
+    hit,
+    label,
+    snapshot,
+    restore,
+    inside,
+    actor: a,
+  };
 }

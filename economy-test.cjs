@@ -169,7 +169,7 @@ window.sheet=i=>{
       [1, false, 1, 3],
       [3, false, 3, 6],
       [8, false, 5, 10],
-      [1, true, 4, 12],
+      [20, true, 100, 150],
     ]) {
       const range = silverRange(level, troll);
       assert.equal(

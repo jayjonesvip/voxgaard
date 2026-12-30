@@ -457,6 +457,8 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 #panel[data-sheet] .pauseActions button{font-size:clamp(14px,4.1vw,17px);gap:5px;flex:1;padding-inline:2px}
 #panel[data-sheet] .pauseActions button:nth-child(2):not(:last-child){flex:.78}
 .pauseActions svg{max-width:16px}
+.deedProgress{display:flex;align-items:center;gap:10px;font:14px Barlow;color:#e6c48c;margin-top:4px}
+.deedProgress .gauge{flex:1;margin:0}
 .deedPercent{color:var(--gold);font-size:.93em}
 #panel[data-sheet] .pauseActions button:has(.deedPercent){flex:.9}
 @media(max-width:370px){#panel[data-sheet] .pauseActions button:has(.deedPercent){flex-direction:column;gap:0;line-height:1.05}}
@@ -479,10 +481,10 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 #panel[data-sheet=deeds] ul{list-style:none;padding:0;margin:0;border:1px solid #e1c08638;border-radius:5px;background:#07182160}
 #panel[data-sheet=deeds] li{display:flex;align-items:center;gap:11px;padding:9px 12px;text-align:left}
 #panel[data-sheet=deeds] li+li{border-top:1px solid #daac6630}
-[data-deed] i{display:grid;place-items:center;width:18px;height:18px;border:1px solid #b99a65;border-radius:3px;background:#10212a}
+[data-deed]>i{display:grid;place-items:center;width:18px;height:18px;border:1px solid #b99a65;border-radius:3px;background:#10212a}
 [data-deed].earned{color:#9ce7cf;background:#2b82641a}
-[data-deed].earned i{border-color:#91e0c6;background:#20725f}
-[data-deed].earned i:before{content:"";width:5px;height:10px;transform:translateY(-1px) rotate(42deg);border:solid #ebfff1;border-width:0 2px 2px 0}
+[data-deed].earned>i{border-color:#91e0c6;background:#20725f}
+[data-deed].earned>i:before{content:"";width:5px;height:10px;transform:translateY(-1px) rotate(42deg);border:solid #ebfff1;border-width:0 2px 2px 0}
 #panel[data-sheet] #settings{gap:0;overflow:hidden;margin-bottom:5px}
 #panel[data-sheet] #settings p{font:16px Barlow;color:var(--soft);margin:0 0 7px}
 #panel[data-sheet] #settings button{border-radius:0;font:16px Barlow;min-height:41px;border-color:#bc9f6b80}

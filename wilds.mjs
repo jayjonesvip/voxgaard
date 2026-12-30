@@ -17,6 +17,8 @@ export const southTrail = (z) =>
     : z >= 98
       ? max(-67, -63 - (z - 98))
       : -63 + 5 * sin((z - 64) * 0.095);
+export const pubX=-145,pubZ=-10;
+export const atPub=(x,z)=>abs(x-pubX)<6.6&&abs(z-pubZ)<5.5;
 export const forgeX = -60,
   forgeZ = 98;
 export const southHomes = [
@@ -56,6 +58,8 @@ export function extend(x, z, base, raw) {
     floor(min(shore * 0.56, -base * 0.55 + max(0, -raw - 8) * 0.25, hills)),
   );
   const rim = max(0, -74 - x, x + 51, 83 - z, z - 102);
+  const ramp=max(0,abs(x-pubX)-6,abs(z-pubZ)-6);
+ if(ramp<9)return max(11-ramp,min(11+ramp,h));
   return rim < 6 ? min(5 + rim, max(5 - rim, h)) : h;
 }
 export function trailDistance(x, z) {
@@ -112,7 +116,7 @@ export function outcrops({ pine, ground, solid, box, scatter }) {
   for (let x = x0 + 2; x < 25; x += 2)
     for (let z = -66; z < 126; z += 2) {
       if (
-        (x >= -77 && x <= -48 && z >= 80 && z <= 102) ||
+        atPub(x,z)|| (x >= -77 && x <= -48 && z >= 80 && z <= 102) ||
         (x >= -123 && z <= 75) ||
         ground(x, z) < 0.5 ||
         trailDistance(x, z) < 3 ||

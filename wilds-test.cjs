@@ -154,10 +154,10 @@ window.checkWilds=()=>{
  enterGame(initial);near=actors.find(a=>a.friend&&!a.elder&&a!==smith);timeOfDay=17;menu("talk");check(/troll/i.test($("panel").innerText),"warning");close();
  enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=125;timeOfDay=18;started=true;update(0);
  const a=trolls.actor,run=(h,n)=>{for(let j=0;j<n;j++)trolls.tick(1/60,t,elapsedDay,h,level,false)};
- run(17.99,120);check(!a.life,"daytime");run(18,100);check(a.life&&a.level>=level+2&&a.level<=level+4,"dusk");
+ run(17.99,120);check(!a.life,"daytime");run(18,100);check(a.life&&a.level===20&&a.life===2500,"dusk");
  const health=a.life;trolls.hit(1,elapsedDay);load();check(a.life===health-1,"troll restore");
  run(5.99,1);check(a.life,"before dawn");run(6,1);check(!a.life,"dawn");
- run(21,100);check(a.life,"night");
+ run(21,100);check(a.life===health-1,"night");
  const d=()=>hypot(a.x-player.x,a.z-player.z);
  for(let i=0;i<600&&!a.wind;i++)run(21,1);
  check(a.wind>0&&d()<3,"pursuit");yaw=Math.atan2(a.x-player.x,player.z-a.z);
