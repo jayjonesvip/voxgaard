@@ -57,6 +57,7 @@ export function conversation(
     ...arm.children,
     ...off.children,
     ...(actor.fishingGear ?? []),
+    ...(actor.gear?.[0]?.work ? [actor.gear[0]] : []),
   ].filter((m) => m.visible);
   const base = body.instanceMatrix.array.slice();
   const head = [],
@@ -137,6 +138,15 @@ export function conversation(
           reach = (1.13 + 0.09 * beat) * greet;
         }
       }
+    }
+    if (actor.mourning && !grudge) {
+      mood="mourning";
+      reach=.56+.22*bow;
+      spread=-.29;
+      lean=.035;
+      tilt=.06;
+      turn=-.12*greet;
+      nod=.055+.16*bow+.04*beat;
     }
     try {
       root.quaternion.copy(local);

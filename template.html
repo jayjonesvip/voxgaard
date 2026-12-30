@@ -331,7 +331,16 @@ details{margin:12px 0}summary{cursor:pointer;color:#ffe2ad}#panel .resume{backgr
 .atlas{display:flex;flex-direction:column;height:calc(100dvh - 20px - env(safe-area-inset-bottom));max-height:min(1200px,calc(133vw + 92px));gap:5px;padding:2px;justify-content:center}
 .atlas .mapView{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none;min-height:0}
 .mapView canvas{position:absolute;inset:0 auto auto 0;touch-action:none}
-.mapView:active{cursor:grabbing}.mapKey{text-align:center;font-size:clamp(13px,4vw,16px);color:#e7dac0;line-height:1.45}.mapExtent{font-size:clamp(17px,5.3vw,22px);color:#ffe2a9}.mapKey i{display:inline-block;background:#00adbd;border-radius:50%;width:11px;height:11px;border:1px solid #fffcd7}
+.mapView:active{cursor:grabbing}.mapKey{text-align:center;font-size:clamp(13px,4vw,16px);color:#e7dac0;line-height:1.45}.mapExtent{font-size:clamp(17px,5.3vw,22px);color:#ffe2a9}.mapKey i{display:inline-block;width:14px;vertical-align:-4px}
+.skarvikMap{position:relative;border:1px solid #947846}
+.playerPin{position:absolute;width:28px;height:35px;transform:translate(-50%,-100%);pointer-events:none}
+.playerPin svg,.mapKey i svg{display:block;width:100%;height:auto}
+.playerPin svg{position:relative;filter:drop-shadow(0 2px 2px #02191e) drop-shadow(0 0 5px #00ffee)}
+.playerPin::before,.playerPin::after{content:"";position:absolute;left:50%;top:100%;border-radius:50%;transform:translate(-50%,-50%)}
+.playerPin::before{width:8px;height:8px;background:#36ffee;border:2px solid #10323b;box-shadow:0 0 0 1px #fff3c5,0 0 10px 4px #04e6df}
+.playerPin::after{width:18px;height:18px;border:2px solid #a5fff6;box-shadow:0 0 6px #00ffe1,inset 0 0 5px #00ffe1}
+@media(prefers-reduced-motion:no-preference){.playerPin::after{animation:mapPulse 2.2s ease-out infinite}}
+@keyframes mapPulse{from{transform:translate(-50%,-50%) scale(.65);opacity:1}to{transform:translate(-50%,-50%) scale(2.15);opacity:0}}
 .mapTools{display:flex;gap:4px;align-items:center;justify-content:center}
 #panel .mapTools button{width:auto;padding:7px 3px;flex:1;min-width:35px;min-height:42px;margin:0}
 #panel .mapTools button:last-child{flex:1.65}

@@ -111,13 +111,27 @@ window.home=()=>enterGame(initial);
     await photo("atlas");
     const sheet = p.locator(".mapView canvas");
     const home = await sheet.boundingBox();
+    const pin = p.locator(".mapView .playerPin");
+    const anchor = await pin.boundingBox();
+    const checkPin = async () => {
+      const box = await pin.boundingBox(), map = await sheet.boundingBox();
+      assert.equal(box.width,anchor.width);
+      assert.equal(box.height,anchor.height);
+      for(const [axis,size,f] of [["x","width",.5],["y","height",1]]) {
+        const ratio = (anchor[axis]+f*anchor[size]-home[axis])/home[size];
+        assert.ok(Math.abs(box[axis]+f*box[size]-map[axis]-ratio*map[size])<1);
+      }
+    };
     await tap("Zoom in");
+    await checkPin();
+    await photo("marker-zoom");
     const closeUp = await sheet.boundingBox();
     assert.ok(closeUp.width > home.width * 1.45);
     await p.mouse.move(206, 355);
     await p.mouse.down();
     await p.mouse.move(144, 334, { steps: 3 });
     await p.mouse.up();
+    await checkPin();
     assert.ok((await sheet.boundingBox()).x < closeUp.x - 15);
     await tap("Fit island");
     assert.deepEqual(await sheet.boundingBox(), home);
@@ -135,6 +149,7 @@ window.home=()=>enterGame(initial);
     await p.waitForFunction(
       () => parseFloat(document.querySelector(".mapTools output").value) > 145,
     );
+    await checkPin();
     await tap("Fit island");
     await p.setViewportSize({ width: 844, height: 390 });
     await p.waitForFunction(

@@ -29,6 +29,7 @@ export function livestock(ctx) {
         dz = z - b.z;
       return b !== a && dx * dx + dz * dz < (a.radius + b.radius) ** 2;
     }
+    if (ctx.wildAt?.(x,z,a.radius)) return false;
     if (visitor?.group.visible && overlaps(visitor)) return false;
     for (const b of herd) if (overlaps(b)) return false;
     return true;
@@ -280,6 +281,13 @@ export function livestock(ctx) {
       a.driver = null;
       group.visible = d < 38;
       if (!group.visible) continue;
+      if (a.carrier) {
+        const fox=a.carrier;
+        group.position.set(fox.x+.73*sin(fox.angle),ground(fox.x,fox.z)+.11,fox.z+.73*cos(fox.angle));
+        group.rotation.y=fox.angle+PI/2;
+        skull.rotation.x=.3*sin(12*t);
+        continue;
+      }
       // Loading another save may restore a crate underneath a roaming animal.
       if (!open(a, a.x, a.z) && !place(a)) {
         group.visible = false;
@@ -355,6 +363,27 @@ export function livestock(ctx) {
     restore: legends.restore,
     occupies(c) {
       return herd.some(b=>b.group.visible && Math.abs(b.x-c.x)<.34+b.radius && Math.abs(b.z-c.z)<.34+b.radius);
+    },
+    dropHen(b,fox) {
+      // Look for clear ground at the fox's muzzle, then either side.
+      for(const turn of [0,.9,-.9,1.8,-1.8,Math.PI]){
+        const x=fox.x+.86*sin(fox.angle+turn),z=fox.z+.86*cos(fox.angle+turn);
+        if(!open(b,x,z)||!spaced(b,x,z))continue;
+        b.x=x;b.z=z;b.scan=0;
+        break;
+      }
+    },
+    stockAt(x,z,r) {
+      return herd.some(b=>!b.carrier && Math.abs(x-b.x)<r+b.radius && hypot(x-b.x,z-b.z)<r+b.radius);
+    },
+    quarry(a, kind) {
+      let closest, best = 10;
+      for (const b of herd) {
+        if (b.group.name !== kind) continue;
+        const d = hypot(b.x-a.x,b.z-a.z);
+        if (d < best) { best=d; closest=b; }
+      }
+      return closest;
     },
     stock(a) {
       return herd

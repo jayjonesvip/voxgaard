@@ -3,6 +3,7 @@ import * as T from "three";
 // Brow lift and slope, eye opening, mouth width, mouth opening, smile, teeth.
 // Units match the Blockbench figures. Positive slopes pinch the brow inward.
 const poses = {
+  mourning: [0.06, -0.33, 0.69, 1.17, 0.2, -0.29, 0],
   calm: [0, 0.03, 1, 1.4, 0.27, 0, 0],
   welcome: [0.18, -0.08, 0.92, 1.38, 0.32, 0.33, 0],
   laugh: [0.12, -0.14, 0.46, 1.56, 0.73, 0.36, 0.22],

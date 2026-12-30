@@ -24,9 +24,11 @@ import {
   leatherX,
   leatherZ,
 } from "./layout.mjs";
+import { ranges } from "./wildlife.js";
 import { dens, pestDelay } from "./pests.js";
 import { emptyHome, validHome, yard } from "./homestead";
-export const layoutVersion = 11;
+import { inBarrows, graveX, graveZ } from "./layout.mjs";
+export const layoutVersion = 12;
 export const maxDrops = 64;
 const key = "frostholm.watch.v1";
 export const actorFields = [
@@ -187,6 +189,15 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       num(x, x0, x0 + size - 1) &&
       num(z, z0, z0 + depth - 1) &&
       can(x, z, 0, s.brokenCrates);
+    if(s.mourner!==undefined && (!s.mourner || !int(s.mourner.resentment,0,100) || !num(s.mourner.flight,0,6)))return null;
+    // Lift old drops and sleeping trolls clear of the new standing stones.
+    if((s.layout===undefined || s.layout<12) && Array.isArray(s.drops) && s.drops.length<=maxDrops){
+      for(const d of [...s.drops,s.troll]){
+        if(d&&num(d.x,x0,64)&&num(d.z,z0,136)&&inBarrows(d.x,d.z)&&!position(d.x,d.z)){
+          d.x=graveX;d.z=graveZ+2;
+        }
+      }
+    }
     // Pending drops belong to the world, never to the pack as well.
     // Older kill totals also include the one Draugr on Skarvik.
     const defeatedViking = s.kills > Number(!!s.passage?.slain);
@@ -319,7 +330,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 7 ||
         s.layout === 8 ||
         s.layout === 9 ||
-        s.layout === 10) &&
+        s.layout === 10 || s.layout === 11) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {
@@ -337,6 +348,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
           (p.id !== -1 || vikingGround(x, z)) && free(x, z, w);
         const u = p[kx],
           v = p[kz];
+        if(s.layout===11&&!inBarrows(u,v))return;
         if (
           !num(u, x0, x0 + size - 1) ||
           !num(v, z0, z0 + depth - 1) ||
@@ -374,6 +386,9 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (
       s.version !== 1 ||
       s.layout !== layoutVersion ||
+      (s.wildlife !== undefined && (!Array.isArray(s.wildlife) ||
+        s.wildlife.length !== ranges.length ||
+        !s.wildlife.every(v => num(v,0,s.elapsedDay+daySeconds+.001)))) ||
       !Array.isArray(s.pests) ||
       s.pests.length !== dens.length ||
       !s.pests.every((v) => num(v, 0, s.elapsedDay + pestDelay + 0.001)) ||

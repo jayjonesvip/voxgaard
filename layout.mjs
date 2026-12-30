@@ -1,5 +1,7 @@
 // Local coordinates shared by buildings, workstations, patrols and lighting.
 // The main street runs along x = 0. The pier meets it two metres north of town.
+export const graveX = -125, graveZ = 14;
+export const inBarrows = (x,z) => Math.hypot(x-graveX,z-graveZ)<8;
 export const chestX = 3.7;
 export const loom = [-5, 4.8];
 export const bench = [4, 5.1];

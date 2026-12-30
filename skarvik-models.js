@@ -63,11 +63,10 @@ export function islandFigure(kind) {
     }
   return data;
 }
-export function human(mesh, parent, kind) {
+export function human(mesh, parent, kind, data = islandFigure(kind)) {
   const dead = kind === "Draugr",
     stenvox = kind === "Stenvox",
-    elder = kind === "Ragnavox",
-    data = islandFigure(kind);
+    elder = kind === "Ragnavox";
   const g = new T.Group();
   parent.add(g);
   if (kind !== "Jayvox") g.userData.grounded = true;

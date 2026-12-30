@@ -74,7 +74,7 @@ window.sample=(z,clock,q)=>{
     tick(4.3, 0);
     const end = powers();
     assert(
-      lamps.length === 59 &&
+      lamps.length === 62 &&
         lamps.every(({ x, z }, i) => {
           const offset =
             ((Math.floor(z) - origin.y) * width + (Math.floor(x) - origin.x)) *

@@ -186,7 +186,7 @@ window.checkAlerts=()=>{
     }
     await p.evaluate(()=>window.introductions());
     await p.evaluate(()=>window.trustIntro());
-    assert.match(await p.innerText(".trustGains"),/Rat \+1 · Snake \+2 · Viking \+3/);
+    assert.match(await p.innerText(".trustGains"),/Rat \+1 · Snake \+1 · Viking \+3/);
     await p.screenshot({path:"views/first-trust.png"});
     assert.deepEqual(errors, []);
     console.log(

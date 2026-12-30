@@ -195,6 +195,7 @@ window.walkable=()=>{
     console.log(await p.evaluate(() => arrive()));
     await shot("arrival");
     await p.keyboard.press("m");
+    await p.locator(".skarvikMap .playerPin").waitFor({state:"visible",timeout:3000});
     await shot("map");
     await p.keyboard.press("m");
     const route = await p.evaluate(() => walkable());

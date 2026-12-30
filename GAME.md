@@ -251,7 +251,7 @@ Run node clip.cjs --horns with FFmpeg on PATH to recreate it.
 
 ## Village life
 
-The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes five minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Mayvox and Oddvox tend the stalls near the forge. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
+The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes five minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Leifvox casts from the end of the pier and lands his catch in a basket. In Southwatch, Mayvox kneads dough and bakes loaves in a stone oven near Oddvox’s stall. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
 
 Animal movement reserves room for each animal’s head, feet and hindquarters even while turning or lowering its head to graze. Pigs, sheep and hens try another direction if a lantern, building, fence or neighbour blocks their path. A restored crate prompts a check for a clear spot nearby.
 
@@ -259,7 +259,9 @@ Villagers can spot a living Viking within 5.7 metres, including one standing gua
 
 All thirteen halls have stone-edged fires, suspended cooking pots, timber benches with folded fleeces, wool bedding and carved stag headboards. Look for dyed yarn in the weaver’s house and painted shields or tool racks above the sleeping platforms. The two side aisles and the space by each entrance stay open.
 
-Rats dart between the storehouses and snakes wind through the grass and across trails. Get within three metres, look down and use the sword when the animal’s label appears. Rats earn 1 trust and snakes earn 2, up to 100. You can recover trust even if villagers have stopped giving you supplies. Pests leave your raider tally, XP and iron unchanged. They return after at least 82 seconds of play once you move away. Saving and reopening preserves that delay.
+Wildlife has limited visiting hours. Listen for warnings when a nearby villager spots a threat. Foxes, shore crabs and wasp nests earn 1 trust. Boars, wolves and giant spiders earn 2. Bears earn 4. Guard against a charge or sting with your shield. Deer, rabbits and squirrels flee unharmed. Each defeated animal stays away for at least one game day.
+
+Rats dart between the storehouses and snakes wind through the grass and across trails. Get within three metres, look down and use the sword when the animal’s label appears. Rats and snakes each earn 1 trust, up to 100. You can recover trust even if villagers have stopped giving you supplies. Pests leave your raider tally, XP and iron unchanged. They return after at least 82 seconds of play once you move away. Saving and reopening preserves that delay.
 
 After 64 seconds, a hunter can leave a nearby road to raid a village. A horn warns of the raid. When you are within 20 metres of the village center, the supplies bar shows how much food remains. Get close to draw the raider away or interrupt the axe with a sword hit. Protecting the chest earns 15 extra trust on top of 5 per defeated raider, capped at 100. Later raids can have two attackers. Losing the stores cuts off gifts in that settlement until dawn. New patrols can join future raids.
 

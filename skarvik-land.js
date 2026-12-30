@@ -1,3 +1,4 @@
+import { addPlayerPin } from "./atlas";
 import * as T from "three";
 import { terrain, scatter } from "./terrain";
 const { abs, min, max, hypot, round, floor, sin, cos } = Math;
@@ -542,7 +543,7 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
   }
   function map(panel, player) {
     panel.innerHTML =
-      '<h1>Skarvik</h1><canvas width="468" height="504" style="position:static;display:block;width:100%;height:auto;border:1px solid #947846"></canvas><p>North at top · 156 × 168 m</p>';
+      '<h1>Skarvik</h1><div class="skarvikMap"><canvas width="468" height="504" style="position:static;display:block;width:100%;height:auto"></canvas></div><p>North at top · 156 × 168 m</p>';
     const c = panel.querySelector("canvas").getContext("2d");
     c.fillStyle = "#173745";
     c.fillRect(0, 0, 468, 504);
@@ -604,11 +605,9 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
       c.strokeText(s, ...at(x, z));
       c.fillText(s, ...at(x, z));
     }
-    c.fillStyle = "#fff";
-    c.beginPath();
-    c.arc(...at(player.x, player.z), 6, 0, 7);
-    c.stroke();
-    c.fill();
+    const pin = addPlayerPin(panel.querySelector(".skarvikMap"));
+    pin.style.left = ((player.x - x0) / size) * 100 + "%";
+    pin.style.top = ((player.z - z0) / depth) * 100 + "%";
   }
   return {
     group,

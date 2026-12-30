@@ -78,12 +78,15 @@ import {
 import { slotsRow, collection, miniature } from "./treasure-ui";
 import { groundLoot } from "./loot";
 import { createCrates, crateLoot, rollsAmbush } from "./crates";
+import { wildlife } from "./wildlife";
 import { vermin } from "./pests";
 import { terrain, scatter } from "./terrain";
 import { cloudBanks } from "./atmosphere";
 import { relics, ashwick, readTrace, memoryTrust, recollect } from "./cut-rope";
 import { routines } from "./warband";
 import { longship } from "./landing";
+import { inBarrows } from "./layout.mjs";
+import { cemetery } from "./cemetery";
 import { forestTrolls, woodWarning } from "./trolls";
 import { campsites } from "./camps";
 import { trees, groundCover, skerries, crafts } from "./nature";
@@ -724,6 +727,7 @@ function banner(x, z, id) {
   for (let i = first; i < blocks.length; i++)
     blocks[i][10] = 5 + (3.65 + ground(x, z)) * 0.01;
 }
+let barley;
 // Props use local heights. Lift the complete yard to the village floor.
 for (const [townId, [a, b]] of towns.entries()) {
   const saveSeed = seed;
@@ -747,6 +751,7 @@ for (const [townId, [a, b]] of towns.entries()) {
       for (let y of [0.32, 0.79]) box(x, y, z + 0.41, 0.13, 0.12, 0.85, log);
   }
   solid(a - 2.94, b + 10.49, 0.2, 3.46);
+  const cropStart = blocks.length;
   for (let j = 0; j < 5; j++)
     for (let k = 0; k < 12; k++) {
       let h = 0.5 + rand() * 0.47,
@@ -755,6 +760,7 @@ for (const [townId, [a, b]] of towns.entries()) {
       plant(x, h / 2, z, 0.06, h, 0.07, 0xd29c35);
       plant(x, h, z, 0.14, 0.27, 0.11, 0xf9c451);
     }
+  if (townId === 2) barley = mesh(blocks.splice(cropStart));
   if (b === summit[1]) {
     const y = ground(a, b);
     for (let i = startYard; i < blocks.length; i++) blocks[i][1] += y;
@@ -773,6 +779,7 @@ for (const [x, z] of [
   box(x, y + 0.39, z, 1.68, 0.78, 0.65, wood);
   box(x, y + 0.83, z, 1.8, 0.13, 0.7, log);
   solid(x, z, 1.7, 0.68);
+  if (x === -67) continue; // Mayvox's worktop is furnished in village-work.js.
   for (let r = 0; r < 2; r++)
     for (let i = -2; i <= 2; i++)
       box(
@@ -782,7 +789,7 @@ for (const [x, z] of [
         0.26,
         0.16,
         0.49,
-        x === -67 ? 0xc28139 : 0x71442c,
+        0x71442c,
       );
 }
 flush();
@@ -1468,7 +1475,7 @@ for (const [i, [x, z]] of towns.entries())
     0.82,
     10 + i,
   );
-spawn(-67, 97, 0.82, 14);
+spawn(-67, 96.72, 0.82, 14);
 spawn(-54, 97.75, 0.88, 15);
 spawn(leatherX, leatherZ + 1, 0.85, 16);
 seed = beforeElders;
@@ -1654,6 +1661,7 @@ let home=emptyHome();
 const homeFires=[];
 const showCottage=cottage({mesh,solid,fires:homeFires});
 showCottage(home);
+const memorial = cemetery({mesh,scene,ground,solid,fire,player,people,clear,labels:$("labels")});
 // Cache a walkable voxel grid. Flood from the player when a hunter loses sight.
 const walk = new Uint8Array(stride),
   heights = new Int8Array(stride),
@@ -1748,6 +1756,7 @@ function move(a, dx, dz, gap) {
   let valid = (x, z) =>
     can(x, z) &&
     (!a.allowed || a.allowed(x, z)) &&
+    (abs(x-memorial.point.x)>1 || dist(x,z,memorial.point.x,memorial.point.z)>=min(.84,dist(a.x,a.z,memorial.point.x,memorial.point.z))) &&
     (a !== player ||
       !trolls.actor.life ||
       dist(x, z, trolls.actor.x, trolls.actor.z) >=
@@ -1902,12 +1911,15 @@ const steer = vikingSteering({
   clear,
 });
 const lore = villageLore({ towns, mesh, scene, ground, clear });
+let wild;
 const life = village({
+  wildAt:(x,z,r)=>wild?.occupies(x,z,r),
   broken: () => brokenCrates,
   moveLoot: (c,a) => spoils.clearSite(c,a),
   wildlifeAt(c) {
     const giant = trolls.actor;
     return (giant.life > 0 && dist(giant.x, giant.z, c.x, c.z) < 1.6) ||
+      wild.occupies(c.x,c.z,.5) ||
       pests.animals.some(b => abs(b.x-c.x)<.7 && abs(b.z-c.z)<.7);
   },
   rebuilt(c) {
@@ -1976,6 +1988,15 @@ function armorPercent() {
     (owns("lining") ? 5 : 0)
   );
 }
+wild = wildlife({
+  mesh,scene,ground,can,player,clear,actors,life,grove,barley,receiveBlow,fx,audio,
+  warn(a,line) {
+    if (noticeTime>0 || !hp || paused) return false;
+    note(villager(a.id)+" · “"+line+"”");
+    noticeTime=3.4;
+    return true;
+  }
+});
 const pests = vermin({ mesh, scene, ground, can, player, clear, audio, fx });
 sea = passage({
   people,
@@ -2250,6 +2271,13 @@ function contact(crate) {
     return;
   }
   if (crate) return breakCrate(crate);
+  if (pitch > -.47 && memorial.focus(yaw)) {
+    impact = .09;
+    swordLanded = dirty = true;
+    note(memorial.hit());
+    sound(116,42,.14);
+    return;
+  }
   let target,
     best = Infinity;
   for (let a of actors) {
@@ -2278,10 +2306,20 @@ function contact(crate) {
     if (d < 3.55 && face > 0.7 && d + 4 * (1 - face) < best && clear(giant))
       target = giant;
   }
-  const prey = pests.aim(yaw, pitch);
+  const animal = wild.aim(yaw,pitch);
+  const prey = animal || pests.aim(yaw, pitch);
   // Lowering the reticle lets you clear pests without hitting nearby villagers.
   if (prey) {
-    pests.kill(prey, elapsedDay);
+    if (animal) {
+      if (!wild.hit(animal,swordDamage(level,blade),elapsedDay)) {
+        swordLanded=true;
+        impact=.11;
+        note(animal.name+" · "+animal.life+" health");
+        return;
+      }
+      $("quarry").hidden=true;
+      dirty=true;
+    } else pests.kill(prey, elapsedDay);
     const reward = min(100 - trust, prey.reward);
     trust += reward;
     swordLanded = true;
@@ -2423,6 +2461,7 @@ function wake() {
   elapsedDay = dawn;
   timeOfDay = 6;
   life.sleep(skipped);
+  memorial.dawn();
   refreshGifts(gifts, dawnCount(elapsedDay));
   activeGrace = 0;
   if (sea.state.raid) sea.state.raid += skipped;
@@ -2632,7 +2671,9 @@ function menu(kind, site) {
   endPortrait();
   fillMenu(kind, site);
   if (!paused) return;
-  if (kind === "passage") {
+  if (kind === "mourner") {
+    portrait = conversation(scene, player, memorial.woman, trust, memorial.angry, true);
+  } else if (kind === "passage") {
     const speaker = sea.speaker(trust);
     if (sea.elder.speaking) portrait = sea.elder;
     else if (speaker) portrait = conversation(scene, player, ...speaker);
@@ -2744,6 +2785,11 @@ function fillMenu(kind, site) {
       "<h1>Rest until dawn?</h1><p>Wake here at 06:00 with full health and stamina. Resting is free.</p>";
     btn("Sleep until 06:00", wake).className = "resume";
     btn("Stay awake", close);
+    return;
+  }
+  if (kind === "mourner") {
+    memorial.talk(p,btn,close,trust);
+    if(dirty)persist();
     return;
   }
   if (kind === "passage") {
@@ -3461,7 +3507,8 @@ function fillMenu(kind, site) {
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
-      <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
+      <p>Defeat a Viking for 3 trust. Look down and slash rats or snakes for 1 trust each. A label appears when they’re in reach.</p>
+      <p>Listen for villagers calling out danger. Foxes, shore crabs and wasp nests earn 1 trust. Wild boars, wolves and giant spiders earn 2. A bear earns 4. Face a charging animal with your shield raised. Deer, rabbits and squirrels are harmless.</p>
       <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
       <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Workers rebuild broken village crates during the day, but the supplies are gone. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and may offer a gift at 30. Elders may share keepsakes or healing tonics at 95 trust. Up to three gifts refresh at dawn after 90 seconds of active play.</p>
@@ -3572,6 +3619,9 @@ function interact() {
     $("talk").hidden = true;
     persist();
   } else if (homePrompt(home, player)) menu("home");
+  else if (carving?.mourner) {
+    if (memorial.focus(yaw)) menu("mourner");
+  }
   else if (carving) menu(carving.source ? "trace" : "lore", carving);
 }
 $("talk").onclick = interact;
@@ -4166,13 +4216,19 @@ function update(dt) {
       gifts.active = min(refreshSeconds, gifts.active + min(dt, activeGrace));
       activeGrace = max(0, activeGrace - dt);
     }
-    if (previousDawn !== dawnCount(elapsedDay))
+    if (previousDawn !== dawnCount(elapsedDay)) {
+      memorial.dawn();
       refreshGifts(gifts, previousDawn + 1);
+    }
     timeOfDay = hourAt(elapsedDay);
     if (!away && elapsedDay >= nextPatrolCheck) replenish();
   }
   life.tick(started ? dt : 0, elapsedDay, timeOfDay, t, !!away);
-  if (!away) pests.tick(started ? dt : 0, t, elapsedDay, yaw, pitch, trust);
+  if (!away) {
+    wild.tick(started ? dt : 0,t,elapsedDay,timeOfDay,yaw);
+    if (!hp && paused) return;
+    pests.tick(started ? dt : 0,t,elapsedDay,yaw,pitch,trust,wild.aim(yaw,pitch));
+  }
   const two = (i) => String(i).padStart(2, "0");
   $("time").textContent =
     (timeOfDay >= 6 && timeOfDay < 18 ? "☀" : "☾") +
@@ -4224,6 +4280,7 @@ function update(dt) {
     audio.hush();
     near = carving = fishTarget = null;
     $("raid").hidden = $("voice").hidden = true;
+    memorial.tick(dt,t,camera,true);
     for (const a of actors) a.tag.hidden = true;
     $("place").textContent = sea.state.ride
       ? "The Crossing"
@@ -4253,11 +4310,13 @@ function update(dt) {
     if (hitPending && cool <= attackDuration - contactTime + 1e-8)
       contact(crate);
     camera.updateMatrixWorld();
+    memorial.tick(dt,t,camera,false);
     let place = towns
       .slice()
       .sort(([a, b], [c, d]) => dist(x, z, a, b) - dist(x, z, c, d))[0];
     $("place").textContent =
       (yard(x,z)||jetty(x,z) ? "Rope’s End" : null) ??
+      (inBarrows(x,z) ? "The Still Stones" : null) ??
       coveName(x, z) ??
       wildName(x, z) ??
       (dist(x, z, ...place) < 16
@@ -4368,7 +4427,7 @@ function update(dt) {
         if (!hp) return;
       }
       pose(a, walking, angle, dt);
-      if (friend) life.work(a, t);
+      if (friend) life.work(a, t, started ? dt : 0);
       else band.animate(a, t, d);
       if (d < 16) a.faceRig.show(mood(a, chat, trust), t, d);
       const labelHeight = friend
@@ -4446,7 +4505,7 @@ function update(dt) {
     fishTarget = exploring ? aimFish() : null;
     carving =
       !fishTarget && exploring
-        ? (lore.focus(player, eye, yaw, pitch) ??
+        ? (memorial.focus(yaw) ?? lore.focus(player, eye, yaw, pitch) ??
           traces.focus(player, eye, yaw, pitch, trust))
         : null;
     const busy = !!(near || carving || fishTarget);
@@ -4547,6 +4606,7 @@ function snapshot() {
     gifts: structuredClone(gifts),
     gathered: resources.snapshot(),
     met: people.snapshot(),
+    mourner: memorial.snapshot(),
     x: sea.state.island ? 11 : player.x,
     z: sea.state.island ? -14 : player.z,
     passage: sea.snapshot(),
@@ -4580,6 +4640,7 @@ function snapshot() {
     village: life.snapshot(),
     watch: band.snapshot(),
     pests: pests.snapshot(),
+    wildlife: wild.snapshot(),
     troll: trolls.snapshot(),
     installPack,
     forging: forging.elapsed,
@@ -4738,8 +4799,10 @@ function enterGame(state) {
   life.restore(state.village, timeOfDay);
   band.restore(state.watch, elapsedDay);
   pests.restore(state.pests);
+  wild.restore(state.wildlife);
   trolls.restore(hp ? state.troll : null);
   sea.restore(state.passage, elapsedDay);
+  memorial.restore(state.mourner);
   spoils.restore(state.drops);
   if (!hp) {
     sea.state.island = false;

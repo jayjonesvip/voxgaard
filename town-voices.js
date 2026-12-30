@@ -118,5 +118,12 @@ export function townVoices(friends, player, women, audio, clear) {
       next = t + 2.22;
     }
   }
-  return { tick, reset };
+  function warn(a, t, yaw) {
+    if (t < quiet || audio.muted || audio.speaker === "camp") return;
+    stop();
+    quiet = t + 3;
+    next = t + 6;
+    play(a, 6, t, yaw);
+  }
+  return { tick, reset, warn };
 }

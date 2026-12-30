@@ -3,6 +3,7 @@ import { townVoices } from "./town-voices";
 import * as T from "three";
 import { hideRack } from "./leatherwork";
 import { loom, bench, chestX, leatherBench } from "./layout.mjs";
+import { workplace } from "./village-work";
 import { livestock } from "./animals";
 import { drinkingHorn } from "./models.mjs";
 
@@ -45,11 +46,6 @@ const tools = {
   weaving: [
     [0, 0, 0, 3.5, 1.25, 1.75, flax],
     [0, 0.3, 0, 1, 1, 2, 0xa4372d],
-  ],
-  fishing: [
-    [0, 5.1, 9, 0.57, 0.58, 24, wood, 0, 0],
-    [0, -6, 20.85, 0.15, 34, 0.15, flax],
-    [0, -23, 20.85, 0.79, 0.79, 0.79, 0xda4a27],
   ],
   hoeing: [
     [0, -1.65, 4, 0.81, 1, 14.8, wood],
@@ -294,7 +290,7 @@ export function village(ctx) {
   stations[7] = [[0, 1, PI]];
   // Coordinates are relative to the forge.
   stations[14] = [
-    [-7, -1, PI],
+    [-7, -1.28, PI],
     [-4, -3.5, -PI / 2],
   ];
   stations[15] = [
@@ -303,7 +299,7 @@ export function village(ctx) {
   ];
   stations[16] = [[leatherBench[0], leatherBench[1] + 1, PI]];
   jobs[16] = ["weaving"];
-  jobs[14] = ["trading", "carrying grain"];
+  jobs[14] = ["baking", "carrying grain"];
   jobs[15] = ["carpentry", "carrying logs"];
   for (const a of friends) {
     a.town =
@@ -334,17 +330,11 @@ export function village(ctx) {
     a.horn.scale.setScalar(0.65);
     a.horn.visible = false;
     a.gear = jobs[a.id].map((job) => {
+      if (job === "baking" || job === "fishing")
+        return workplace(ctx, a, job);
       const item = mesh(tools[job] || basket, a.parts.arm, true, a.skin);
       item.position.set(0, -4.76, 3);
       item.visible = false;
-      if (job === "fishing") {
-        // Tilt just the pole. The fishing line stays vertical.
-        let m = new T.Matrix4();
-        m.makeRotationX(-0.47);
-        m.scale(new T.Vector3(0.57, 0.58, 24));
-        m.setPosition(0, 5.1, 10.1);
-        item.setMatrixAt(0, m);
-      }
       return item;
     });
   }
@@ -501,6 +491,8 @@ export function village(ctx) {
         : hour >= 17
           ? 1
           : Math.floor((hour - 8 + a.id * 0.047) / 1.85) & 1;
+    // Keep hands on the job while the player watches. Talking still opens the portrait.
+    if (!resting && slot === 0 && a.gear[0]?.work) chat = false;
     if (a.alarm) home = a.alarm.shelter ??= refuge(a, home, a.alarm.enemy);
     let [u, v, angle] = resting || alarm ? home : stations[a.id][slot];
     let dist = hypot(x + u - a.x, z + v - a.z);
@@ -557,11 +549,16 @@ export function village(ctx) {
     return walking;
   }
   const wrist = new T.Quaternion();
-  function work(a, t) {
+  function work(a, t, dt = 0) {
     a.gear.forEach((item, i) => (item.visible = a.working === i));
     const { arm, off } = a.parts;
     a.horn.visible = a.atHearth && !a.elder;
     a.drop = 0;
+    const station = a.gear[0];
+    if (station?.work) {
+      station.work(dt);
+      if (station.visible) return;
+    }
     if (a.activity === "getting up") {
       // Slip onto the hip, brace with one arm, then rock forward onto the feet.
       const s = scareDuration - a.fright,
@@ -662,11 +659,7 @@ export function village(ctx) {
       audio.tone(228, 100, 0.081, 0.048);
     }
     a.tapped = f > 0.985;
-    if (a.activity === "fishing") {
-      arm.rotation.x = -0.15 - 0.24 * Math.pow(max(0, sin(t * 1.45)), 6);
-      a.gear[0].rotation.x = -arm.rotation.x;
-      off.rotation.x = -0.72 + f * 0.09;
-    } else if (a.activity === "hoeing" || a.activity === "carpentry") {
+    if (a.activity === "hoeing" || a.activity === "carpentry") {
       let farm = a.activity === "hoeing";
       arm.rotation.x = -0.5 + 0.51 * f;
       off.rotation.x = -0.42 + 0.23 * f;
@@ -818,6 +811,7 @@ export function village(ctx) {
     if (prevHour < 6 && hour >= 6) dawn();
     prevHour = hour;
     if (away) {
+      for (const a of friends) a.gear[0]?.reset?.();
       next += dt;
       return;
     }
@@ -892,6 +886,7 @@ export function village(ctx) {
       prevHour = hour;
       animals.restore(state.sighting);
       for (const a of friends) {
+        a.gear[0]?.reset?.();
         a.navigation = a.alarm = null;
         a.fleeing = a.evacuating = false;
       }
@@ -910,6 +905,9 @@ export function village(ctx) {
       }
     },
     tick,
+    dropHen: animals.dropHen,
+    stockAt: animals.stockAt,
+    quarry: animals.quarry,
     stock: animals.stock,
     drive: animals.drive,
     knockDown,

@@ -1,6 +1,7 @@
 // The first greeting belongs to the speaker. Hearing someone else mention a
 // trade, finding a workbench or reading a story doesn't count as a meeting.
 const greetings = {
+  Livvox: "I’m Livvox. This is my brother’s stone.",
   Astravox: "I’m Astravox. Mind the threads.",
   Leifvox: "Leifvox, if you’re looking for the man with the nets.",
   Voxyrsa: "I’m Voxyrsa. Shut the gate behind you, will you?",
@@ -26,7 +27,7 @@ const greetings = {
 
 const trustGreeting =
   '<p class="trustGreeting">“The more we trust you, the more we’ll share. First a bit of news, then bread and tonic. Even killing a rat or a snake goes a long way. Bring down a Viking and the whole village hears about it.”</p>' +
-  '<p class="trustGains">Trust gained · Rat +1 · Snake +2 · Viking +3</p>';
+  '<p class="trustGains">Trust gained · Rat +1 · Snake +1 · Viking +3</p>';
 
 export function acquaintances(changed) {
   const known = new Set();

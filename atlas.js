@@ -621,6 +621,23 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   return canvas;
 }
 
+// The pin's tip stays on the world coordinate. Its size is independent of zoom.
+const pinIcon = `<svg viewBox="0 0 32 40" aria-hidden="true">
+  <path d="M16 39 5 24Q1 19 1 15a15 14 0 0 1 30 0q0 4-4 9Z" fill="#ffe2a0" stroke="#102331" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 34 7 22Q4 19 4 15a12 11 0 0 1 24 0q0 4-3 7Z" fill="#083941"/>
+  <circle cx="16" cy="15" r="9.5" fill="#06daca"/>
+  <path d="m16 7 6 8-6 8-6-8Z" fill="#fffbe3"/>
+</svg>`;
+export function addPlayerPin(area) {
+  const pin = document.createElement("span");
+  pin.className = "playerPin";
+  pin.setAttribute("role","img");
+  pin.setAttribute("aria-label","Your position");
+  pin.innerHTML = pinIcon;
+  area.append(pin);
+  return pin;
+}
+
 // The atlas draws once on demand while gameplay is paused. Zoom and panning
 // move that sheet as a single layer, without touching the main camera.
 export function openAtlas(panel, data, player, back, close) {
@@ -630,16 +647,17 @@ export function openAtlas(panel, data, player, back, close) {
     stats.across +
     " m east–west &nbsp; · &nbsp; " +
     stats.along +
-    ' m north–south</div><i></i> Your position &nbsp; · &nbsp; Contours every 2 m &nbsp; · &nbsp; Drag to pan</div><div class="mapTools"></div></div>';
+    ' m north–south</div><i>' + pinIcon + '</i> Your position &nbsp; · &nbsp; Contours every 2 m &nbsp; · &nbsp; Drag to pan</div><div class="mapTools"></div></div>';
   const area = panel.querySelector(".mapView"),
     tools = panel.querySelector(".mapTools");
-  const sheet = drawAtlas(data, 7, player, stats);
+  const sheet = drawAtlas(data, 7, null, stats);
   sheet.setAttribute("role", "img");
   sheet.setAttribute(
     "aria-label",
     "Topographic map of Voxgaard, north at the top",
   );
   area.append(sheet);
+  const pin = addPlayerPin(area);
   let zoom = 1,
     dx = 0,
     dy = 0,
@@ -658,8 +676,10 @@ export function openAtlas(panel, data, player, back, close) {
     dy = clamp(dy, (h - ay) / 2);
     sheet.style.width = w + "px";
     sheet.style.height = h + "px";
-    sheet.style.transform =
-      "translate(" + ((ax - w) / 2 + dx) + "px," + ((ay - h) / 2 + dy) + "px)";
+    const left = (ax - w) / 2 + dx, top = (ay - h) / 2 + dy;
+    sheet.style.transform = "translate(" + left + "px," + top + "px)";
+    pin.style.left = left + (player.x - west) * w / width + "px";
+    pin.style.top = top + (player.z - north) * h / height + "px";
     if (zoom === 1) exploring = false;
     plus.disabled = zoom > 3.99;
     minus.disabled = zoom <= 1;

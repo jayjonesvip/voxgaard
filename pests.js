@@ -159,7 +159,7 @@ export function vermin({ mesh, scene, ground, can, player, clear, audio, fx }) {
       angle: i * 1.57,
       phase: 0,
       name: adder ? "Snake" : "Rat",
-      reward: adder ? 2 : 1,
+      reward: 1,
     };
   });
   const label = document.getElementById("quarry");
@@ -228,7 +228,7 @@ export function vermin({ mesh, scene, ground, can, player, clear, audio, fx }) {
     }
     return best;
   }
-  function tick(dt, t, elapsed, yaw, pitch, trust = 0) {
+  function tick(dt, t, elapsed, yaw, pitch, trust = 0, wildTarget = null) {
     for (const a of animals) {
       const { group } = a;
       const d = hypot(a.x - player.x, a.z - player.z);
@@ -251,7 +251,7 @@ export function vermin({ mesh, scene, ground, can, player, clear, audio, fx }) {
       group.rotation.y = a.angle;
       a.pose(a.phase, t + a.i);
     }
-    const prey = aim(yaw, pitch);
+    const prey = wildTarget || aim(yaw, pitch);
     label.hidden = !prey;
     if (prey) {
       const gain = min(100 - trust, prey.reward);

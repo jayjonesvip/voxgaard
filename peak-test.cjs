@@ -137,7 +137,7 @@ window.saveOnMountain=()=>{
     });
     for (const [id, name, expected] of [
       [0, "Rat", 1],
-      [12, "Snake", 2],
+      [12, "Snake", 1],
       [12, "Snake", 100],
     ]) {
       const [type, raw, visible] = await p.evaluate((i) => window.stage(i), id);
