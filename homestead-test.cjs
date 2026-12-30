@@ -16,10 +16,12 @@ window.auditCottage=()=>{
  for(const bad of [null,{...home,built:2},{...home,built:9,garden:-1},{...home,stock:[2,2,2,2]}])check(!store.parse(JSON.stringify({...initial,homestead:bad})),"reject invalid home");
  flood(0,0);
  for(const [x,z] of [[5,10],[5,13],[5,15],[1,15],[9,14],[12,14]])check(steps[idx(x,z)]>0,"route "+x+","+z);
- go(4.8,15);check(!bedside(),"ruined bed");
+ go(4.8,15);rest();check(!bedside()&&!paused&&$("rest").hidden,"ruined bed");
  go(5.5,10);check($("talk").textContent.includes("abandoned"),"inspect prompt");
  interact();check(button("Restore").disabled,"price");close();
  iron=27;interact();tap("Restore");check(iron===25&&home.built===1&&homeFires[1].lit&&!homeFires[2].lit,"roof");
+ check($("panel").textContent.includes("At last, a place to call home."),"ownership message");
+ close();reload();go(4.8,15);check(bedside()&&!$("rest").hidden,"first repair unlocks rest");interact();
  tap("Build · 2");check(home.built===65&&homeFires[2].lit,"independent path");close();reload();
  check(iron===23&&home.built===65,"path save");interact();
  for(const price of [3,4,5,5,6])tap("Build · "+price);

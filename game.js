@@ -1013,12 +1013,12 @@ const stories = [
   [
     "Mayvox",
     "Baker",
-    "If the smith’s banked his fire, find a bed in either house. I’ll have the first loaves out when he lifts his hammer at dawn.",
+    "If the smith’s banked his fire, come back at dawn. I’ll have the first loaves out when he lifts his hammer at dawn.",
   ],
   [
     "Oddvox",
     "Woodworker",
-    "I built both halls facing south. Even in winter the sun gets in through the open doors. There’s a spare bed by each fire.",
+    "I built both halls facing south. Even in winter the sun gets in through the open doors. The morning sun warms the benches by the fire.",
   ],
   [
     "Freyvox",
@@ -2341,15 +2341,22 @@ function release() {
   $("nub").style.transform = "";
 }
 function bedside() {
+  return hp > 0 && !sea.state.ride && !sea.state.island && homeBed(home, player);
+}
+function privateBed() {
   if (!hp || sea.state.ride) return false;
-  if(homeBed(home,player))return true;
   return beds.some(({ x, z, edge, half }) => {
     const gap = edge - abs(player.x - x);
     return gap >= 0 && gap <= 1.12 && abs(player.z - z) <= half + 0.2;
   });
 }
 function rest() {
-  if (!paused && bedside()) menu("rest");
+  if (paused || forging.active) return;
+  if (bedside()) menu("rest");
+  else if (privateBed()) {
+    note("This bed belongs to another. You’ll need a hearth of your own.");
+    noticeTime = 4;
+  }
 }
 function wake() {
   if (!bedside()) return close();
@@ -2373,9 +2380,7 @@ function wake() {
   close();
 }
 $("rest").onclick = rest;
-$("rest").textContent = navigator.maxTouchPoints
-  ? "Rest until dawn"
-  : "Rest until dawn · R";
+const bedKey = navigator.maxTouchPoints ? "" : " · R";
 let dismissAtlas, portrait, dialogueSize;
 function endPortrait() {
   if (!portrait) return;
@@ -2581,6 +2586,7 @@ function fillMenu(kind, site) {
     return;
   }
   if (kind === "rest") {
+    if (!bedside()) return close();
     p.innerHTML =
       "<h1>Rest until dawn?</h1><p>Wake here at 06:00 with full health and stamina. Resting is free.</p>";
     btn("Sleep until 06:00", wake).className = "resume";
@@ -3178,7 +3184,7 @@ function fillMenu(kind, site) {
             "My mother came through that gate. She still sets a bowl for you, Rope-Cutter.",
             "Call out ‘Rope-Cutter’ here and the children will come running to meet you.",
             "The Jarl can keep his silver. You’ll always have a roof here, Rope-Cutter.",
-            "There’s a bed by the fire for you, Rope-Cutter.",
+            "There’s a seat by the fire for you, Rope-Cutter.",
           ][a.town] +
           "”</p>",
       );
@@ -3242,12 +3248,12 @@ function fillMenu(kind, site) {
     p.insertAdjacentHTML(
       "beforeend",
       `<details><summary>How to play</summary>
-      <p>Stand beside a bed inside a house and tap Rest until dawn or press R. Wake at 06:00 with full health and stamina for free.</p>
+      <p>After the first repair at Rope’s End, stand beside your own bed and tap Rest until dawn or press R. Wake at 06:00 with full health and stamina for free.</p>
       <p>Push the stick halfway to walk or to the rim to run. Drag to look. Tap the sword to cut, hold to alternate swings, or hold the shield to block. Block as the gold bar fills and counter while the enemy’s shield is down. Jarls swing twice if their first blow lands.</p>
       <p>Explore the island at your own pace. Patrols return on distant roads. Most are your level or lower. Each level gives you 10 health and 3 damage.</p>
       <p>Blocks wear down your shield. The guard ring turns yellow at 50% and red at 20%. At zero you can’t block. The shield maker in Stone Bay repairs any tier for 1 iron and 1 bread from 06:00 to 19:00.</p>
       <p>At 50 trust, bring iron and bread to the blue shield bench in Stone Bay from 06:00 to 19:00. Reinforced oak saves 20% stamina per block and iron-bound saves 40%.</p>
-      <p>Visit the blacksmith at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade. If the forge has closed, you can sleep in either house. </p><p>Look for the stretched hide in eastern Birch Hollow. The leatherworker stitches leather for 2 iron and hardens it for 3. The smith forges mail rings for 4 iron. Fitting is free.</p>
+      <p>Visit the blacksmith at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade.</p><p>Look for the stretched hide in eastern Birch Hollow. The leatherworker stitches leather for 2 iron and hardens it for 3. The smith forges mail rings for 4 iron. Fitting is free.</p>
       <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
@@ -4218,7 +4224,12 @@ function update(dt) {
       $("talk").textContent =
         sea.focus.label + (navigator.maxTouchPoints ? "" : " · E");
   }
-  $("rest").hidden = !bedside();
+  const ownBed = bedside();
+  $("rest").hidden = !ownBed && !privateBed();
+  if (!$("rest").hidden) {
+    const label = (ownBed ? "Rest until dawn" : "Inspect bed") + bedKey;
+    if ($("rest").textContent !== label) $("rest").textContent = label;
+  }
   rig.animate(
     dt,
     elapsed,

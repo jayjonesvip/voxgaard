@@ -232,7 +232,7 @@ export function showHome(
           bag.iron -= price;
           h.built |= 1 << i;
           if (key === "garden" || key === "trap") h[key] = Date.now();
-          change(i ? title + " complete." : "Rope’s End is yours.");
+          change(i ? title + " complete." : "Rope’s End is yours. At last, a place to call home.");
         },
         bag.iron < price,
         p.lastElementChild,

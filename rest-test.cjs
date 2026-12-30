@@ -22,8 +22,8 @@ window.checkClock=()=>{
  enterGame(saved);
  check(Math.abs(timeOfDay-3.8)<1e-8 && nextDawn(elapsedDay)-elapsedDay===27.5,"reload changed dawn");
  check(!store.parse(JSON.stringify({...saved,clockOffset:-1})),"invalid offset accepted");
- const bed=beds[0];
- Object.assign(player,{x:bed.x+bed.edge-.58,z:bed.z+.48});
+ home.built=1;
+ Object.assign(player,{x:4.8,z:15});
  wake();
  check(timeOfDay===6 && life.snapshot().next-elapsedDay===52,"legacy sleep");
  enterGame(initial);
@@ -31,19 +31,28 @@ window.checkClock=()=>{
 };
 window.inspectBeds=()=>{
  const bad=[];
+ trust=100;hp=24;home.built=127;
  for(const b of beds)for(const s of [-1,1]){
  player.x=b.x+s*(b.edge-.57);player.z=b.z;
- if(!bedside()||!(b.x>145?sea.open:can)(player.x,player.z))bad.push([b,"inside"]);
+ sea.state.island=b.x>145;
+ if(bedside()||!privateBed()||!(b.x>145?sea.open:can)(player.x,player.z))bad.push([b,"inside"]);
+ const before=elapsedDay;rest();wake();
+ if(paused||hp!==24||elapsedDay!==before||!$("notice").textContent.includes("belongs to another"))bad.push([b,"blocked"]);
  for(const [x,z] of [[b.x+s*3.9,b.z],[b.x+s,b.z+4.4],[b.x+s,b.z-4.5],[b.x,b.z]]){
- Object.assign(player,{x,z});if(bedside())bad.push([b,"outside",x,z]);
+ Object.assign(player,{x,z});if(privateBed()||bedside())bad.push([b,"outside",x,z]);
  }
  }
  enterGame(initial);return [beds.length,bad]
 };
+window.visitHall=()=>{
+ const b=beds[0];Object.assign(player,{x:b.x+b.edge-.58,z:b.z+.48});update(0);renderGame();
+};
 window.prepareRest=(id,elapsed)=>{
  enterGame(initial);
- const b=beds[id];sea.state.island=b.x>145;
- Object.assign(player,{x:b.x+b.edge-.58,z:b.z+.48});
+ home.built=id===0?1:127;
+ if(id!==0)home.garden=home.trap=Date.now();
+ showCottage(home);
+ Object.assign(player,{x:4.8,z:15});
  eye=ground(player.x,player.z)+1.65;yaw=.85;pitch=-.48;
  start();hp=24;energy=33;elapsedDay=elapsed;trust=88;
  life.restore({...life.snapshot(),next:elapsed+52,raid:null},hourAt(elapsed));
@@ -103,6 +112,13 @@ window.checkWake=()=>{
     console.log(count + " houses", bad);
     assert.deepEqual(bad, []);
     assert.equal(count, 17);
+    await p.keyboard.press("r");
+    assert(await p.isHidden("#modal"));
+    await p.evaluate(()=>visitHall());
+    assert.match(await p.innerText("#rest"),/Inspect bed/);
+    await p.tap("#rest");
+    assert.match(await p.innerText("#notice"),/This bed belongs to another/);
+    assert(await p.isHidden("#modal"));
     await p.keyboard.press("r");
     assert(await p.isHidden("#modal"));
     for (const [i, elapsed, expected] of [

@@ -72,7 +72,7 @@ Other projects are independent. The chest (3 iron) stores up to 99 of each suppl
 
 ## Resting
 
-Stand beside a sleeping platform inside a house. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
+The first 2-iron repair makes Rope’s End yours. Only your bed there allows rest. Other beds belong to the residents, even at maximum trust. Stand beside your repaired bed. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
 
 ## Saving on a phone
 
@@ -124,7 +124,7 @@ Choose **Pause** and **Island map**, or press **M** during play. Pinch, scroll o
 
 Voxgaard spans 233 metres east to west and 265 metres north to south. The terrain has 31,332 square metres of land and reaches 22 metres above sea level. These numbers use the one-metre terrain cells at or above sea level, excluding open water and the bridge and pier decks. The map shows relief, contours every two metres, spot heights, woodland, settlements, camps, ruins and existing roads. The full-size export in **Voxgaard-Topography.png** has no player marker.
 
-Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Voxjar works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. He takes your blade and returns it after five hammer strikes. An interrupted upgrade resumes from the last autosave. Vikings keep clear of the forge yard. If the forge is closed, sleep for free in either of the two halls just north of it. If you hurt him, he needs until dawn to forgive you.
+Follow the western trail beyond Ashwick to the stone circle at Crowstone, or take the trail south from Birch Hollow to Southwatch. Voxjar works under the hanging sword at Southwatch from 06:00 to 19:00. Bring a loaf of bread and 2 iron for tier two, then another loaf and 4 iron for tier three. He ignores village trust. He takes your blade and returns it after five hammer strikes. An interrupted upgrade resumes from the last autosave. Vikings keep clear of the forge yard. If you hurt him, he needs until dawn to forgive you.
 
 Forest trolls hunt from 18:00 until 06:00. They are two to four levels above you, can outrun you and hit hard. Stay on the roads or rest until dawn. Villagers start warning you at 16:00.
 

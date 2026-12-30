@@ -9,7 +9,7 @@ export function woodWarning(id, h) {
   if (h < 16 && h >= 6) return "";
   return [
     "When the sun goes down, keep to the road. The trolls won’t follow you onto it.",
-    "I heard a troll break a pine last night. Sleep under a roof and take the forest path at dawn.",
+    "I heard a troll break a pine last night. Keep to the village until dawn.",
     "Those two lights between the trees? A troll’s eyes. Run for the road before it gets your scent.",
     "I’ve seen a troll outrun a deer. If you hear it in the woods, get back to the village.",
   ][id % 4];
