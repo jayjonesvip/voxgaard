@@ -78,8 +78,8 @@ let fight=[kills,iron,hp,trust]
 player.x=forgeX-2.25;player.z=forgeZ+.8;yaw=pi/2;update(0);interact()
 let loaves=bread;$('panel').querySelector('button').click()
 advance(138);let upgrade=[blade,iron,loaves-bread];yaw=0
-trust=30;let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20)
-menu('talk');$('panel').querySelector('button').click();let gift=[a.helped,bread,tonic,iron]
+gifts.seed=10;trust=30;let a=actors.find(a=>a.id===0);player.x=a.x;player.z=a.z+1.8;advance(20)
+const pack=[bread,tonic,iron];menu('talk');$('panel').querySelector('.gift').click();let gift=[a.helped,bread-pack[0],tonic-pack[1],iron-pack[2]]
 advance(20);strike();advance(20);strike();advance(6);let penalty=[trust,a.life,xp,a.fright,a.personalTrust];trust=25
 let b=actors[4];player.x=b.x-1.85;player.z=b.z;yaw=pi/2;advance(1);menu('talk');let refused=$('panel').innerText
 close();iron=3;
@@ -118,7 +118,7 @@ interact();panel.querySelector("button").click();advance(138);let defense=[armor
     assert(out.wounded < 100);
     assert(out.fight[0] >= 1);
     assert.deepEqual(out.upgrade, [2, 0, 1]);
-    assert(out.gift[0]);
+    assert.deepEqual(out.gift,[true,1,0,0]);
     assert.equal(out.fight[3], 3);
     assert.equal(out.penalty[0], 30);
     assert.equal(out.penalty[4], 85);

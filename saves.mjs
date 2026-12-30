@@ -1,3 +1,4 @@
+import { validGifts } from "./gifts.mjs";
 import { emptyCargo, validCargo, dropLimits } from "./economy.mjs";
 import { freshGear, validGear, dropIds, recipes } from "./treasures.mjs";
 import { dayAt, savedOffset, daySeconds } from "./calendar.mjs";
@@ -127,6 +128,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (s.xpCredit === undefined || !(s.layout >= 7))
       s.xpCredit = legacyCredit(s.level, s.xp);
     if (!int(s.xpCredit, 0, Number.MAX_SAFE_INTEGER - s.xp)) return null;
+    if (s.gifts !== undefined && !validGifts(s.gifts)) return null;
     if (s.cargo === undefined) s.cargo = emptyCargo();
     if (!validCargo(s.cargo)) return null;
     if (s.gathered !== undefined) {
@@ -178,6 +180,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       }
     }
     if (!int(s.brokenCrates, 0, 2 ** crateSites.length - 1)) return null;
+    if(s.repairedCrates===undefined)s.repairedCrates=0;
+    if(!int(s.repairedCrates,0,2**crateSites.filter(c=>!c.viking).length-1))return null;
     // Validate against the world in the file, even when another game is open.
     const position = (x, z) =>
       num(x, x0, x0 + size - 1) &&
@@ -421,6 +425,11 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       return null;
     const v = s.village,
       raid = v.raid;
+    if(v.repairs!==undefined && (!Array.isArray(v.repairs)||v.repairs.length!==towns.length ||
+      !v.repairs.every((row,town)=>row===null||(
+        Array.isArray(row)&&row.length===2&&num(row[1],-3,4.8)&&
+        crateSites.some(c=>c.town===town&&c.bit===row[0]&&(s.brokenCrates&c.bit))
+      ))))return null;
     if (
       !int(v.defenses) ||
       !num(v.next) ||

@@ -45,7 +45,7 @@ window.islandNPC=(i,score,angry=false)=>{
  return portrait.tier;
 };
 window.checkMenus=()=>{
- showNPC(0,55);const find=label=>[...$("panel").querySelectorAll("button")].find(b=>b.textContent.includes(label));
+ initial.gifts.seed=10;showNPC(0,55);const find=label=>[...$("panel").querySelectorAll("button")].find(b=>b.textContent.includes(label));
  find("Tell me a tale").click();check(portrait&&find("Back to"),"tale");find("Back to").click();
  find("Accept bread").click();check(!paused&&!portrait&&!$("hud").hidden,"gift");
  showNPC(ketvox.id,85);find("Upgrade shield").click();check(portrait&&find("Back to"),"upgrade");

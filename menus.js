@@ -47,16 +47,16 @@ export function provisions(root, items, full) {
   root.insertAdjacentHTML("beforeend", "<h2>Supplies</h2>");
   for (const [name, symbol, count, gain, action] of items) {
     const b = document.createElement("button");
-    b.innerHTML = `<span>${icon(symbol)}<b>× ${count}</b></span>${name}<small>+${gain} health</small>`;
+    const effect = symbol === "hearth" ? "Full heal" : "+" + gain + " health";
+    b.innerHTML = `<span>${icon(symbol)}<b>× ${count}</b></span>${name}<small>${effect}</small>`;
     b.setAttribute(
       "aria-label",
-      (symbol === "horn" ? "Drink " : "Eat ") +
+      (symbol === "horn" || symbol === "hearth" ? "Drink " : "Eat ") +
         name.toLowerCase() +
         ", " +
         count +
-        " left, +" +
-        gain +
-        " health",
+        " left, " +
+        effect,
     );
     b.disabled = full || !count;
     b.onclick = action;

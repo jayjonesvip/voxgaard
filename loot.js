@@ -421,6 +421,15 @@ export function groundLoot({
       return kind;
     },
     tick,
+    // Keep unclaimed drops accessible when the crate becomes solid again.
+    clearSite(c,worker) {
+      for(const d of drops){
+        if(d.pull || abs(d.x-c.x)>.48 || abs(d.z-c.z)>.48) continue;
+        d.x=worker.x;
+        d.z=worker.z;
+        d.y=ground(d.x,d.z);
+      }
+    },
     snapshot: () =>
       drops
         .filter((d) => !d.pull)

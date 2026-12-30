@@ -353,6 +353,9 @@ export function livestock(ctx) {
     update,
     snapshot: legends.snapshot,
     restore: legends.restore,
+    occupies(c) {
+      return herd.some(b=>b.group.visible && Math.abs(b.x-c.x)<.34+b.radius && Math.abs(b.z-c.z)<.34+b.radius);
+    },
     stock(a) {
       return herd
         .filter((b) => !b.hen && hypot(b.x - a.x, b.z - a.z) < 19)

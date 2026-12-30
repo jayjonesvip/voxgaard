@@ -27,6 +27,7 @@ window.tell=standing=>{
   return !!near;
 };
 window.trustBoundary=()=>{
+ gifts.seed=10; // A bread offer at the minimum eligible trust.
  const results=[];
  for(const score of [0,25,26,29,30]){
    trust=score;

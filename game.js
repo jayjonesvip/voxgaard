@@ -18,6 +18,19 @@ import {
   cargo as materials,
   label as resourceName,
 } from "./economy.mjs";
+import {
+  keeperId,
+  keepsakes,
+  keepsakeArt,
+  giftNames,
+  offeredGift,
+  giftLine,
+  freshGifts,
+  refreshGifts,
+  refreshSeconds,
+  giftLimit,
+} from "./gifts.mjs";
+import { icon } from "./icons";
 import { shop, purse } from "./market";
 import { conversation } from "./portraits";
 import { expression, mood } from "./expressions";
@@ -483,7 +496,7 @@ let obstacles = new Map();
 hallFloors.push([homeX,homeZ]);
 const sectorMargin = 1.4;
 const sector = (x, z) => floor(x / 5) + floor(z / 5) * 128;
-let brokenCrates = 0;
+let brokenCrates = 0, repairedCrates = 0;
 function solid(x, z, w, d, crateBit = 0) {
   const rect = [x, z, w / 2, d / 2, crateBit];
   for (
@@ -1052,6 +1065,8 @@ function tagVillager(tag, id) {
       '<span class="tradeMark" role="img" hidden>' + miniature("hacksilver") + "</span>",
     );
 }
+let gifts = freshGifts(),
+  activeGrace = 0;
 let charms = freshGear(),
   quietSeconds = 0,
   healSeconds = 0;
@@ -1888,6 +1903,18 @@ const steer = vikingSteering({
 });
 const lore = villageLore({ towns, mesh, scene, ground, clear });
 const life = village({
+  broken: () => brokenCrates,
+  moveLoot: (c,a) => spoils.clearSite(c,a),
+  wildlifeAt(c) {
+    const giant = trolls.actor;
+    return (giant.life > 0 && dist(giant.x, giant.z, c.x, c.z) < 1.6) ||
+      pests.animals.some(b => abs(b.x-c.x)<.7 && abs(b.z-c.z)<.7);
+  },
+  rebuilt(c) {
+    repairedCrates |= c.bit;
+    setBrokenCrates(brokenCrates & ~c.bit);
+    dirty = true;
+  },
   villageWomen,
   fire,
   restockFish() {
@@ -2176,7 +2203,7 @@ function breakCrate(crate) {
   swordLanded = true;
   impact = 0.12;
   $("quarry").hidden = true;
-  const item = crateLoot();
+  const item = repairedCrates & crate.bit ? null : crateLoot();
   const pos = new T.Vector3(crate.x, crate.y + 0.47, crate.z);
   fx.burst(pos, "wood", 18);
   fx.burst(pos, "dust", 7);
@@ -2396,6 +2423,8 @@ function wake() {
   elapsedDay = dawn;
   timeOfDay = 6;
   life.sleep(skipped);
+  refreshGifts(gifts, dawnCount(elapsedDay));
+  activeGrace = 0;
   if (sea.state.raid) sea.state.raid += skipped;
   nextPatrolCheck = elapsedDay + 2;
   hp = maxHealth(level);
@@ -2516,13 +2545,76 @@ function atForge() {
 function carried() {
   return { iron, bread, tonic, fish, ...cargo };
 }
-function commitBag(bag) {
+function applyBag(bag) {
   ({ iron, bread, tonic, fish } = bag);
   for (const key of materials) cargo[key] = bag[key];
+}
+function commitBag(bag) {
+  applyBag(bag);
   start();
   hud();
   persist();
   audio.tone(390, 710, 0.18, 0.048);
+}
+function offerGift(p, btn, a) {
+  const id = a ? a.id : keeperId;
+  if (
+    a &&
+    (a.personalTrust < 100 || a.helped || a.alarm || life.raid?.town === a.town)
+  )
+    return false;
+  if (a && trust >= 30 && life.looted.has(a.town)) {
+    p.insertAdjacentHTML(
+      "beforeend",
+      "<p>“I’d share what I have, but since the raid we’re barely getting by ourselves.”</p>",
+    );
+    return true;
+  }
+  const item = offeredGift(gifts, id, trust);
+  if (!item) return false;
+  const name = item === "keepsake" ? keepsakes[id][0] : giftNames[item];
+  const extra =
+    item === "hearth"
+      ? " · Full heal"
+      : item === "keepsake"
+        ? " · Keepsake"
+        : "";
+  const art =
+    item === "keepsake"
+      ? icon(keepsakeArt[id])
+      : materials.includes(item)
+        ? miniature(item)
+        : icon(item === "tonic" ? "horn" : item);
+  p.insertAdjacentHTML(
+    "beforeend",
+    '<p class="welcome">“' + giftLine(item, trust, id) + "”</p>",
+  );
+  const button = btn("Accept " + name + extra, () => {
+    if (
+      !paused ||
+      !p.contains(button) ||
+      offeredGift(gifts, id, trust) !== item
+    )
+      return;
+    gifts.claimed.push(id);
+    if (a) a.helped = true;
+    if (item === "keepsake") gifts.kept.push(id);
+    else if (item === "hearth") gifts.hearth++;
+    else {
+      const bag = carried();
+      bag[item]++;
+      applyBag(bag);
+      hud();
+    }
+    close();
+    note(
+      item === "keepsake" ? name + " · Read in inventory" : "Received " + name,
+    );
+    sound(525, 860, 0.22);
+  });
+  button.className = "gift";
+  button.insertAdjacentHTML("afterbegin", art);
+  return true;
 }
 const conversationMenus = new Set([
   "trade",
@@ -2582,6 +2674,17 @@ function menu(kind, site) {
     if (overflow && !more.parentNode) footer.prepend(more);
     else if (!overflow) more.remove();
   };
+  // Keep the first page of a gift conversation from showing half a button.
+  if (lines.querySelector(".gift")) {
+    const box = lines.getBoundingClientRect();
+    for (const button of lines.querySelectorAll("button")) {
+      const rect = button.getBoundingClientRect();
+      if (rect.top < box.bottom && rect.bottom > box.bottom + 1) {
+        lines.style.maxHeight = Math.floor(rect.top - box.top - 4) + "px";
+        break;
+      }
+    }
+  }
   lines.onscroll = measure;
   dialogueSize = new ResizeObserver(measure);
   dialogueSize.observe(lines);
@@ -2645,6 +2748,17 @@ function fillMenu(kind, site) {
   }
   if (kind === "passage") {
     sea.talk(p, btn, close, trust, level);
+    if (
+      sea.focus?.keeper &&
+      sea.state.introduced &&
+      !sea.state.resent &&
+      level >= 5 &&
+      trust >= 95
+    ) {
+      const exit = p.lastElementChild;
+      offerGift(p, btn, null);
+      p.append(exit);
+    }
     if (dirty) persist();
     return;
   }
@@ -2887,6 +3001,7 @@ function fillMenu(kind, site) {
       () => armor > 0 && atLeatherBench(),
       armor,
     );
+    offerGift(p, btn, near);
     btn("Resume", close);
     return;
   }
@@ -2955,6 +3070,7 @@ function fillMenu(kind, site) {
     }
     rareOrder("king", "Reforge the king’s blade · Tier 4", atForge, blade);
     rareOrder("tooth", "Set troll tooth · Fang necklace", atForge, blade);
+    offerGift(p, btn, near);
     btn("Resume", close);
     return;
   }
@@ -3142,6 +3258,23 @@ function fillMenu(kind, site) {
           note("Ate salt fish");
         },
       ]);
+    if (gifts.hearth)
+      supplies.push([
+        "Hearth tonic",
+        "hearth",
+        gifts.hearth,
+        maxHealth(level),
+        () => {
+          if (!paused || !gifts.hearth || hp >= maxHealth(level)) return;
+          gifts.hearth--;
+          hp = maxHealth(level);
+          rig.drink();
+          hud();
+          close();
+          sound(455, 840, 0.25);
+          note("Hearth tonic · Full health");
+        },
+      ]);
     provisions(body, supplies, hp >= maxHealth(level));
     body.insertAdjacentHTML("beforeend", "<h2>Trade goods</h2>" + purse(cargo));
     slotsRow(body, charms, (slot) => menu("relics", slot));
@@ -3149,6 +3282,21 @@ function fillMenu(kind, site) {
       menu("relics"),
     );
     body.append(all);
+    if (gifts.kept.length) {
+      body.insertAdjacentHTML("beforeend", "<h2>Elder keepsakes</h2>");
+      for (const id of gifts.kept) {
+        const [title, story] = keepsakes[id];
+        body.insertAdjacentHTML(
+          "beforeend",
+          '<details class="kept"><summary>' +
+            icon(keepsakeArt[id]) +
+            title +
+            "</summary><p>" +
+            story +
+            "</p></details>",
+        );
+      }
+    }
     if (sea.state.island)
       body.insertAdjacentHTML(
         "beforeend",
@@ -3191,6 +3339,7 @@ function fillMenu(kind, site) {
         );
       repairOption();
     }
+    offerGift(p, btn, near);
     const guidance =
       trust >= elderTrust ? counsel(near.id, patrol, player, people) : null;
     if (!guidance) {
@@ -3235,14 +3384,13 @@ function fillMenu(kind, site) {
     btn("Back to " + stories[near.id][0], () => menu("talk"));
   } else if (kind === "talk" && near) {
     let a = near,
-      [, job, msg] = stories[a.id],
-      canGive = trust >= 30;
+      [, job, msg] = stories[a.id];
     p.innerHTML =
       greeting((first ? "" : job + " · ") + trust + " trust") +
       "<p>“" +
       msg +
       "”</p>";
-    if (trust >= 50)
+    if (!offerGift(p, btn, a) && trust >= 50)
       p.insertAdjacentHTML(
         "beforeend",
         '<p class="welcome">“' +
@@ -3255,21 +3403,6 @@ function fillMenu(kind, site) {
           ][a.town] +
           "”</p>",
       );
-    if (canGive && life.looted.has(a.town))
-      p.insertAdjacentHTML(
-        "beforeend",
-        "<p>Our stores were raided. We can offer supplies again at dawn.</p>",
-      );
-    else if (canGive && !a.helped)
-      btn("Accept bread, tonic & 1 iron", () => {
-        a.helped = true;
-        bread++;
-        tonic++;
-        iron++;
-        hud();
-        close();
-        note("Supplies added");
-      });
     if (a.town !== 4)
       btn("Tell me a tale", () => menu("lore", lore.sites[a.town]));
   } else if (kind === "dead") {
@@ -3330,8 +3463,8 @@ function fillMenu(kind, site) {
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
       <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
-      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
-      <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
+      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Workers rebuild broken village crates during the day, but the supplies are gone. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and may offer a gift at 30. Elders may share keepsakes or healing tonics at 95 trust. Up to three gifts refresh at dawn after 90 seconds of active play.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · F shop · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
   }
@@ -4026,7 +4159,15 @@ function update(dt) {
   let { x, z } = player;
   if (started) {
     if(home.garden && floor(elapsedDay/30)!==floor((elapsedDay+dt)/30)) showCottage(home);
+    const previousDawn = dawnCount(elapsedDay);
     elapsedDay += dt;
+    if (travelled > 0 || cool > 0) activeGrace = 5;
+    if (activeGrace > 0 && !sea.state.ride && hp > 0) {
+      gifts.active = min(refreshSeconds, gifts.active + min(dt, activeGrace));
+      activeGrace = max(0, activeGrace - dt);
+    }
+    if (previousDawn !== dawnCount(elapsedDay))
+      refreshGifts(gifts, previousDawn + 1);
     timeOfDay = hourAt(elapsedDay);
     if (!away && elapsedDay >= nextPatrolCheck) replenish();
   }
@@ -4100,7 +4241,7 @@ function update(dt) {
     if (crate) {
       const label = $("quarry");
       label.hidden = false;
-      const hint = crate.viking ? "Viking crate" : "Village crate";
+      const hint = crate.viking ? "Viking crate" : repairedCrates & crate.bit ? "Empty village crate" : "Village crate";
       if (label.firstChild?.textContent !== hint) {
         label.innerHTML =
           hint +
@@ -4403,6 +4544,7 @@ function snapshot() {
     savedAt: Date.now(),
     homestead: structuredClone(home),
     cargo: { ...cargo },
+    gifts: structuredClone(gifts),
     gathered: resources.snapshot(),
     met: people.snapshot(),
     x: sea.state.island ? 11 : player.x,
@@ -4449,6 +4591,7 @@ function snapshot() {
     shieldTier,
     shieldWork: forging.shieldWork,
     brokenCrates,
+    repairedCrates,
     drops: spoils.snapshot(),
     charms: { ...charms, owned: [...charms.owned] },
   };
@@ -4541,6 +4684,17 @@ function enterGame(state) {
   }
   nextPatrolCheck = elapsedDay + 2;
   restoreCalendar(state);
+  activeGrace = 0;
+  gifts = structuredClone(
+    state.gifts ?? freshGifts(dawnCount(elapsedDay), state.seed >>> 0),
+  );
+  if (!state.gifts) {
+    // Respect supplies already taken from older saves.
+    gifts.claimed = state.actors
+      .filter((a, i) => actors[i].friend && a.helped)
+      .slice(0, giftLimit)
+      .map((a) => a.id);
+  }
   resources.restore(state.gathered, dawnCount(elapsedDay));
   timeOfDay = hourAt(elapsedDay);
   player.x = state.x;
@@ -4577,6 +4731,7 @@ function enterGame(state) {
     }
   }
   seed = state.seed;
+  repairedCrates = state.repairedCrates ?? 0;
   setBrokenCrates(state.brokenCrates ?? 0);
   setFish(state.takenFish ?? 0);
   fishTarget = null;
@@ -4711,7 +4866,7 @@ function replaceSave(state) {
 $("continueGame").onclick = () => {
   if (store.current) enterGame(store.current);
 };
-$("newGame").onclick = () => replaceSave(initial);
+$("newGame").onclick = () => replaceSave({ ...initial, gifts: freshGifts() });
 $("cancelGame").onclick = showTitle;
 $("importGame").onclick = () => $("backupFile").click();
 $("backupFile").onchange = async (e) => {

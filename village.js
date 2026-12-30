@@ -1,3 +1,4 @@
+import { crateRepairs } from "./repairs";
 import { townVoices } from "./town-voices";
 import * as T from "three";
 import { hideRack } from "./leatherwork";
@@ -81,6 +82,7 @@ export function village(ctx) {
     audio,
   } = ctx;
   const animals = livestock(ctx);
+  const repairs = crateRepairs(ctx,animals);
   const friends = actors.filter((a) => a.friend);
   const voices = townVoices(friends, player, ctx.villageWomen, audio, clear);
   // Leave the doors and central aisles open when people flee a raid.
@@ -489,6 +491,10 @@ export function village(ctx) {
                   : shelters[a.town === 0 && a.id >= 6 ? a.id - 4 : a.id % 2];
     const resting = hour >= 19 || hour < 6;
     const alarm = raid?.town === a.town || !!a.alarm;
+    if(!alarm && !resting && !a.fright){
+      const work=repairs.routine(a,dt);
+      if(work!==null)return work;
+    }
     const slot =
       a.id === 7 || a.id === 12 || a.id === 16
         ? 0
@@ -591,6 +597,15 @@ export function village(ctx) {
         a.activity === "talking"
           ? -0.84 + 0.16 * sin(3 * t)
           : -0.17 - 0.17 * gait;
+      return;
+    }
+    if(a.mallet && a.gear[a.working]===a.mallet){
+      const building=a.activity==="repairing crate";
+      const f=building ? Math.pow(sin(PI*a.hammerPhase),2) : 0;
+      arm.rotation.set(building?-.20-.32*a.hammerHeight-1.05*f:-.18+.25*sin(a.step),.25,0);
+      off.rotation.set(building?-.8:-.26,.03,.09);
+      a.mallet.rotation.x=building?.34-.27*f:0;
+      a.group.rotation.x+=building?.22-.18*f:0;
       return;
     }
     if (a.working < 0) {
@@ -858,6 +873,7 @@ export function village(ctx) {
     snapshot() {
       return {
         next,
+        repairs: repairs.snapshot(),
         defenses,
         looted: [...looted],
         sighting: animals.snapshot(),
@@ -872,6 +888,7 @@ export function village(ctx) {
     },
     restore(state, hour) {
       voices.reset();
+      repairs.restore(state.repairs);
       prevHour = hour;
       animals.restore(state.sighting);
       for (const a of friends) {

@@ -1,4 +1,10 @@
 const icons = {
+  tide: '<path fill="#854c27" d="M1 5h14v7H1z"/><path fill="#e3aa5c" d="M1 4h14v6H1z"/><path fill="#fff1af" d="M2 4h12v1H2z"/><path fill="#6d3923" d="M4 4h1v4H4zm3 0h1v4H7zm3 0h1v4h-1zm2 0h1v4h-1z"/><path fill="#68cbda" d="M2 3h1v10H2z"/>',
+  bell: '<path fill="#b97827" d="M6 1h4v3h2v2h1v5h2v2H1v-2h2V6h1V4h2zM7 13h2v2H7z"/><path fill="#ffdc7d" d="M1 11h14v1H1zM5 5h6v1H5zM4 6h3v4H4z"/><path fill="#fff4b6" d="M4 6h1v3H4z"/>',
+  peg: '<path fill="#93512a" d="M1 1h5v2h2v2H6v2h2v2h2v2h2v2h2v2h-4v-2H8v-2H6V9H4V7H2V5H1z"/><path fill="#ffcb81" d="M1 1h5v3H1zM5 5h2v2H5zm2 2h2v2H7zm2 2h2v2H9zm2 2h2v2h-2z"/>',
+  bead: '<path fill="#3793ad" d="M5 1h6v2h2v2h2v6h-2v2h-2v2H5v-2H3v-2H1V5h2V3h2z"/><path fill="#89e6ea" d="M5 2h6v2h2v6H4V4h1z"/><path fill="#fff" d="M4 4h3v2H4z"/><path fill="#154564" d="M7 7h3v3H7z"/>',
+  wool: '<path fill="none" stroke="#579dcd" stroke-width="3" d="M2 14L12 4H5v6h7V4M4 4l10 10"/><path fill="#9fe6ff" d="M4 3h7v2H4zm2 4h3v3H6z"/>',
+  hearth: '<path fill="#c27a34" d="M5 1h6v5h2v2h2v6h-2v1H3v-1H1V8h2V6h2z"/><path fill="#ffdb7a" d="M4 3h8v2H4zm-1 5h10v5H3z"/><path fill="#32767f" d="M5 5h6v2H5zm-2 4h10v4H3z"/><path fill="#80ebd1" d="M7 7h2v6H7zm-2 2h6v2H5z"/><path fill="#fff4d0" d="M7 9h2v2H7z"/>',
   iron: '<path fill="#485767" d="M0 9l4-5 8-2 4 5v4l-10 3-6-2z"/><path fill="#b2cad2" d="M0 9l4-5 8-2 4 5-10 3z"/><path fill="#ecf6f3" d="M2 8l2-4 8-2 1 2-8 2-1 2z"/><path fill="#7895a6" d="M6 10l10-3v3L6 13z"/>',
   armor:
     '<path fill="#65331f" d="M2 2h4v2h4V2h4v3h2v4h-3v6H3V9H0V5h2z"/><path fill="#b96532" d="M4 3h2v2h4V3h2v11H4z"/><path fill="#e9964e" d="M2 3h2v4H0V5h2zm10 0h2v2h2v2h-4zM5 6h6v2H5z"/><path fill="#603d32" d="M3 10h10v2H3z"/><path fill="#ffce74" d="M7 10h2v2H7zM4 3h2v2H4zm6 0h2v2h-2z"/>',
