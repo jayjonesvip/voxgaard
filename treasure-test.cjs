@@ -18,7 +18,7 @@ window.firstRelic=()=>{
    test(kills===1&&trust===3&&spoils.snapshot().some(d=>d.kind==="silver"),"guaranteed ring");
    const old=snapshot();delete old.charms.viking;
    test(store.parse(JSON.stringify(old)).charms.viking,"legacy kill");
-   save();test(charms.viking&&spoils.snapshot().length===2,"saved first drop");
+   save();test(charms.viking&&spoils.snapshot().length===3&&spoils.snapshot().some(d=>d.kind==="hacksilver"&&d.count===3),"saved first drop");
    start();keys.w=1;step(19);keys.w=0;step(138);renderGame();
    test(owns("silver")&&iron===2,"ring and iron");
    test(!$("relicTip").hidden,"first ring tip");
@@ -27,7 +27,7 @@ window.firstRelic=()=>{
 window.auditGear=()=>{
  step(490);test($("relicTip").hidden,"tip timeout");
  save();spoils.roll(player,1,false,charms,()=>.99999);
- test(!spoils.snapshot().length&&owns("silver"),"no second guarantee");
+ test(spoils.snapshot().length===1&&spoils.snapshot()[0].kind==="hacksilver"&&owns("silver"),"no second guarantee");
  enterGame(initial);
  // Exercise the real kill handlers with fixed rolls, including the base iron.
  const original=Math.random;
@@ -38,7 +38,7 @@ window.auditGear=()=>{
    Object.assign(hunter,{x:0,z:-2,life:1,awake:true});
    yaw=0;pitch=0;contact(null);
    test(hunter.life<=0&&spoils.snapshot().some(d=>d.kind==="king")&&spoils.snapshot().some(d=>d.kind==="iron"&&d.count===2),"Viking bonus");
-   save();test(spoils.snapshot().length===2,"rare save");
+   save();test(spoils.snapshot().length===3,"rare save");
    enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=125;timeOfDay=18;started=true;
    for(let i=0;i<100;i++)trolls.tick(1/60,t,elapsedDay,18,level,false);
    test(trolls.actor.life,"troll spawn");trolls.hit(10000,elapsedDay);

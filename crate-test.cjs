@@ -229,7 +229,7 @@ window.crateChecks=()=>{
   const { crateLoot } = await import("./crates.js");
   assert.deepEqual(
     [0.01, 0.11, 0.26, 0.35, 0.99].map((n) => crateLoot(n)),
-    ["tonic", "iron", "bread", null, null],
+    ["tonic", "iron", "bread", "timber", null],
   );
   const browser = await chromium.launch({
     channel: "chrome",

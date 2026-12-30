@@ -18,14 +18,15 @@ window.auditCottage=()=>{
  for(const [x,z] of [[5,10],[5,13],[5,15],[1,15],[9,14],[12,14]])check(steps[idx(x,z)]>0,"route "+x+","+z);
  go(4.8,15);rest();check(!bedside()&&!paused&&$("rest").hidden,"ruined bed");
  go(5.5,10);check($("talk").textContent.includes("abandoned"),"inspect prompt");
- interact();check(button("Restore").disabled,"price");close();
- iron=27;interact();tap("Restore");check(iron===25&&home.built===1&&homeFires[1].lit&&!homeFires[2].lit,"roof");
+ interact();check(button("Restore").disabled&&!button("Build ·"),"only restoration available");close();
+ iron=4;Object.assign(cargo,{timber:20,fieldstone:10,seeds:1,hacksilver:5});interact();tap("Restore");check(iron===3&&home.built===1&&homeFires[1].lit&&!homeFires[2].lit,"roof");
  check($("panel").textContent.includes("At last, a place to call home."),"ownership message");
+ check([...$("panel").querySelectorAll("button")].filter(b=>b.textContent.startsWith("Build ·")&&!b.disabled).length===6,"six independent projects");
  close();reload();go(4.8,15);check(bedside()&&!$("rest").hidden,"first repair unlocks rest");interact();
- tap("Build · 2");check(home.built===65&&homeFires[2].lit,"independent path");close();reload();
- check(iron===23&&home.built===65,"path save");interact();
- for(const price of [3,4,5,5,6])tap("Build · "+price);
- check(home.built===127&&iron===0&&homeFires.every(f=>f.lit),"all projects");
+ tap("Build · 4 stone");check(home.built===65&&homeFires[2].lit,"independent path");close();reload();
+ check(iron===3&&home.built===65,"path save");interact();
+ for(const price of ["3 timber + 1 iron","6 stone","2 timber + 1 seed","3 timber + 5 hacksilver","4 timber + 2 iron"])tap("Build · "+price);
+ check(home.built===127&&iron===0&&Object.values(cargo).every(n=>!n)&&homeFires.every(f=>f.lit),"all projects");
  tap("Open storage");const loaves=bread;
  $("panel").querySelectorAll(".storeRow")[1].querySelector("button").click();
  check(bread===loaves-1&&home.stock[1]===1,"deposit");
@@ -42,7 +43,7 @@ window.auditCottage=()=>{
  if(paused)close();
  enterGame(initial);
  home.built=mask;home.garden=mask&8?Date.now()-86500000:0;home.trap=mask&16?Date.now()-86500000:0;
- showCottage(home);iron=15;fish=3;
+ showCottage(home);iron=15;fish=3;Object.assign(cargo,{timber:7,fieldstone:5,seeds:1,hacksilver:12});
  Object.assign(player,{x,z});yaw=angle;pitch=pitchA;eye=ground(x,z)+1.65;elapsedDay=((hour+16)%24)*hourSeconds;
  start();update(.016);renderGame();$("hud").hidden=!ui;
  if(!ui){view.visible=false;renderGame();view.visible=true}

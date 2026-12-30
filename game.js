@@ -11,6 +11,14 @@ import {
 } from "./calendar.mjs";
 import { emptyHome,homeBed,homePrompt,showHome,yard,jetty,homeX,homeZ } from "./homestead";
 import { cottage } from "./cottage";
+import { gathering } from "./gather";
+import {
+  merchants,
+  emptyCargo,
+  cargo as materials,
+  label as resourceName,
+} from "./economy.mjs";
+import { shop, purse } from "./market";
 import { conversation } from "./portraits";
 import { expression, mood } from "./expressions";
 import { inEast, coveName, slope, eastRoad, buildCove } from "./cove";
@@ -1114,6 +1122,8 @@ let actors = [],
   energy = 100,
   trust = 0,
   iron = 0,
+  cargo = emptyCargo(),
+  resourceTarget = null,
   blade = 1,
   shieldTier = 1,
   shieldPoints = shieldCapacity[1],
@@ -1681,6 +1691,18 @@ function canRestore(x, z, w) {
   flood(0, 0);
   return steps[idx(Math.round(x), Math.round(z))] >= 0;
 }
+flood(0, 0);
+const resources = gathering({
+  mesh,
+  can,
+  ground,
+  clear,
+  player,
+  roadTiles,
+  idx,
+  halls: hallFloors,
+  steps,
+});
 function route(a) {
   flood(Math.round(player.x), Math.round(player.z));
   let best = Infinity,
@@ -1838,6 +1860,7 @@ const spoils = groundLoot({
       receive(charms, kind);
       hp += maxHealth(level) - before;
     }
+    if (materials.includes(kind)) cargo[kind] += count;
     if (kind === "iron") iron += count;
     if (kind === "bread") bread += count;
     if (kind === "tonic") tonic += count;
@@ -2159,11 +2182,13 @@ function breakCrate(crate) {
     spoils.spawn(item, 1, crate);
     fx.burst(pos, "spark", 8);
   }
-  const loot = item ? "Dropped " + item : "Empty crate";
+  const loot = item ? "Dropped " + resourceName(item) : "Empty crate";
   if (!crate.viking) return loseTrust(crateCost, loot);
   const alarm = rollsAmbush() && ambush();
+  spoils.money(crate, [2, 8]);
   hud();
-  note(alarm ? "Ambush!  ·  " + loot : loot + "  ·  No trust lost");
+  const takings = "Hacksilver" + (item ? " + " + resourceName(item) : "");
+  note(alarm ? "Ambush!  ·  " + takings : takings + "  ·  No trust lost");
 }
 function contact(crate) {
   hitPending = false;
@@ -2483,7 +2508,19 @@ function atForge() {
     dist(player.x, player.z, smith.x, smith.z) < 3.2
   );
 }
+function carried() {
+  return { iron, bread, tonic, fish, ...cargo };
+}
+function commitBag(bag) {
+  ({ iron, bread, tonic, fish } = bag);
+  for (const key of materials) cargo[key] = bag[key];
+  start();
+  hud();
+  persist();
+  audio.tone(390, 710, 0.18, 0.048);
+}
 const conversationMenus = new Set([
+  "trade",
   "talk",
   "heirloom",
   "counsel",
@@ -2498,6 +2535,18 @@ function menu(kind, site) {
   endPortrait();
   fillMenu(kind, site);
   if (!paused) return;
+  if (kind === "talk" && near?.personalTrust === 100 && merchants[near.id]) {
+    const panel = $("panel");
+    const trade = document.createElement("button");
+    trade.className = "tradeStart";
+    trade.textContent =
+      trust > 25
+        ? "Trade · " + cargo.hacksilver + " hacksilver"
+        : "Trade locked · Earn 26 trust";
+    trade.disabled = trust <= 25;
+    trade.onclick = () => menu("trade");
+    panel.lastElementChild.before(trade);
+  }
   if (kind === "passage") {
     const speaker = sea.speaker(trust);
     if (sea.elder.speaking) portrait = sea.elder;
@@ -2543,6 +2592,7 @@ function menu(kind, site) {
   lines.onscroll = measure;
   dialogueSize = new ResizeObserver(measure);
   dialogueSize.observe(lines);
+  if (kind === "trade") dialogueSize.observe(lines.querySelector(".market"));
   measure();
   requestPaint();
 }
@@ -2576,13 +2626,20 @@ function fillMenu(kind, site) {
   delete p.dataset.sheet;
   delete p.dataset.cottage;
   p.scrollTop = 0;
-  if(kind==="home"){
-    showHome(p,home,{iron,bread,tonic,fish},max(0,kills-Number(!!sea.state.slain)),bag=>{
-      ({iron,bread,tonic,fish}=bag);
-      start();showCottage(home);hud();persist();
-      audio.tone(390,710,.18,.048);
-      requestPaint();
-    },close);
+  if (kind === "home") {
+    showHome(
+      p,
+      home,
+      carried(),
+      max(0, kills - Number(!!sea.state.slain)),
+      (bag) => {
+        commitBag(bag);
+        showCottage(home);
+        requestPaint();
+      },
+      close,
+      purse,
+    );
     return;
   }
   if (kind === "rest") {
@@ -2629,6 +2686,20 @@ function fillMenu(kind, site) {
   if (near?.personalTrust < 100 && conversationMenus.has(kind)) {
     p.innerHTML = `<h1>${villager(near.id)}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
     btn("Resume", close);
+    return;
+  }
+  if (kind === "trade") {
+    if (!near || trust <= 25 || !merchants[near.id]) return close();
+    shop(
+      p,
+      near,
+      villager(near.id),
+      role(near.id),
+      trust,
+      carried(),
+      commitBag,
+      () => menu("talk"),
+    );
     return;
   }
   const damaged = shieldPoints < shieldCapacity[shieldTier];
@@ -2751,7 +2822,7 @@ function fillMenu(kind, site) {
       close();
     });
   }
-  function armorOrder(label, job, price) {
+  function armorOrder(label, job, price, leather = 0) {
     const tier = armor,
       worker = near,
       rings = job === "rings";
@@ -2763,6 +2834,7 @@ function fillMenu(kind, site) {
           near !== worker ||
           worker.personalTrust < 100 ||
           armor !== tier ||
+          cargo.leather < leather ||
           iron < price ||
           (rings
             ? !atForge() || mailRings
@@ -2770,6 +2842,7 @@ function fillMenu(kind, site) {
         )
           return;
         iron -= price;
+        cargo.leather -= leather;
         start();
         hitPending = false;
         cool = raise = 0;
@@ -2814,6 +2887,13 @@ function fillMenu(kind, site) {
         "leather",
         mailRings ? 0 : armor + 2,
       );
+      if (!mailRings && cargo.leather)
+        armorOrder(
+          "Stitch armor · 1 leather + " + (armor + 1) + " iron",
+          "leather",
+          armor + 1,
+          1,
+        );
     }
     rareOrder(
       "hide",
@@ -3077,6 +3157,7 @@ function fillMenu(kind, site) {
         },
       ]);
     provisions(body, supplies, hp >= maxHealth(level));
+    body.insertAdjacentHTML("beforeend", "<h2>Trade goods</h2>" + purse(cargo));
     slotsRow(body, charms, (slot) => menu("relics", slot));
     const all = btn("All relics & materials · " + charms.owned.length, () =>
       menu("relics"),
@@ -3257,13 +3338,13 @@ function fillMenu(kind, site) {
       <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
- <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Two iron will mend the roof. Barley and fishing creels produce food even while the game is closed.</p>
+ <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Gather 4 timber and 1 iron to mend the roof before choosing any other improvement. Look for cut logs, rock piles, bright ore and seed pouches. Tap Gather or press E. Supplies return at dawn. Barley and fishing creels produce food even while the game is closed.</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
       <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
-      <p>Walk close to glowing loot to collect it. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. At 26 trust, trade with villagers for supplies. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
@@ -3347,7 +3428,22 @@ function interact() {
     return;
   }
   if (near) menu("talk");
-  else if(homePrompt(home,player))menu("home");
+  else if (
+    resourceTarget &&
+    resources.focus(yaw, pitch) === resourceTarget &&
+    resources.take(resourceTarget)
+  ) {
+    start();
+    spoils.spawn(
+      resourceTarget.kind,
+      resourceTarget.count,
+      resourceTarget,
+      true,
+    );
+    resourceTarget = null;
+    $("talk").hidden = true;
+    persist();
+  } else if (homePrompt(home, player)) menu("home");
   else if (carving) menu(carving.source ? "trace" : "lore", carving);
 }
 $("talk").onclick = interact;
@@ -4189,9 +4285,15 @@ function update(dt) {
         alert || busy || !$("voice").hidden,
         timeOfDay >= 22 || timeOfDay < 6,
       );
-    const atHome=homePrompt(home,player);
-    $("talk").hidden = !near && !carving && !fishTarget && !atHome;
-    if (near || carving || fishTarget || atHome)
+    const atHome = homePrompt(home, player);
+    resources.dawn(dawnCount(elapsedDay));
+    resourceTarget =
+      exploring && !atHome && !fishTarget && !carving
+        ? resources.focus(yaw, pitch)
+        : null;
+    $("talk").hidden =
+      !near && !carving && !fishTarget && !atHome && !resourceTarget;
+    if (near || carving || fishTarget || atHome || resourceTarget)
       $("talk").textContent =
         (near
           ? !people.has(stories[near.id][0])
@@ -4203,8 +4305,10 @@ function update(dt) {
                 : "Talk to " + stories[near.id][0]
           : fishTarget
             ? "Steal fish  ·  −" + fishCost + " trust"
-            : (atHome || carving?.label || "Read carving")) +
-        (navigator.maxTouchPoints ? "" : "  ·  E");
+            : atHome ||
+              resourceTarget?.label ||
+              carving?.label ||
+              "Read carving") + (navigator.maxTouchPoints ? "" : "  ·  E");
   }
   trolls.label();
   warnOfVikings();
@@ -4263,7 +4367,9 @@ function snapshot() {
     version: 1,
     layout: layoutVersion,
     savedAt: Date.now(),
-    homestead:structuredClone(home),
+    homestead: structuredClone(home),
+    cargo: { ...cargo },
+    gathered: resources.snapshot(),
     met: people.snapshot(),
     x: sea.state.island ? 11 : player.x,
     z: sea.state.island ? -14 : player.z,
@@ -4327,6 +4433,8 @@ function updateBlade() {
 function enterGame(state) {
   endPortrait();
   state = { ...state };
+  cargo = { ...emptyCargo(), ...state.cargo };
+  resourceTarget = null;
   home=structuredClone(state.homestead??emptyHome());
   showCottage(home);
   charms = structuredClone(state.charms ?? freshGear());
@@ -4399,6 +4507,7 @@ function enterGame(state) {
   }
   nextPatrolCheck = elapsedDay + 2;
   restoreCalendar(state);
+  resources.restore(state.gathered, dawnCount(elapsedDay));
   timeOfDay = hourAt(elapsedDay);
   player.x = state.x;
   player.z = state.z;

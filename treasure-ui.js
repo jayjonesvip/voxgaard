@@ -1,12 +1,13 @@
 import { items, grades, tints, slots, tales } from "./treasures.mjs";
 import { carvings } from "./treasure-models";
+import { supplyModels } from "./supplies";
 const hex = (c) => "#" + c.toString(16).padStart(6, "0");
 export const gradeColor = (id) => hex(tints[items[id].grade]);
 const art = new Map();
 // Miniature front projection of the same pieces used for world drops.
 export function miniature(id) {
   if (!art.has(id)) {
-    const cubes = [...carvings[id]].sort(
+    const cubes = [...(carvings[id] ?? supplyModels[id])].sort(
       (a, b) => a[2] + a[5] / 2 - b[2] - b[5] / 2,
     );
     const svg = cubes

@@ -15,7 +15,7 @@ export const dens = [
   [1.45, -80, true],
   [-17, -81, true],
   [-10, -81, false],
-  [1.55, 8, true],
+  [1.55, 6.9, true],
   [-7, -14.42, false],
 ];
 export const pestDelay = 82;

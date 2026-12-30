@@ -1,3 +1,4 @@
+import { emptyCargo, validCargo, dropLimits } from "./economy.mjs";
 import { freshGear, validGear, dropIds, recipes } from "./treasures.mjs";
 import { dayAt, savedOffset, daySeconds } from "./calendar.mjs";
 import {
@@ -23,7 +24,7 @@ import {
   leatherZ,
 } from "./layout.mjs";
 import { dens, pestDelay } from "./pests.js";
-import {emptyHome,validHome,yard} from "./homestead";
+import { emptyHome, validHome, yard } from "./homestead";
 export const layoutVersion = 11;
 export const maxDrops = 64;
 const key = "frostholm.watch.v1";
@@ -126,8 +127,24 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (s.xpCredit === undefined || !(s.layout >= 7))
       s.xpCredit = legacyCredit(s.level, s.xp);
     if (!int(s.xpCredit, 0, Number.MAX_SAFE_INTEGER - s.xp)) return null;
-    if(s.homestead===undefined)s.homestead=emptyHome();
-    if(!validHome(s.homestead))return null;
+    if (s.cargo === undefined) s.cargo = emptyCargo();
+    if (!validCargo(s.cargo)) return null;
+    if (s.gathered !== undefined) {
+      const g = s.gathered;
+      if (
+        !g ||
+        !int(g.day) ||
+        !Array.isArray(g.used) ||
+        g.used.length > 48 ||
+        !g.used.every((id) => int(id, 0, 47)) ||
+        new Set(g.used).size !== g.used.length
+      )
+        return null;
+    }
+    if (s.homestead === undefined) s.homestead = emptyHome();
+    if (Array.isArray(s.homestead?.stock) && s.homestead.stock.length === 4)
+      s.homestead.stock.push(...Object.values(emptyCargo()));
+    if (!validHome(s.homestead)) return null;
     if (s.fish === undefined) s.fish = 0;
     if (s.takenFish === undefined) s.takenFish = 0;
     if (!int(s.fish) || !int(s.takenFish, 0, 63)) return null;
@@ -169,8 +186,13 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     // Pending drops belong to the world, never to the pack as well.
     // Older kill totals also include the one Draugr on Skarvik.
     const defeatedViking = s.kills > Number(!!s.passage?.slain);
-    if (s.charms === undefined) s.charms = { ...freshGear(), viking: defeatedViking };
-    else if (s.charms && typeof s.charms === "object" && s.charms.viking === undefined)
+    if (s.charms === undefined)
+      s.charms = { ...freshGear(), viking: defeatedViking };
+    else if (
+      s.charms &&
+      typeof s.charms === "object" &&
+      s.charms.viking === undefined
+    )
       s.charms.viking = defeatedViking;
     if (
       !validGear(s.charms) ||
@@ -180,10 +202,22 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       return null;
     if (s.drops === undefined) s.drops = [];
     // Older saves may have a pending drop or a troll under a new wall.
-    if ((s.layout === undefined || s.layout < 11) && Array.isArray(s.drops) && s.drops.length<=maxDrops)
-      for(const item of [...s.drops,s.troll])
-        if(item && num(item.x) && num(item.z) && (yard(item.x,item.z)||Math.hypot(item.x-8.05,item.z-6.9)<.55) && !position(item.x,item.z)){
-          item.x=5.5; item.z=10;
+    if (
+      (s.layout === undefined || s.layout < 11) &&
+      Array.isArray(s.drops) &&
+      s.drops.length <= maxDrops
+    )
+      for (const item of [...s.drops, s.troll])
+        if (
+          item &&
+          num(item.x) &&
+          num(item.z) &&
+          (yard(item.x, item.z) ||
+            Math.hypot(item.x - 8.05, item.z - 6.9) < 0.55) &&
+          !position(item.x, item.z)
+        ) {
+          item.x = 5.5;
+          item.z = 10;
         }
     if (
       !Array.isArray(s.drops) ||
@@ -191,9 +225,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       !s.drops.every(
         (d) =>
           d &&
-          (["bread", "tonic", "iron"].includes(d.kind) ||
-            dropIds.includes(d.kind)) &&
-          int(d.count, 1, d.kind === "iron" ? 6 : 1) &&
+          (Object.hasOwn(dropLimits, d.kind) || dropIds.includes(d.kind)) &&
+          int(d.count, 1, dropLimits[d.kind] ?? 1) &&
           (position(d.x, d.z) || (num(d.x, 146, 301) && num(d.z, -84, 83))),
       )
     )
@@ -281,7 +314,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 6 ||
         s.layout === 7 ||
         s.layout === 8 ||
-        s.layout === 9 || s.layout === 10) &&
+        s.layout === 9 ||
+        s.layout === 10) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {

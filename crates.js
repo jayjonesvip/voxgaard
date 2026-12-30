@@ -6,6 +6,9 @@ export function crateLoot(roll = Math.random()) {
   if (roll < 0.06) return "tonic";
   if (roll < 0.19) return "iron";
   if (roll < 0.35) return "bread";
+  if (roll < 0.47) return "timber";
+  if (roll < 0.56) return "fieldstone";
+  if (roll < 0.62) return "seeds";
   return null;
 }
 

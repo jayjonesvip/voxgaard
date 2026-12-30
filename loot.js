@@ -6,7 +6,10 @@ import { icon } from "./icons";
 import { maxDrops } from "./saves.mjs";
 
 // Dimensions are in small voxel units. Local +Z faces the player.
+import { supplyModels } from "./supplies";
+import { label, rollSilver, silverRange } from "./economy.mjs";
 const models = {
+  ...supplyModels,
   ...carvings,
   iron: [
     [0, -2, 0, 15, 3, 8, 0x455769],
@@ -167,7 +170,7 @@ export function lootRenderer(scene) {
       glows.setColorAt(
         glows.count++,
         color
-          .set(tints[grade])
+          .set(kind === "hacksilver" ? 0xafdeff : tints[grade])
           .multiplyScalar((grade ? 0.93 : 0.48) + 0.14 * pulse),
       );
       basis.position.set(x, y, z);
@@ -206,7 +209,7 @@ export function lootRenderer(scene) {
           0.73 * size,
           2.5 * size,
           0.7 * size,
-          grade ? tints[grade] : 0xfff5c7,
+          kind === "hacksilver" ? 0xdcfaff : grade ? tints[grade] : 0xfff5c7,
         );
         box(u, v, 0, 1.9 * size, 0.65 * size, 0.69 * size, 0xffeb99);
       }
@@ -257,11 +260,13 @@ export function groundLoot({
           items[key].name +
           (n > 1 ? " × " + n : "") +
           "</span>"
-        : icon(key === "tonic" ? "horn" : key) +
+        : (supplyModels[key]
+            ? miniature(key)
+            : icon(key === "tonic" ? "horn" : key)) +
           " +" +
           n +
           " " +
-          (key === "fish" ? "salt fish" : key),
+          (key === "fish" ? "salt fish" : label(key)),
     ).join(" ");
     notice = 1.55;
     const grade = items[kind]?.grade ?? 0;
@@ -375,18 +380,34 @@ export function groundLoot({
   }
   return {
     spawn,
+    money(source, range, random = Math.random) {
+      const a = Math.atan2(player.z - source.z, player.x - source.x) - 0.83;
+      const x = source.x + 0.74 * cos(a),
+        z = source.z + 0.74 * sin(a);
+      spawn(
+        "hacksilver",
+        rollSilver(range, random),
+        open(x, z, 0.16) &&
+          abs(ground(x, z) - ground(source.x, source.z)) <= 0.5
+          ? { x, z }
+          : source,
+      );
+    },
     // Keep the special item clear of the guaranteed iron pile.
     roll(source, level, troll, gear, random = Math.random) {
       // Only Viking kills enter this branch. Keep the first ring on the
       // player's approach to the iron so one pass collects both.
       const first = !troll && !gear.viking;
       if (first) gear.viking = true;
-      const kind = first ? "silver" : specialDrop(level, troll, gear, drops, random);
+      const kind = first
+        ? "silver"
+        : specialDrop(level, troll, gear, drops, random);
+      this.money(source, silverRange(level, troll), random);
       if (!kind) return;
       let { x, z } = source;
       if (!troll) {
         const a = Math.atan2(player.z - z, player.x - x);
-        for (const offset of first ? [.65, -.65, 0] : [1.35, -1.35, 0]) {
+        for (const offset of first ? [0.65, -0.65, 0] : [1.35, -1.35, 0]) {
           const u = x + 0.83 * cos(a + offset),
             v = z + 0.83 * sin(a + offset);
           if (open(u, v, 0.23) && abs(ground(u, v) - ground(x, z)) <= 0.5) {

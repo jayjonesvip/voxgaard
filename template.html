@@ -178,6 +178,24 @@
 #messages:has(#reward[hidden]+#notice:empty+#pickup:empty+#relicTip[hidden]),[hidden]{display:none!important}
 #modal{background:#08141fa1;display:grid;place-items:center;backdrop-filter:blur(4px)}article{width:min(92vw,420px);max-height:92dvh;overflow:auto;touch-action:pan-y;padding:25px;background:#14262dfc;border:2px solid #d9b477;box-shadow:inset 0 0 0 5px #14262d,inset 0 0 0 6px #bea06d66,0 10px 50px #0007}article *{touch-action:pan-y}h1{font:27px Cinzel;margin:0;color:#ffdb93}p{line-height:1.35;color:#e4e6d8}article button{padding:11px;background:#28434a;width:100%;border:1px solid #bfab7c;margin-top:8px}article:not(:has(.resume)) button:last-child{background:#e2bf80;color:#16242a}button:disabled{opacity:.55;cursor:default}hr{border:1px solid #d8bb7e44}
 
+.cargo{display:flex;justify-content:center;gap:5px 11px;flex-wrap:wrap;margin:9px 0;font:16px Barlow;color:#e8e1cb}
+.cargo span,.tradeTop strong,.tradeLine,.tradeTop,.tradeTabs,#modal.fireside .tradeLine button{display:flex;align-items:center;gap:5px}
+.cargo svg,.sheetBody .cargo svg,.tradeTop svg,.tradeLine button svg{width:23px;height:23px;flex:none}
+.cargo b{color:#ffdc93}
+.tradeTop{justify-content:space-between;border-block:1px solid #ac906555;padding:7px 0;color:#dcc39a;font-size:16px}
+.tradeTop strong{color:#ddf5ff;font-size:18px;font-weight:500}
+.tradeTabs{gap:6px;padding-top:6px}
+#modal.fireside .market button{min-height:44px;margin:0;border-radius:3px;flex:1;padding:6px}
+#modal.fireside .market button[aria-pressed=true]{background:#ebc485;color:#172632}
+.tradeRate{text-align:center;color:#91e7d7;font-size:16px;padding:6px 0}
+.tradeLine{border-top:1px solid #c3a77044;padding:6px 0;background:linear-gradient(90deg,#05141b66,transparent);gap:9px}
+.tradeLine>svg{width:43px;height:43px;margin-left:4px}
+.tradeLine>div{flex:1;line-height:1.1}
+.tradeLine b{display:block;text-transform:capitalize;color:#fff2d5;font-size:19px}
+.tradeLine small{color:#bdd1ce;font-size:15px}
+#modal.fireside .tradeLine button{flex:0 0 95px;justify-content:center;font-size:18px}
+#modal.fireside .market button:disabled{opacity:.6}
+#modal.fireside .conversationLines .tradeStart{color:#ffdb93;background:#224b48}
 #panel[data-cottage]{border-color:#e6bd76;background:linear-gradient(150deg,#183a39,#101e27 60%);padding:21px 19px 0;text-align:left;scrollbar-width:thin;scrollbar-color:#c19764 #10242a}
 #panel[data-cottage] h1,.homeKicker,.homeStock,.homeRank{text-align:center}
 .homeKicker{font:600 14px Cinzel;letter-spacing:.15em;text-transform:uppercase;color:#9ed6c7}
@@ -194,6 +212,7 @@
 .homeNote{padding:7px;text-align:center;background:#22473d;color:#a8efc3}
 #modal.fireside{backdrop-filter:none;background:linear-gradient(transparent 32%,#06141df2 85%);align-items:end;padding-bottom:max(3dvh,env(safe-area-inset-bottom))}
 #modal.fireside article{display:flex;flex-direction:column;width:min(94vw,520px);max-height:51dvh;padding:17px 20px}
+@media (orientation:portrait){#modal.fireside article:has(.market){max-height:57dvh}}
 #modal.fireside .conversationLines{overflow-y:auto;scrollbar-color:#cfa86b #16242a;scrollbar-width:thin}
 #modal.fireside .conversationLines:focus-visible{outline:1px solid #bea06d}
 #modal.fireside h1{font-size:clamp(19px,5vw,25px);text-align:center}

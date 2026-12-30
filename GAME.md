@@ -66,13 +66,19 @@ Run `node face-test.cjs` after building to check the expressions, blink updates 
 
 ## Rope’s End
 
-South of Raven’s Rest, take the overgrown turnoff toward the water where the main road bends west. Inspect the abandoned cottage and spend 2 iron to mend its roof and bed. The old trail stays overgrown until you pay 2 more iron to clear it, edge it with timber and hang a lantern.
+South of Raven’s Rest, take the overgrown turnoff toward the water where the main road bends west. Inspect the abandoned cottage and spend 4 timber and 1 iron to mend its roof and bed. The old trail stays overgrown until you spend 4 stone and 2 timber to clear it, edge it with timber and hang a lantern.
 
-Other projects are independent. The chest (3 iron) stores up to 99 of each supply. The hearth (4 iron) brews a tonic from two fish. The barley patch (5 iron) yields a loaf every six real hours up to four. The creel (5 iron) yields a fish every eight real hours up to three. The trophy wall (6 iron) adds painted shields and a victory count in the home panel. Production continues while closed, with no decay. Sleeping does not accelerate it. Use the doorway or the room to manage improvements, and stand beside the bed to rest.
+Other projects are independent. The chest (3 timber + 1 iron) stores up to 99 of each supply. The hearth (6 stone + 2 timber) brews a tonic from two fish. The barley patch (2 timber + 1 seed pouch) yields a loaf every six real hours up to four. The creel (3 timber + 5 hacksilver) yields a fish every eight real hours up to three. The trophy wall (4 timber + 2 iron) adds painted shields and a victory count in the home panel. Production continues while closed, with no decay. Sleeping does not accelerate it. Use the doorway or the room to manage improvements, and stand beside the bed to rest.
+
+## Gather and trade
+
+Approach cut logs, rock piles, bright ore or green-tied seed pouches. Tap Gather or press E. Each spot replenishes at dawn. Vikings drop 1–3 hacksilver at levels 1–2, 3–6 at levels 3–7 and 5–10 from level 8. Trolls carry 4–12. Relics are rolled separately.
+
+Trade opens at 26 trust. Buy from a villager’s specialty or sell spare supplies. Buy prices start 25% above standard, reach standard at 50 trust and fall 10% at 75 or 20% at 90, rounded to the nearest piece. Merchants pay 25%, 50%, 60% or 70% of base value respectively, rounded down. A leather roll replaces one iron when stitching leather or hardened armor. Run node economy-test.cjs to check trade, gathering, saves and restoration order.
 
 ## Resting
 
-The first 2-iron repair makes Rope’s End yours. Only your bed there allows rest. Other beds belong to the residents, even at maximum trust. Stand beside your repaired bed. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
+Restoring the roof and bed makes Rope’s End yours. Only your bed there allows rest. Other beds belong to the residents, even at maximum trust. Stand beside your repaired bed. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
 
 ## Saving on a phone
 
@@ -195,7 +201,7 @@ Open Inventory, then All relics & materials. Equip one ring, one necklace and on
 
 Freyvox lines existing armor with troll hide. At 50 trust, Ketvox binds the shield rim with giant’s bone. Voxjar sets a troll tooth into a necklace and restores the broken king’s blade as a tier 4 sword. Each recipe consumes its material at handoff. No extra supplies are needed.
 
-Each crate has a 35% chance to contain one item. The chances per crate are 16% for bread, 13% for iron and 6% for tonic. The others are empty. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
+Each crate has a 62% chance of a supply drop (16% bread, 13% iron, 6% tonic, 12% timber, 9% stone, 6% seeds). Marked Viking crates also drop 2–8 hacksilver. Broken crates stay gone through saves, death and the next day. New Game restores them. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
 
 At Raven’s Rest, face the six hanging fish on the drying rack beside the pier. Aim at a fish and tap **Steal fish** or press **E**. Each fish costs **5 trust**. Open the satchel and choose **Eat salt fish** to recover up to 20 health. You can carry fish overnight. Empty strings stay empty through saving and reloading until the rack refills at 06:00. Both theft and crate damage affect the trust that controls elder memories and village assistance.
 

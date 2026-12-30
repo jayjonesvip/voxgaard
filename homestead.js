@@ -4,34 +4,28 @@ export const homeX = 5.5,
 export const yard = (x, z) => x >= 0.5 && x <= 9.5 && z >= 8 && z <= 18.5;
 export const jetty = (x, z) =>
   x > 9.4 && x < 12.65 && Math.abs(z - homeZ) < 0.92;
-const stores = ["iron", "bread", "tonic", "fish"];
+import { stores, plans, construct, affordable, label } from "./economy.mjs";
 export const projects = [
   [
-    "roof",
     "Rebuild the cottage",
     "Patch the turf roof, mend the bed and make this your home.",
-    2,
   ],
-  ["chest", "Storage chest", "Stow iron, bread, tonics and fish.", 3],
-  ["fire", "Stone hearth", "Cook two fish into a healing tonic.", 4],
-  ["garden", "Barley garden", "One loaf every 6 real hours, up to four.", 5],
-  ["trap", "Fishing creel", "One fish every 8 real hours, up to three.", 5],
+  ["Storage chest", "Stow supplies and hacksilver."],
+  ["Stone hearth", "Cook two fish into a healing tonic."],
+  ["Barley garden", "One loaf every 6 real hours, up to four."],
+  ["Fishing creel", "One fish every 8 real hours, up to three."],
   [
-    "hall",
     "Trophy wall",
     "Hang a pair of painted shields and display your Viking victories.",
-    6,
   ],
   [
-    "path",
     "Clear the old trail",
     "Cut back the grass, lay stones to the main road and hang a lantern.",
-    2,
   ],
 ];
 export const emptyHome = () => ({
   built: 0,
-  stock: [0, 0, 0, 0],
+  stock: stores.map(() => 0),
   garden: 0,
   trap: 0,
 });
@@ -46,7 +40,7 @@ export function validHome(h) {
     return false;
   if (
     !Array.isArray(h.stock) ||
-    h.stock.length !== 4 ||
+    h.stock.length !== stores.length ||
     !h.stock.every(
       (n) => Number.isInteger(n) && n >= 0 && n <= (h.built & 2 ? 99 : 0),
     )
@@ -98,12 +92,13 @@ export function showHome(
   kills,
   commit,
   close,
+  purse,
   page = "home",
   message = "",
 ) {
   p.dataset.cottage = page;
   const render = (tab, msg) =>
-    showHome(p, h, bag, kills, commit, close, tab, msg);
+    showHome(p, h, bag, kills, commit, close, purse, tab, msg);
   const change = (msg, tab = page) => {
     commit(bag, msg);
     render(tab, msg);
@@ -129,21 +124,11 @@ export function showHome(
         ? "Storage chest"
         : "Your homestead") +
     "</div><h1>Rope’s End</h1>";
-  add(
-    '<div class="homeStock">' +
-      bag.iron +
-      " iron &nbsp; · &nbsp; " +
-      bag.bread +
-      " bread &nbsp; · &nbsp; " +
-      bag.fish +
-      " fish &nbsp; · &nbsp; " +
-      bag.tonic +
-      " tonic</div>",
-  );
+  add(purse(bag, stores));
   if (message) add('<div class="homeNote" role="status">' + message + "</div>");
   if (!built)
     add(
-      '<p class="homeStory">A length of blue wool still hangs from the lintel. Someone stacked sound timber under the eaves before they left. All it needs is iron for the nails.</p>',
+      '<p class="homeStory">A length of blue wool still hangs from the lintel. Gather fallen timber and iron on the trails south of Raven’s Rest. Four timber and one iron will make this home.</p>',
     );
   if (page === "chest") {
     add(
@@ -151,7 +136,11 @@ export function showHome(
     );
     stores.forEach((name, i) => {
       add(
-        '<div class="storeRow"><b>' + name + " · " + h.stock[i] + "</b></div>",
+        '<div class="storeRow"><b>' +
+          label(name) +
+          " · " +
+          h.stock[i] +
+          "</b></div>",
       );
       const row = p.lastElementChild;
       for (const n of [1, -1])
@@ -216,7 +205,10 @@ export function showHome(
         );
     }
     for (const i of [0, 6, 1, 2, 3, 4, 5]) {
-      const [key, title, desc, price] = projects[i];
+      const [title, desc] = projects[i];
+      const cost = Object.entries(plans[i])
+        .map(([k, n]) => n + " " + label(k))
+        .join(" + ");
       if (built & (1 << i) || (!built && i)) continue;
       add(
         "<section><strong>" +
@@ -226,15 +218,16 @@ export function showHome(
           "</small></section>",
       );
       button(
-        (i === 0 ? "Restore" : "Build") + " · " + price + " iron",
+        (i === 0 ? "Restore" : "Build") + " · " + cost,
         () => {
-          if (h.built !== built || bag.iron < price) return;
-          bag.iron -= price;
-          h.built |= 1 << i;
-          if (key === "garden" || key === "trap") h[key] = Date.now();
-          change(i ? title + " complete." : "Rope’s End is yours. At last, a place to call home.");
+          if (h.built !== built || !construct(h, i, bag)) return;
+          change(
+            i
+              ? title + " complete."
+              : "Rope’s End is yours. At last, a place to call home.",
+          );
         },
-        bag.iron < price,
+        !affordable(h, i, bag),
         p.lastElementChild,
       );
     }
