@@ -188,7 +188,7 @@
 #pickup svg:not(:first-child){margin-left:6px}
 #relicTip{max-width:330px;line-height:1.24;padding:4px 0}
 #relicTip b{color:#88efaf}
-#messages:has(#reward[hidden]+#notice:empty+#pickup:empty+#relicTip[hidden]),[hidden]{display:none!important}
+#messages:has(#milestone[hidden]+#reward[hidden]+#notice:empty+#pickup:empty+#relicTip[hidden]),[hidden]{display:none!important}
 #modal{background:#08141fa1;display:grid;place-items:center;backdrop-filter:blur(4px)}article{width:min(92vw,420px);max-height:92dvh;overflow:auto;touch-action:pan-y;padding:25px;background:#14262dfc;border:2px solid #d9b477;box-shadow:inset 0 0 0 5px #14262d,inset 0 0 0 6px #bea06d66,0 10px 50px #0007}article *{touch-action:pan-y}h1{font:27px Cinzel;margin:0;color:#ffdb93}p{line-height:1.35;color:#e4e6d8}article button{padding:11px;background:#28434a;width:100%;border:1px solid #bfab7c;margin-top:8px}article:not(:has(.resume)) button:last-child{background:#e2bf80;color:#16242a}button:disabled{opacity:.55;cursor:default}hr{border:1px solid #d8bb7e44}
 
 .cargo{display:flex;justify-content:center;gap:5px 11px;flex-wrap:wrap;margin:9px 0;font:16px Barlow;color:#e8e1cb}
@@ -454,6 +454,35 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 #panel[data-sheet] .resume{min-height:48px;font:17px Cinzel;letter-spacing:.08em}
 #panel[data-sheet] .resume svg{color:#192932;filter:none;width:16px;height:16px}
 .pauseActions{margin-top:16px}
+#panel[data-sheet] .pauseActions button{font-size:clamp(14px,4.1vw,17px);gap:5px;flex:1;padding-inline:2px}
+#panel[data-sheet] .pauseActions button:nth-child(2):not(:last-child){flex:.78}
+.pauseActions svg{max-width:16px}
+.deedPercent{color:var(--gold);font-size:.93em}
+#panel[data-sheet] .pauseActions button:has(.deedPercent){flex:.9}
+@media(max-width:370px){#panel[data-sheet] .pauseActions button:has(.deedPercent){flex-direction:column;gap:0;line-height:1.05}}
+.legendTitle,#milestone strong{display:block;color:#ffdc8c;font:17px Cinzel;letter-spacing:.5px;text-align:center}
+.legendTitle{margin:0 auto 10px}
+.legendTitle:before,.legendTitle:after,#milestone strong:before,#milestone strong:after{content:"◆";font:12px Barlow;margin:0 7px;vertical-align:middle}
+#milestone span{font:16px Barlow;color:#fff4da}
+@media(prefers-reduced-motion:no-preference){
+ #milestone{animation:deedGlint .8s ease-out}
+ @keyframes deedGlint{0%{opacity:0;transform:translateY(5px)}40%{text-shadow:0 0 10px #ffc45e}100%{opacity:1;transform:translateY(0)}}
+}
+.deedTotal{display:flex;justify-content:space-between;align-items:center;color:var(--soft);margin:3px 0 8px}
+.deedTotal strong{color:var(--gold);font-size:20px}
+#panel[data-sheet=deeds] h2{justify-content:flex-start;gap:9px;letter-spacing:.075em}
+#panel[data-sheet=deeds] h2:before{display:none}
+#panel[data-sheet=deeds] h2:after{order:1}
+#panel[data-sheet=deeds] small{order:2;font:16px Barlow;letter-spacing:0}
+#panel[data-sheet=deeds] .finished{color:var(--gold)}
+.finished:before{content:"";display:inline-block;width:5px;height:10px;margin-right:9px;transform:rotate(42deg);border:solid currentColor;border-width:0 2px 2px 0}
+#panel[data-sheet=deeds] ul{list-style:none;padding:0;margin:0;border:1px solid #e1c08638;border-radius:5px;background:#07182160}
+#panel[data-sheet=deeds] li{display:flex;align-items:center;gap:11px;padding:9px 12px;text-align:left}
+#panel[data-sheet=deeds] li+li{border-top:1px solid #daac6630}
+[data-deed] i{display:grid;place-items:center;width:18px;height:18px;border:1px solid #b99a65;border-radius:3px;background:#10212a}
+[data-deed].earned{color:#9ce7cf;background:#2b82641a}
+[data-deed].earned i{border-color:#91e0c6;background:#20725f}
+[data-deed].earned i:before{content:"";width:5px;height:10px;transform:translateY(-1px) rotate(42deg);border:solid #ebfff1;border-width:0 2px 2px 0}
 #panel[data-sheet] #settings{gap:0;overflow:hidden;margin-bottom:5px}
 #panel[data-sheet] #settings p{font:16px Barlow;color:var(--soft);margin:0 0 7px}
 #panel[data-sheet] #settings button{border-radius:0;font:16px Barlow;min-height:41px;border-color:#bc9f6b80}
@@ -522,7 +551,7 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 <path d="M12 4V13L6 17Z" fill="#ffb577"/>
 </svg>
 <b id="threatKind">Viking</b><span id="threatDir"></span><span id="threatRange"></span></div>
-</div><div id="quarry" hidden></div><div id="messages" role="status"><div id="reward" hidden></div><div id="notice"></div><div id="pickup"></div><div id="relicTip" hidden><b>Silver arm ring</b> · Recover stamina 10% faster.<br>Open Inventory and choose Ring under Relics to equip it. You can wear one ring, one necklace and one cloak.</div></div></div><div id="stick"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><div id="nub"></div></div>
+</div><div id="quarry" hidden></div><div id="messages" role="status"><div id="milestone" class="promoted" hidden></div><div id="reward" hidden></div><div id="notice"></div><div id="pickup"></div><div id="relicTip" hidden><b>Silver arm ring</b> · Recover stamina 10% faster.<br>Open Inventory and choose Ring under Relics to equip it. You can wear one ring, one necklace and one cloak.</div></div></div><div id="stick"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><div id="nub"></div></div>
 <button id="attack" class="round" aria-label="Strike" data-icon="blade"></button><button id="block" class="round" aria-label="Guard" data-icon="shield"></button>
 <div id="belt"><button class="tile" aria-label="Sword" data-icon="sword"></button><button class="tile" aria-label="Eat bread" aria-keyshortcuts="7 2" data-key="7" data-icon="bread"><small id="bread"></small></button><button class="tile" aria-label="Drink tonic" aria-keyshortcuts="8 3" data-key="8" data-icon="horn"><small id="tonic"></small></button></div>
 <div id="prompts"><div id="voice" role="status" hidden></div><div id="actions"><button id="talk" hidden></button><button id="shop" hidden></button></div><button id="rest" hidden></button></div></div><div id="modal" hidden><article id="panel"></article></div>

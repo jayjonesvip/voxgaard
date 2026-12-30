@@ -2,6 +2,8 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
+Choose **Pause → Deeds** to see 26 optional milestones. Visits and deeds check off automatically and stay in your save and backups. Older saves get credit where past progress can be verified. The percentage on Pause tracks all 26 deeds. Finished categories get a gold check. A brief banner and chime celebrate crossing 25%, 50%, 75% and 100%. Finishing every deed earns the title **Legend of Voxgaard** in Pause and Deeds. New Game clears the list and title.
+
 Walk with WASD or push the stick about halfway. Hold V while moving or push the stick to the rim to run. The rim lights up while running. Walking covers 2.4 metres per second and running covers 4.8. Guarding limits movement to 2 metres per second.
 
 ## Shield wear, repair and upgrades
@@ -166,7 +168,7 @@ Names follow the ten patrol slots as enemies return. Level determines combat str
 
 Crews meet from 16:00. They patrol in pairs, change guards, spar, argue, share stories, raise horns or play hnefatafl. Different camps keep different evening schedules. After dark, look for the torches on patrol. A lone guard may take a quiet shift instead. Sleepers wake within 3.8 metres. You can get within about 5.25 metres of a Viking absorbed in a game. Walls can hide you.
 
-During a raid at Raven’s Rest, an unseen hunter can arrive by longship. Watch the pier when the striped sail comes in. A Viking landing this way already counts toward the ten-hunter limit. Threats make villagers flee and livestock scatter. Only a successful raid depletes the village supplies. Theft scenes leave your inventory and the herd intact. A crate broken by a raider stays broken and gives you no loot.
+During a raid at Raven’s Rest, an unseen hunter can arrive by longship. Watch the pier when the striped sail comes in. A Viking landing this way already counts toward the ten-hunter limit. Threats make villagers flee and livestock scatter. Only a successful raid depletes the village supplies. Theft scenes leave your inventory and the herd intact. A crate broken by a raider gives you no loot and can be rebuilt.
 
 Run `node clip.cjs --warband` with FFmpeg on PATH to record the staged scenes again.
 
@@ -193,7 +195,7 @@ Run node clip.cjs --steering with FFmpeg on PATH to reproduce the scripted encou
 
 Each of the seven mainland camps has a red crate marked with ivory crossed axes. Breaking one costs no trust and independently rolls a 25% chance of an ambush. A guard nearby can respond, or a hunter can approach from behind. The encounter uses the existing patrol limit. Within 12 metres a red warning below the compass shows the direction and distance of a pursuing Viking. A close opponent already in your sights yields the warning to flankers.
 
-Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each village, with three more in the yard behind the western hall. The first is on your right near the workbench in Raven’s Rest. Get close, look down until “Village crate” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
+Look for a wooden X on the side of a crate. Two stand by the roadside lanterns in each of the four main villages, with three more in the yard behind the western hall. Southwatch has two crates for Oddvox to maintain. The first is on your right near the workbench in Raven’s Rest. Get close, look down until “Village crate” appears and tap the sword. The box breaks at blade contact. A find goes straight into the satchel.
 
 Run node clip.cjs --crates with FFmpeg on PATH to record a new one. The sword swings are scripted and the loot uses the normal random rolls.
 
@@ -207,7 +209,7 @@ Open Inventory, then All relics & materials. Equip one ring, one necklace and on
 
 Freyvox lines existing armor with troll hide. At 50 trust, Ketvox binds the shield rim with giant’s bone. Voxjar sets a troll tooth into a necklace and restores the broken king’s blade as a tier 4 sword. Each recipe consumes its material at handoff. No extra supplies are needed.
 
-Each crate has a 62% chance of a supply drop (16% bread, 13% iron, 6% tonic, 12% timber, 9% stone, 6% seeds). Marked Viking crates also drop 2–8 hacksilver. Between 06:00 and 19:00 a local worker walks to a broken village crate and rebuilds it with six hammer blows. Work pauses during danger or when the site is occupied, and resumes after loading a save. Repaired crates remain empty. Marked Viking crates stay broken until New Game. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
+Each crate has a 62% chance of a supply drop (16% bread, 13% iron, 6% tonic, 12% timber, 9% stone, 6% seeds). Marked Viking crates also drop 2–8 hacksilver. Between 06:00 and 19:00 a local worker walks to a broken village crate and rebuilds it with six hammer blows. Work pauses during danger or when the site is occupied, and resumes after loading a save. Repaired crates remain empty. At each of the seven Viking camps, an available Viking can put away his axe and rebuild a broken camp crate. Combat interrupts the work. Breaking it again can trigger an ambush but gives no more hacksilver. Breaking a village crate costs you **3 trust** even if the crate is empty. Vikings destroying crates have no effect on your trust. The gold-latched village food chests are separate and still need protection during raids.
 
 At Raven’s Rest, face the six hanging fish on the drying rack beside the pier. Aim at a fish and tap **Steal fish** or press **E**. Each fish costs **5 trust**. Open the satchel and choose **Eat salt fish** to recover up to 20 health. You can carry fish overnight. Empty strings stay empty through saving and reloading until the rack refills at 06:00. Both theft and crate damage affect the trust that controls elder memories and village assistance.
 
@@ -251,7 +253,7 @@ Run node clip.cjs --horns with FFmpeg on PATH to recreate it.
 
 ## Village life
 
-The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes five minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Leifvox casts from the end of the pier and lands his catch in a basket. In Southwatch, Mayvox kneads dough and bakes loaves in a stone oven near Oddvox’s stall. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
+The clock starts at 08:00. Move, strike or raise your shield to start the day. A full cycle takes five minutes of simulation time and stops in menus. Find Astravox at the loom, Voxinga in the barley, Voxjar at the Southwatch forge and Leifvox on the pier. Leifvox casts from the end of the pier and lands his catch in a basket. In Southwatch, Mayvox kneads dough and bakes loaves in a stone oven near Oddvox’s stall. Visit Southwatch before 17:00 to see Oddvox fell a birch southeast of his stall and carry logs home. He waits for the landing area to clear before the final swing. The stump remains until dawn and the tree regrows out of sight. Village workers alternate tasks and carry supplies before heading for shelter in the evening. The four elders walk between village gathering places and rest in the halls. Hens, sheep and pigs roam the yards. Look for gulls above Raven’s Rest during daylight.
 
 Animal movement reserves room for each animal’s head, feet and hindquarters even while turning or lowering its head to graze. Pigs, sheep and hens try another direction if a lantern, building, fence or neighbour blocks their path. A restored crate prompts a check for a clear spot nearby.
 

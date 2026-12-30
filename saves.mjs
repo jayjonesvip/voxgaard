@@ -1,3 +1,4 @@
+import { validDeeds } from "./deeds.js";
 import { validGifts } from "./gifts.mjs";
 import { emptyCargo, validCargo, dropLimits } from "./economy.mjs";
 import { freshGear, validGear, dropIds, recipes } from "./treasures.mjs";
@@ -18,7 +19,7 @@ import { trollHealth } from "./trolls.js";
 import { legacyCredit, levelForXP, maxHealth, rankAt } from "./progression.mjs";
 
 import {
-  crateSites,
+  crateSites, repairIndex, repairCount,
   crateWidth,
   towns,
   leatherX,
@@ -182,8 +183,15 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       }
     }
     if (!int(s.brokenCrates, 0, 2 ** crateSites.length - 1)) return null;
+    // Old saves can contain a player, NPC or drop on a new Southwatch crate.
+    if(s.village?.repairs?.length!==repairCount){
+      for(const c of crateSites.filter(c=>c.town===4)){
+        const overlaps=p=>p&&Math.abs(p.x-c.x)<.65&&Math.abs(p.z-c.z)<.65;
+        if(overlaps(s)||overlaps(s.troll)||(Array.isArray(s.actors)&&s.actors.some(overlaps))||(Array.isArray(s.drops)&&s.drops.some(overlaps)))s.brokenCrates|=c.bit;
+      }
+    }
     if(s.repairedCrates===undefined)s.repairedCrates=0;
-    if(!int(s.repairedCrates,0,2**crateSites.filter(c=>!c.viking).length-1))return null;
+    if(!int(s.repairedCrates,0,2**crateSites.length-1))return null;
     // Validate against the world in the file, even when another game is open.
     const position = (x, z) =>
       num(x, x0, x0 + size - 1) &&
@@ -384,6 +392,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       s.layout = layoutVersion;
     }
     if (
+      !validDeeds(s.deeds) ||
       s.version !== 1 ||
       s.layout !== layoutVersion ||
       (s.wildlife !== undefined && (!Array.isArray(s.wildlife) ||
@@ -440,10 +449,11 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
       return null;
     const v = s.village,
       raid = v.raid;
-    if(v.repairs!==undefined && (!Array.isArray(v.repairs)||v.repairs.length!==towns.length ||
+    if(v.felled!=null && !int(v.felled,0,dayAt(s.elapsedDay,savedOffset(s))))return null;
+    if(v.repairs!==undefined && (!Array.isArray(v.repairs)||![towns.length,repairCount].includes(v.repairs.length) ||
       !v.repairs.every((row,town)=>row===null||(
         Array.isArray(row)&&row.length===2&&num(row[1],-3,4.8)&&
-        crateSites.some(c=>c.town===town&&c.bit===row[0]&&(s.brokenCrates&c.bit))
+        crateSites.some(c=>repairIndex(c)===town&&c.bit===row[0]&&(s.brokenCrates&c.bit))
       ))))return null;
     if (
       !int(v.defenses) ||

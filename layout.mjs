@@ -101,9 +101,16 @@ export const crateSites = villageCrates.concat(
     x: x + 0.95,
     z: z - 1,
     viking: true,
+    camp: i,
     bit: 1 << (villageCrates.length + i),
   })),
+  // Append only. The seven camp bits already exist in saved games.
+  [96.4,97.2].map((z,i)=>({x:-52,z,town:4,bit:1<<(27+i)})),
 );
+export const crateTowns = towns.length+1;
+export const repairIndex = c => c.viking ? crateTowns+c.camp : c.town;
+export const repairCount = crateTowns+camps.length;
+export const campMask = crateSites.reduce((m,c)=>c.viking?m|c.bit:m,0);
 export const campFootprints = camps.flatMap(([x, z]) => [
   [x, z, 0.98, 0.98],
   [x, z - 1, 0.88, 0.8],

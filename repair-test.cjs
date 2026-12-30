@@ -20,9 +20,9 @@ window.allRepairs=()=>{
  for(let i=0;i<20;i++){
   step(240);
   log.push([8*(i+1),brokenCrates&0xfffff,life.snapshot().repairs,actors.filter(a=>a.friend&&[6,3,5,9].includes(a.id)).map(a=>[a.id,a.activity,+a.x.toFixed(1),+a.z.toFixed(1)])]);
-  if(!(brokenCrates&0xfffff))break;
+  if(!crateSites.some(c=>!c.viking&&(brokenCrates&c.bit)))break;
  }
- check(brokenCrates===2**crateSites.length-2**20,"camp crates stay gone");
+ check(brokenCrates===crateSites.filter(c=>c.viking).reduce((m,c)=>m|c.bit,0),"no raiders available");
  return log;
 };
 window.startRepair=()=>{
@@ -65,11 +65,35 @@ window.repairChecks=()=>{
  check(!spoils.snapshot().length&&trust===74,"no duplicate loot");
  const legacy={...done};delete legacy.repairedCrates;delete legacy.village.repairs;
  check(store.parse(JSON.stringify(legacy)),"legacy");
- check(!store.parse(JSON.stringify({...done,repairedCrates:crateSites[20].bit})),"camp repair rejected");
+ check(!store.parse(JSON.stringify({...done,repairedCrates:2**crateSites.length})),"invalid repair bit");
+ const south=crateSites.find(c=>c.town===4);
+ const migrated=store.parse(JSON.stringify({...legacy,x:south.x,z:south.z}));
+ check(migrated&&(migrated.brokenCrates&south.bit),"new crate avoids old player");
  startRepair();step(540);
  const saved=store.parse(JSON.stringify(snapshot()));
  check(saved&&!saved.brokenCrates&&saved.drops.length===1&&can(saved.drops[0].x,saved.drops[0].z,.05),"unclaimed loot");
  setup();check(!repairedCrates&&!brokenCrates,"reset");
+};
+window.raiderRepairs=()=>{
+ enterGame(initial);start();life.restore({...life.snapshot(),next:1e6,raid:null},8);
+ player.x=-63;player.z=98;nextPatrolCheck=1e6;
+ const mask=crateSites.filter(c=>c.viking||c.town===4).reduce((m,c)=>m|c.bit,0);
+ setBrokenCrates(mask);
+ let active=false;
+ for(let i=0;i<60&&brokenCrates;i++){
+  step(30);
+  if(!active&&life.snapshot().repairs.slice(5).some(row=>row&&row[1]>0)){
+   const saved=store.parse(JSON.stringify(snapshot()));
+   check(saved&&patrol.some(a=>a.duty==="rebuild"),"Viking worker");
+   enterGame(saved);active=true;
+   check(JSON.stringify(life.snapshot().repairs)===JSON.stringify(saved.village.repairs),"camp progress restored");
+  }
+ }
+ check(active&&!brokenCrates&&repairedCrates===mask,"all camps and Southwatch repaired "+brokenCrates);
+ check(store.parse(JSON.stringify(snapshot())),"repaired camps save");
+ const c=crateSites.find(c=>c.viking),before=trust;
+ breakCrate({...c,y:ground(c.x,c.z)});
+ check(trust===before&&!spoils.snapshot().length,"no infinite silver");
 };
 window.rows=()=>{
  let masks=[];
@@ -118,6 +142,7 @@ window.rows=()=>{
     await p.addScriptTag({ content: js });
 
     await p.evaluate(() => repairChecks());
+    await p.evaluate(() => raiderRepairs());
     assert.deepEqual(await p.evaluate(() => rows()), [0, 0, 0, 0, 0]);
     const log = await p.evaluate(() => allRepairs());
     assert.equal(log.at(-1)[1], 0);

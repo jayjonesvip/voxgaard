@@ -10,7 +10,9 @@ const oak = 0x93532d,
   gold = 0xffc553,
   red = 0x932622,
   cream = 0xffeed3;
+import { mallet, hammerPose } from "./repairs";
 const props = {
+  mallet,
   cup: drinkingHorn(false),
   tonic: drinkingHorn(true),
   signal: [
@@ -177,6 +179,11 @@ export function campAct(a, time, ctx) {
   }
   function unarmed() {
     axe.visible = shield.visible = false;
+  }
+  if(k==="rebuild"){
+    unarmed();
+    hammerPose(a,prop("mallet"));
+    return;
   }
   function carry(key, lift, tip) {
     unarmed();

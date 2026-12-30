@@ -1,8 +1,9 @@
-import { crateRepairs } from "./repairs";
+import { crateRepairs, hammerPose } from "./repairs";
 import { townVoices } from "./town-voices";
 import * as T from "three";
 import { hideRack } from "./leatherwork";
 import { loom, bench, chestX, leatherBench } from "./layout.mjs";
+import { woodcutting } from "./woodcutting";
 import { workplace } from "./village-work";
 import { livestock } from "./animals";
 import { drinkingHorn } from "./models.mjs";
@@ -78,6 +79,7 @@ export function village(ctx) {
     audio,
   } = ctx;
   const animals = livestock(ctx);
+  const logger = woodcutting(ctx);
   const repairs = crateRepairs(ctx,animals);
   const friends = actors.filter((a) => a.friend);
   const voices = townVoices(friends, player, ctx.villageWomen, audio, clear);
@@ -300,7 +302,7 @@ export function village(ctx) {
   stations[16] = [[leatherBench[0], leatherBench[1] + 1, PI]];
   jobs[16] = ["weaving"];
   jobs[14] = ["baking", "carrying grain"];
-  jobs[15] = ["carpentry", "carrying logs"];
+  jobs[15] = ["carpentry", "carrying logs", "chopping birch"];
   for (const a of friends) {
     a.town =
       a.id === 16
@@ -330,6 +332,7 @@ export function village(ctx) {
     a.horn.scale.setScalar(0.65);
     a.horn.visible = false;
     a.gear = jobs[a.id].map((job) => {
+      if (job === "chopping birch") return logger.axe;
       if (job === "baking" || job === "fishing")
         return workplace(ctx, a, job);
       const item = mesh(tools[job] || basket, a.parts.arm, true, a.skin);
@@ -485,7 +488,8 @@ export function village(ctx) {
       const work=repairs.routine(a,dt);
       if(work!==null)return work;
     }
-    const slot =
+    const logging = a.id === 15 && !alarm && !a.fright && logger.task(a, hour, resting);
+    const slot = logging ? logging[2] :
       a.id === 7 || a.id === 12 || a.id === 16
         ? 0
         : hour >= 17
@@ -494,7 +498,10 @@ export function village(ctx) {
     // Keep hands on the job while the player watches. Talking still opens the portrait.
     if (!resting && slot === 0 && a.gear[0]?.work) chat = false;
     if (a.alarm) home = a.alarm.shelter ??= refuge(a, home, a.alarm.enemy);
-    let [u, v, angle] = resting || alarm ? home : stations[a.id][slot];
+    if (logging) chat = false;
+    let [u, v, angle] = logging
+      ? [logging[0] - x, logging[1] - z, logging[3]]
+      : resting || alarm ? home : stations[a.id][slot];
     let dist = hypot(x + u - a.x, z + v - a.z);
     // Looking at a returning craftsperson must not stop them short of the bench.
     if (!resting && dist > 0.22 && (a.id === 16 || a.id === 7)) chat = false;
@@ -534,7 +541,7 @@ export function village(ctx) {
       ? "taking shelter"
       : chat
         ? "talking"
-        : walking || (dist > 0.22 && dt && slot === 0)
+        : walking || (dist > 0.22 && dt && slot !== 1)
           ? "walking"
           : resting
             ? "resting"
@@ -554,6 +561,7 @@ export function village(ctx) {
     const { arm, off } = a.parts;
     a.horn.visible = a.atHearth && !a.elder;
     a.drop = 0;
+    if (a.gear[a.working] === logger.axe) return logger.work(a, dt);
     const station = a.gear[0];
     if (station?.work) {
       station.work(dt);
@@ -597,12 +605,7 @@ export function village(ctx) {
       return;
     }
     if(a.mallet && a.gear[a.working]===a.mallet){
-      const building=a.activity==="repairing crate";
-      const f=building ? Math.pow(sin(PI*a.hammerPhase),2) : 0;
-      arm.rotation.set(building?-.20-.32*a.hammerHeight-1.05*f:-.18+.25*sin(a.step),.25,0);
-      off.rotation.set(building?-.8:-.26,.03,.09);
-      a.mallet.rotation.x=building?.34-.27*f:0;
-      a.group.rotation.x+=building?.22-.18*f:0;
+      hammerPose(a,a.mallet);
       return;
     }
     if (a.working < 0) {
@@ -808,6 +811,7 @@ export function village(ctx) {
     }
   }
   function tick(dt, elapsed, hour, t, away = false) {
+    logger.tick(dt, elapsed);
     if (prevHour < 6 && hour >= 6) dawn();
     prevHour = hour;
     if (away) {
@@ -815,6 +819,7 @@ export function village(ctx) {
       next += dt;
       return;
     }
+    repairs.dispatch(dt,hour);
     if (!raid && elapsed >= next) {
       launch();
       next = elapsed + 22;
@@ -857,6 +862,7 @@ export function village(ctx) {
   }
   return {
     voices,
+    campRepair: repairs.routine,
     sleep(skipped) {
       voices.reset();
       // Skip the night without launching or resolving raids off screen.
@@ -868,6 +874,7 @@ export function village(ctx) {
       return {
         next,
         repairs: repairs.snapshot(),
+        felled: logger.snapshot(),
         defenses,
         looted: [...looted],
         sighting: animals.snapshot(),
@@ -883,6 +890,7 @@ export function village(ctx) {
     restore(state, hour) {
       voices.reset();
       repairs.restore(state.repairs);
+      logger.restore(state.felled);
       prevHour = hour;
       animals.restore(state.sighting);
       for (const a of friends) {

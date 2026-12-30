@@ -1,5 +1,5 @@
 import * as T from "three";
-import { crateSites, crateWidth, towns } from "./layout.mjs";
+import { crateSites, crateWidth, crateTowns } from "./layout.mjs";
 
 // Roll independently of the patrol generator, once per broken crate.
 export function crateLoot(roll = Math.random()) {
@@ -96,8 +96,7 @@ export function createCrates({ ground, solid, mesh, clear, actors }) {
   });
   // Batch by settlement so distant crates can be culled together. On a
   // change only repack positions, since the colors and finishes repeat.
-  const groups = towns
-    .map((_, town) => sites.filter((c) => c.town === town))
+  const groups = Array.from({length:crateTowns},(_,town)=>sites.filter(c=>c.town===town))
     .concat(sites.filter((c) => c.viking).map((c) => [c]))
     .map((local) => {
       const batch = mesh(local.flatMap(boards));

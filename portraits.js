@@ -57,7 +57,7 @@ export function conversation(
     ...arm.children,
     ...off.children,
     ...(actor.fishingGear ?? []),
-    ...(actor.gear?.[0]?.work ? [actor.gear[0]] : []),
+    ...(actor.gear?.filter(item=>item.parent!==arm && item.parent!==off) ?? []),
   ].filter((m) => m.visible);
   const base = body.instanceMatrix.array.slice();
   const head = [],

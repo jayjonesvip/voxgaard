@@ -1,9 +1,15 @@
 import * as T from "three";
-import { crateSites, towns } from "./layout.mjs";
+import {
+  crateSites,
+  repairIndex,
+  repairCount,
+  crateTowns,
+  campMask,
+} from "./layout.mjs";
 
 const { sin, cos, abs, hypot, atan2, PI } = Math;
 // One local hand per settlement. Keep smiths, elders and the ferry at their posts.
-const hands = [6, 3, 5, 9];
+const hands = [6, 3, 5, 9, 15];
 const beat = 0.8;
 const blows = 6;
 
@@ -55,10 +61,33 @@ function frame(mesh) {
   return { batch, counts };
 }
 
+export const mallet = [
+  [0, 0, 2.4, 1, 1, 8, 0x713919],
+  [0, 0, 4, 0.8, 1.1, 3.8, 0xd79a52],
+  [0, 0, 6, 3, 4.2, 2.6, 0x5b3829],
+  [0, 0, 6, 3.1, 2.4, 2.7, 0xb3733d],
+  [0, -2.1, 6, 3.1, 0.6, 2.7, 0x64707b],
+  [0, 2.1, 6, 3.1, 0.6, 2.7, 0x9ba4a8],
+];
+export function hammerPose(a, hammer) {
+  const { arm, off } = a.parts;
+  const building = a.activity === "repairing crate";
+  const f = building ? Math.pow(sin(PI * a.hammerPhase), 2) : 0;
+  arm.rotation.set(
+    building
+      ? -0.2 - 0.32 * a.hammerHeight - 1.05 * f
+      : -0.18 + 0.25 * sin(a.step),
+    0.25,
+    0,
+  );
+  off.rotation.set(building ? -0.8 : -0.26, 0.03, 0.09);
+  hammer.rotation.x = building ? 0.34 - 0.27 * f : 0;
+  a.group.rotation.x += building ? 0.22 - 0.18 * f : 0;
+}
 export function crateRepairs(ctx, animals) {
   const { player, actors, can, mesh, ground, steer, fx, audio } = ctx;
-  const jobs = towns.map((_, town) => ({
-    crates: crateSites.filter((c) => c.town === town),
+  const jobs = Array.from({ length: repairCount }, (_, town) => ({
+    crates: crateSites.filter((c) => repairIndex(c) === town),
     site: null,
     model: null,
     point: null,
@@ -66,7 +95,59 @@ export function crateRepairs(ctx, animals) {
     stall: 0,
     turn: 0,
   }));
+  const camps = jobs.slice(crateTowns);
+  const assignments = new Map();
+  let scan = 0;
+  function eligible(a) {
+    return (
+      !a.friend &&
+      a.life > 0 &&
+      !a.boarding &&
+      !a.raiding &&
+      !a.withdraw &&
+      !a.awake &&
+      !a.wind &&
+      !a.hit &&
+      !a.warning &&
+      !a.hesitate
+    );
+  }
+  function dispatch(dt, hour) {
+    if (!dt) return;
+    const mask = ctx.broken() & campMask;
+    if (!mask && !assignments.size) return;
+    const daytime = hour >= 6 && hour < 19;
+    for (const [a, job] of assignments) {
+      if (!daytime || !eligible(a) || !(job.crates[0].bit & mask)) {
+        assignments.delete(a);
+        job.worker = null;
+        job.point = null;
+      }
+    }
+    if (!daytime || (scan -= dt) > 0) return;
+    scan = 0.75;
+    for (const job of camps) {
+      const c = job.crates[0];
+      if (!(mask & c.bit) || job.worker) continue;
+      let best = null,
+        range = Infinity;
+      for (const a of actors) {
+        if (!eligible(a) || assignments.has(a)) continue;
+        const distance = hypot(a.x - c.x, a.z - c.z);
+        if (distance < range) {
+          range = distance;
+          best = a;
+        }
+      }
+      if (best) {
+        job.worker = best;
+        assignments.set(best, job);
+      }
+    }
+  }
   function clearJob(job) {
+    if (job.worker) assignments.delete(job.worker);
+    job.worker = null;
     if (job.model) job.model.batch.visible = false;
     job.site = job.point = null;
     job.stall = job.turn = job.progress = 0;
@@ -85,8 +166,8 @@ export function crateRepairs(ctx, animals) {
       score = Infinity;
     for (let i = 0; i < 8; i++) {
       const angle = (i * PI) / 4;
-      const x = c.x + sin(angle) * 0.96,
-        z = c.z + cos(angle) * 0.96;
+      const x = c.x + sin(angle) * (i % 2 ? 1.16 : 0.96),
+        z = c.z + cos(angle) * (i % 2 ? 1.16 : 0.96);
       if (
         !can(x, z, 0.36) ||
         ground(x, z) !== ground(c.x, c.z) ||
@@ -121,19 +202,7 @@ export function crateRepairs(ctx, animals) {
   }
   function tool(a) {
     if (!a.mallet) {
-      const hammer = mesh(
-        [
-          [0, 0, 2.4, 1, 1, 8, 0x713919],
-          [0, 0, 4, 0.8, 1.1, 3.8, 0xd79a52],
-          [0, 0, 6, 3, 4.2, 2.6, 0x5b3829],
-          [0, 0, 6, 3.1, 2.4, 2.7, 0xb3733d],
-          [0, -2.1, 6, 3.1, 0.6, 2.7, 0x64707b],
-          [0, 2.1, 6, 3.1, 0.6, 2.7, 0x9ba4a8],
-        ],
-        a.parts.arm,
-        true,
-        a.skin,
-      );
+      const hammer = mesh(mallet, a.parts.arm, true, a.skin);
       hammer.position.set(0, -4.76, 3);
       a.mallet = hammer;
       a.gear.push(hammer);
@@ -141,8 +210,8 @@ export function crateRepairs(ctx, animals) {
     a.working = a.gear.indexOf(a.mallet);
   }
   function routine(a, dt) {
-    const job = jobs[a.town];
-    if (!job || hands[a.town] !== a.id) return null;
+    const job = a.friend ? jobs[a.town] : assignments.get(a);
+    if (!job || (a.friend && hands[a.town] !== a.id)) return null;
     const mask = ctx.broken();
     if (job.site && !(mask & job.site.bit)) clearJob(job);
     if (!job.site) {
@@ -167,7 +236,8 @@ export function crateRepairs(ctx, animals) {
     const p = job.point,
       dx = p.x - a.x,
       dz = p.z - a.z;
-    const arrived = hypot(dx, dz) < 0.2 && hypot(c.x - a.x, c.z - a.z) > 0.77;
+    const arrived =
+      hypot(dx, dz) < 0.2 && Math.max(abs(c.x - a.x), abs(c.z - a.z)) >= 0.68;
     let walking = false;
     if (!arrived) {
       a.activity = "walking";
@@ -188,7 +258,8 @@ export function crateRepairs(ctx, animals) {
       a.facing = atan2(c.x - a.x, c.z - a.z);
       job.stall = 0;
     }
-    tool(a);
+    if (a.friend) tool(a);
+    else if (a.duty !== "rebuild") a.heading = a.group.rotation.y;
     const delta = a.facing - a.heading;
     a.heading += atan2(sin(delta), cos(delta)) * Math.min(1, dt * 10);
     if (!arrived) return walking;
@@ -225,8 +296,11 @@ export function crateRepairs(ctx, animals) {
   }
   return {
     routine,
+    dispatch,
     snapshot: () => jobs.map((j) => (j.site ? [j.site.bit, j.progress] : null)),
     restore(rows) {
+      assignments.clear();
+      scan = 0;
       for (const [i, j] of jobs.entries()) {
         clearJob(j);
         const row = rows?.[i];

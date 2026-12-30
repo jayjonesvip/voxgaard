@@ -58,7 +58,13 @@ window.forgive=()=>{
  elapsedDay=274.97;life.restore({...life.snapshot(),next:1e6,raid:null},5.997);
  update(.01);check(subject.personalTrust<100,"early forgiveness");
  update(.04);check(subject.personalTrust===100&&!subject.furrowed&&near===subject,"dawn");
- menu("talk");check(!$("panel").textContent.includes("Leave me be")&&$("panel").querySelectorAll("button").length>1,"silent after dawn");close();
+ menu("talk");
+ // Southwatch has no tale button and a gift is never guaranteed. Check the actual reply.
+ const panel=$("panel");
+ const replied=subject.id===14||subject.id===15
+   ? panel.textContent.includes(stories[subject.id][2])
+   : panel.querySelectorAll("button").length>1;
+ check(!panel.textContent.includes("Leave me be")&&replied,"silent after dawn");close();
 };
 window.lowTrust=()=>{
  window.prepare(13);subject.personalTrust=7;contact(null);

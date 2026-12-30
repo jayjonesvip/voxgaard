@@ -30,6 +30,7 @@ import {
   refreshSeconds,
   giftLimit,
 } from "./gifts.mjs";
+import { journal } from "./deeds";
 import { icon } from "./icons";
 import { shop, purse } from "./market";
 import { conversation } from "./portraits";
@@ -104,6 +105,7 @@ import { figureFinish } from "./character-surfaces";
 import { finishes } from "./surfaces";
 import { furnish, platform } from "./interiors";
 import { vikingSteering } from "./steering";
+import { captureBirch } from "./woodcutting";
 import { village } from "./village";
 import { villageLore, finial } from "./lore";
 import { effects, trail } from "./effects";
@@ -551,7 +553,8 @@ for (let [x, z, h] of [
 ])
   pine(x, z, h);
 const beforeWilds = seed;
-outcrops({ pine, ground, solid, box, scatter });
+const birch=[];
+outcrops({ pine: captureBirch(pine,blocks,birch), ground, solid, box, scatter });
 seed = beforeWilds;
 flush();
 // Register the aisle beside each pair of beds, never the outside wall.
@@ -1599,6 +1602,7 @@ let relicTipTime = 0,
   lastAward = -1,
   recentXP = 0,
   previousLevel = 1;
+const deeds=journal(()=>{dirty=true});
 function note(s) {
   $("notice").textContent = s;
   noticeTime = 2.3;
@@ -1628,6 +1632,7 @@ function gainXP(points) {
   hud();
 }
 function hud() {
+  if(trust>=85)deeds.mark("trust");
   traces.showTies(trust);
   $("health").style.width = (100 * hp) / maxHealth(level) + "%";
   dirty = true;
@@ -1913,6 +1918,7 @@ const steer = vikingSteering({
 const lore = villageLore({ towns, mesh, scene, ground, clear });
 let wild;
 const life = village({
+  birch,
   wildAt:(x,z,r)=>wild?.occupies(x,z,r),
   broken: () => brokenCrates,
   moveLoot: (c,a) => spoils.clearSite(c,a),
@@ -2023,7 +2029,10 @@ sea = passage({
     hud();
   },
   loot(i, source) {
-    if (i === 4) spoils.spawn("fish", 1, source, true);
+    if (i === 4) {
+      deeds.mark("fish");
+      spoils.spawn("fish", 1, source, true);
+    }
     else if (i < 2) spoils.spawn(i ? "iron" : "bread", 1, source);
     else {
       spoils.spawn("iron", 3, source, true);
@@ -2037,6 +2046,7 @@ sea = passage({
   },
   coin: () => owns("coin"),
   reward(points, metal, source) {
+    if(source)deeds.mark(source.name.toLowerCase());
     if (metal) {
       spoils.spawn("iron", metal, source);
       if (source.name === "Hunter") spoils.roll(source, level, false, charms);
@@ -2054,6 +2064,7 @@ sea = passage({
     pitch = -0.11;
   },
   arrive(island) {
+    if(island)deeds.mark("island");
     release();
     yaw = island ? pi / 2 : -pi / 2;
     pitch = -0.1;
@@ -2113,7 +2124,7 @@ const trolls = forestTrolls({
   fx,
   note,
   harm: receiveBlow,
-  loot: (a) => spoils.roll(a, a.level, true, charms),
+  loot(a) { deeds.mark("troll"); spoils.roll(a, a.level, true, charms); },
   gainXP,
 });
 world = environment({
@@ -2237,10 +2248,12 @@ function breakCrate(crate) {
   }
   const loot = item ? "Dropped " + resourceName(item) : "Empty crate";
   if (!crate.viking) return loseTrust(crateCost, loot);
+  deeds.mark("crate");
   const alarm = rollsAmbush() && ambush();
-  spoils.money(crate, [2, 8]);
+  const empty = repairedCrates & crate.bit;
+  if (!empty) spoils.money(crate, [2, 8]);
   hud();
-  const takings = "Hacksilver" + (item ? " + " + resourceName(item) : "");
+  const takings = empty ? "Empty crate" : "Hacksilver" + (item ? " + " + resourceName(item) : "");
   note(alarm ? "Ambush!  ·  " + takings : takings + "  ·  No trust lost");
 }
 function contact(crate) {
@@ -2320,6 +2333,7 @@ function contact(crate) {
       $("quarry").hidden=true;
       dirty=true;
     } else pests.kill(prey, elapsedDay);
+    deeds.mark(prey.name.toLowerCase());
     const reward = min(100 - trust, prey.reward);
     trust += reward;
     swordLanded = true;
@@ -2387,6 +2401,7 @@ function contact(crate) {
   if (a.life <= 0) {
     a.tag.hidden = true;
     kills++;
+    deeds.mark("viking");
     spoils.spawn("iron", 2, a);
     spoils.roll(a, a.rank.level, false, charms);
     const gained = min(100 - trust, 3);
@@ -2457,6 +2472,7 @@ function wake() {
   if (!bedside()) return close();
   const dawn = nextDawn(elapsedDay);
   const skipped = dawn - elapsedDay;
+  deeds.mark("sleep");
   start();
   elapsedDay = dawn;
   timeOfDay = 6;
@@ -2763,6 +2779,11 @@ function fillMenu(kind, site) {
   delete p.dataset.sheet;
   delete p.dataset.cottage;
   p.scrollTop = 0;
+  if (kind === "deeds") {
+    deeds.show(p,icon);
+    resumeButton(p,btn("Back to pause",()=>menu("pause")));
+    return;
+  }
   if (kind === "home") {
     showHome(
       p,
@@ -3484,6 +3505,12 @@ function fillMenu(kind, site) {
           "map",
         ),
       );
+    body.insertAdjacentHTML("afterbegin", deeds.title());
+    if (!forging.active) {
+      const book = btn("Deeds", () => menu("deeds"));
+      book.insertAdjacentHTML("beforeend", '<span class="deedPercent">' + deeds.percent() + '%</span>');
+      actions.append(book);
+    }
     actions.append(
       action(
         btn(store?.available ? "Save & quit" : "Main menu", showTitle),
@@ -3510,7 +3537,7 @@ function fillMenu(kind, site) {
       <p>Defeat a Viking for 3 trust. Look down and slash rats or snakes for 1 trust each. A label appears when they’re in reach.</p>
       <p>Listen for villagers calling out danger. Foxes, shore crabs and wasp nests earn 1 trust. Wild boars, wolves and giant spiders earn 2. A bear earns 4. Face a charging animal with your shield raised. Deer, rabbits and squirrels are harmless.</p>
       <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
-      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Workers rebuild broken village crates during the day, but the supplies are gone. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Village workers and Viking camp hands rebuild broken crates during the day. Rebuilt crates stay empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and may offer a gift at 30. Elders may share keepsakes or healing tonics at 95 trust. Up to three gifts refresh at dawn after 90 seconds of active play.</p>
       <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · F shop · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
@@ -3595,6 +3622,7 @@ function interact() {
   if (fishTarget && fishTarget === aimFish()) {
     start();
     spoils.spawn("fish", 1, fishTarget, true);
+    deeds.mark("fish");
     setFish(takenFish | fishTarget.bit);
     fishTarget = null;
     $("talk").hidden = true;
@@ -4155,6 +4183,7 @@ function update(dt) {
   }
   if (noticeTime > 0 && (noticeTime -= dt) <= 0) $("notice").textContent = "";
   if (rewardTime > 0 && (rewardTime -= dt) <= 0) $("reward").hidden = true;
+  deeds.celebrate(dt, rewardTime > 0 || relicTipTime > 0 || sea.state.ride, $("milestone"), audio);
   const away = sea.state.island || sea.state.ride;
   if (sea.state.ride) guard = holding = queuedCut = false;
   const previousCool = cool;
@@ -4298,7 +4327,7 @@ function update(dt) {
     if (crate) {
       const label = $("quarry");
       label.hidden = false;
-      const hint = crate.viking ? "Viking crate" : repairedCrates & crate.bit ? "Empty village crate" : "Village crate";
+      const hint = crate.viking ? (repairedCrates & crate.bit ? "Empty Viking crate" : "Viking crate") : repairedCrates & crate.bit ? "Empty village crate" : "Village crate";
       if (label.firstChild?.textContent !== hint) {
         label.innerHTML =
           hint +
@@ -4326,6 +4355,10 @@ function update(dt) {
           : nearFjord(x, z) && z < -43
             ? "Raven Fjord"
             : "Voxgaard");
+    if(started){
+      deeds.visit(x,z);
+      if(inBarrows(x,z))deeds.mark("stones");
+    }
     const sheltered = inYard(x, z);
     const alert =
       trolls.actor.awake ||
@@ -4597,7 +4630,7 @@ let store,
   active = false,
   lastSave = 0;
 function snapshot() {
-  return {
+  const state = {
     version: 1,
     layout: layoutVersion,
     savedAt: Date.now(),
@@ -4656,6 +4689,9 @@ function snapshot() {
     drops: spoils.snapshot(),
     charms: { ...charms, owned: [...charms.owned] },
   };
+  deeds.record(state);
+  state.deeds=deeds.snapshot();
+  return state;
 }
 function persist() {
   if (!active) return;
@@ -4671,6 +4707,7 @@ function updateBlade() {
 function enterGame(state) {
   endPortrait();
   state = { ...state };
+  deeds.restore(state);
   cargo = { ...emptyCargo(), ...state.cargo };
   resourceTarget = null;
   home=structuredClone(state.homestead??emptyHome());
@@ -4800,6 +4837,11 @@ function enterGame(state) {
   band.restore(state.watch, elapsedDay);
   pests.restore(state.pests);
   wild.restore(state.wildlife);
+  if (!state.deeds) {
+    for (const a of pests.animals) if (a.returnAt) deeds.mark(a.name.toLowerCase());
+    for (const a of wild.animals) if (a.until) deeds.mark(a.name.toLowerCase());
+  }
+  deeds.resetCelebrations($("milestone"));
   trolls.restore(hp ? state.troll : null);
   sea.restore(state.passage, elapsedDay);
   memorial.restore(state.mourner);

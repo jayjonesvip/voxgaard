@@ -76,6 +76,7 @@ const labels = {
   raid: "stealing food",
   barrel: "tipping a barrel",
   smash: "breaking a crate",
+  rebuild: "rebuilding a camp crate",
   road: "holding the road",
   talk: "talking",
   laugh: "laughing",
@@ -905,6 +906,7 @@ export function routines(ctx) {
               "offer",
               "ravens",
               "practice",
+              "rebuild",
             ].includes(a.duty)
           ? 5.25
           : 10;
@@ -960,6 +962,15 @@ export function routines(ctx) {
       if (a.sleepTick < 0.18) return true;
       dt = a.sleepTick;
       a.sleepTick = 0;
+    }
+    const repair = life.campRepair(a,dt);
+    if(repair!==null){
+      a.plan=null;
+      const activity=a.activity;
+      set(a,"rebuild");
+      a.activity=activity;
+      a.marching=repair;
+      return true;
     }
     a.marching = act(a, dt, elapsed, d);
     return true;
