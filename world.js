@@ -4,6 +4,27 @@ import { firelight } from "./firelight";
 import { CSM } from "three/addons/csm/CSM.js";
 import { skyFS, screenVS, composite } from "./shaders";
 import { decorate, surfaceTexture } from "./surfaces";
+import { inDeepwood } from "./wilds.mjs";
+
+// A metre per texel, with a clear border for clamped samples. The red
+// channel carries the floor and green fades mist at the edge of the woods.
+function forestField(ground) {
+  const data = new Uint8Array(72 * 40 * 2);
+  for (let z = 0; z < 40; z++) {
+    for (let x = 0; x < 72; x++) {
+      const u = x - 150, v = z - 53, i = (x + 72 * z) * 2;
+      data[i] = Math.max(0, ground(u, v) * 16);
+      let cover = 0;
+      for (let j = -2; j <= 2; j++)
+        for (let k = -2; k <= 2; k++) cover += +inDeepwood(u+j, v+k);
+      data[i + 1] = Math.round(cover * 255 / 25);
+    }
+  }
+  const map = new T.DataTexture(data, 72, 40, T.RGFormat);
+  map.minFilter = map.magFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
 
 export const profiles = ["Low", "Medium", "High", "Ultra"];
 export function environment({
@@ -39,6 +60,8 @@ export function environment({
     quality: u(1),
     daylight: u(1),
     grain: u(surfaceTexture()),
+    forest: u(forestField(ground)),
+    mistAmount: u(0),
     solar: u(new V()),
     sunDir: u(new V()),
     horizon: u(col(0xffd9a5)),
@@ -224,6 +247,9 @@ export function environment({
     const { daylight, warm, alt, dir } = weather(uniforms, t, h, lamp);
     const horizon = uniforms.horizon.value,
       wind = uniforms.wind.value;
+    const edge = max(0, Math.abs(x + 114) - 31, Math.abs(z + 33) - 15);
+    uniforms.mistAmount.value = (1 - smoothstep(edge, 15, 26)) *
+      (0.54 + 0.42 * (1 - daylight) + 0.15 * uniforms.morning.value);
     scene.fog.color.copy(horizon);
     scene.fog.density =
       [0.016, 0.0122, 0.0114, 0.0106][level] +

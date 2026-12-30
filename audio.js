@@ -3,10 +3,14 @@ import chatter from "./camp.mp3";
 import water from "./coast.mp3";
 import cry from "./rope-cutter.mp3";
 import calls from "./raven.mp3";
+import bellow from "./deepwood.mp3";
+import { shieldKnock } from "./shield-impact.mjs";
 
 // The surf is a recording. Filtered noise supplies the continuously varying wind,
 // short footsteps, hearth crackles and the rush of a blade through the air.
 export function soundscape(coast, hearths) {
+  const knocks = [];
+  let troll, calling, lastPitch = 1;
   let ctx,
     master,
     noise,
@@ -39,6 +43,7 @@ export function soundscape(coast, hearths) {
   }
   function volume() {
     if (!ctx) return;
+    if (document.hidden || muted) stopCall();
     if (document.hidden) hush();
     master.gain.setTargetAtTime(
       muted || document.hidden ? 0 : 0.85,
@@ -87,6 +92,9 @@ export function soundscape(coast, hearths) {
           raven = buf;
         })
         .catch((err) => console.warn("Raven audio", err));
+      decode(bellow)
+        .then((buf) => (troll = buf))
+        .catch((err) => console.warn("Deepwood audio", err));
       decode(water)
         .then((buf) => {
           surf = loop(buf, shore);
@@ -201,6 +209,45 @@ export function soundscape(coast, hearths) {
     src.start(now, Math.random() * 3);
     src.stop(now + duration);
   }
+  function block(tier, wear) {
+    if (!ctx || muted || document.hidden || ctx.state !== "running") return;
+    const src = ctx.createBufferSource();
+    src.buffer = knocks[tier] ??= shieldKnock(ctx, tier);
+    // Alternate slightly above and below the base pitch. Large blows land lower.
+    lastPitch = 1 + (lastPitch > 1 ? -1 : 1) * (0.013 + Math.random() * 0.029);
+    src.playbackRate.value = lastPitch - 0.047 * (wear - 1);
+    src.connect(gain(0.53 + 0.07 * (wear - 1), master));
+    src.start(ctx.currentTime);
+  }
+  function stopCall() {
+    if (!calling) return;
+    const now = ctx.currentTime;
+    calling.level.gain.setTargetAtTime(0, now, 0.028);
+    calling.src.stop(now + 0.14);
+    calling = null;
+  }
+  function distantTroll(dx, dz, yaw) {
+    if (!troll || muted || calling || document.hidden || ctx.state !== "running")
+      return false;
+    const d = Math.max(1, Math.hypot(dx, dz)),
+      level = gain(0.45 - 0.013 * Math.min(15, d), master),
+      src = ctx.createBufferSource(),
+      pan = ctx.createStereoPanner?.();
+    src.buffer = troll;
+    src.playbackRate.value = 0.91 + Math.random() * 0.12;
+    if (pan) {
+      pan.pan.value = 0.74 * (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / d;
+      src.connect(pan);
+      pan.connect(level);
+    } else src.connect(level);
+    calling = { level, src };
+    src.onended = () => {
+      if (calling?.src === src) calling = null;
+      level.disconnect();
+    };
+    src.start(ctx.currentTime);
+    return true;
+  }
   // Split the two croaks so each bird calls from its own place on the circuit.
   function croak(index, distance, rate) {
     if (!raven || muted || distance >= 26) return;
@@ -253,6 +300,9 @@ export function soundscape(coast, hearths) {
     locateVoice,
     murmur,
     mix,
+    block,
+    distantTroll,
+    stopCall,
     tone,
     brush,
     croak,

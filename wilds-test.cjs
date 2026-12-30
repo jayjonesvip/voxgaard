@@ -83,10 +83,14 @@ window.checkWilds=()=>{
    check(shieldTier===tier&&blade===1&&shields[tier-1].visible&&ketvox.parts.off.count===normalCount,"shield returned");
    load();check(shieldTier===tier&&shields.filter(s=>s.visible).length===1,"equipped shield restored");
    guard=true;energy=100;const attacker={x:player.x+sin(yaw),z:player.z-cos(yaw)};
+   const impactSound=audio.block,hits=[];
+   audio.block=(...hit)=>hits.push(hit);
    receiveBlow(attacker,55,29);check(abs(energy-(100-29*(tier===2?.8:.6)))<.001&&hp===100,"troll guard cost");
    const axe={...attacker,awake:true,wind:.01,attackYaw:-yaw,rank:{level:1,wait:1,damage:20}};
    energy=100;raiderAI(axe,1,-sin(yaw),cos(yaw),1,.02);
    check(abs(energy-(100-9*(tier===2?.8:.6)))<.001&&hp===100,"Viking guard cost "+[energy,hp,clear(axe,.06)]);guard=false;
+   audio.block=impactSound;
+   check(JSON.stringify(hits)===JSON.stringify([[tier,3],[tier,1]]),"one tier-specific sound per block");
  }
  check(!store.parse(JSON.stringify({...initial,shieldTier:4})),"invalid shield");
  check(!store.parse(JSON.stringify({...initial,shieldPoints:41})),"invalid points");
@@ -157,6 +161,21 @@ window.checkWilds=()=>{
  // All hunt cells must be wooded, on land and off every island road.
  const pines=grove.filter(tree=>trolls.inside(tree.x,tree.z));
  check(pines.length>=45,"Deepwood tree cover");
+ check(pines.some(p=>p.broken)&&pines.some(p=>p.h>11),"snapped and mature trees");
+ const debris=[];
+ forestFloor((...b)=>debris.push(b),grove,land,can);
+ check(debris.length>160&&debris.every(b=>trolls.inside(b[0],b[2])),"forest debris coverage");
+ const originalCall=audio.distantTroll,heard=[];
+ audio.distantTroll=(...args)=>{heard.push(args);return true};
+ Object.assign(player,{x:-131,z:-16});
+ run(14,180);check(!heard.length,"daytime silence");
+ run(23,240);check(heard.length===1&&!a.life&&heard[0][1]<0,"one distant call from the north");
+ Object.assign(player,{z:0});run(23,120);player.z=-16;run(23,180);
+ check(heard.length===1,"no repeat on quick reentry");
+ run(6,1);run(19,120);check(heard.length===2,"next evening");
+ trolls.restore({health:0});run(21,160);check(heard.length===2,"no call after death");
+ audio.distantTroll=originalCall;
+ enterGame(initial);
  for(let x=x0;x<x0+size;x++)for(let z=z0;z<z0+depth;z++){
    if(!trolls.inside(x,z))continue;
    check(x>=-145&&x<=-83&&z>=-48&&z<=-18&&ground(x,z)>=0&&!roadTiles[idx(x,z)],"outside northern forest "+[x,z]);

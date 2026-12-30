@@ -1,4 +1,5 @@
 import * as T from "three";
+import { inDeepwood } from "./wilds.mjs";
 
 // Coordinate noise never advances the simulation or save seed.
 export function scatter(x, z, salt = 0) {
@@ -103,6 +104,11 @@ export function terrain({
           k = earth;
           c = soil[v];
         } else c = grass[min(8, max(0, floor(wet * 8 + 1.7 * r)))];
+      }
+      if (k === turf && inDeepwood(x,z)) {
+        // Cold moss under the boughs, with patches of fallen needles.
+        const litter = sin(x * 0.52) + cos(z * 0.73) + r;
+        c = litter > 1.37 ? 0x705b3d : r > 0.53 ? 0x526145 : 0x465b39;
       }
       topColors[i] = c;
       styles[i] = k;

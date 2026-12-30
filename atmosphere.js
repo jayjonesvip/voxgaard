@@ -67,7 +67,7 @@ export function weather(uniforms, t, h, lamp) {
 export function litter(scene, grove, ground) {
   const bins = new Map();
   for (const tree of grove) {
-    if (tree.cold) continue;
+    if (tree.cold || tree.broken) continue;
     const id = floor(tree.x / 12) + 100 * floor(tree.z / 12);
     if (!bins.has(id)) bins.set(id, []);
     bins.get(id).push(tree);

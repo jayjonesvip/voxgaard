@@ -2,8 +2,22 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import { weather, litter, driftClouds, cloudBanks } from "./atmosphere.js";
 import { trees, groundCover } from "./nature.js";
+import { shieldKnock } from "./shield-impact.mjs";
 import { turf, track, scatter } from "./terrain.js";
 
+// Check the dry impact before playback pitch, panning and master gain.
+const ctx = { createBuffer: (_, count) => {
+  const data = new Float32Array(count);
+  return {getChannelData: () => data};
+}};
+const tails = [1, 2, 3].map(tier => {
+  const audio = shieldKnock(ctx, tier).getChannelData(0);
+  assert.ok(audio.every(s => Math.abs(s) < 1));
+  assert.ok(audio.some(s => Math.abs(s) > 0.5));
+  assert.ok(Math.abs(audio.at(-1)) < 0.001);
+  return audio.slice(3600).reduce((sum, s) => sum + s*s, 0);
+});
+assert.ok(tails[1] > tails[0] && tails[2] > tails[1]);
 const u = (value) => ({ value });
 const lights = {
   zenith: u(new T.Color()),

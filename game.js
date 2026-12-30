@@ -96,6 +96,7 @@ import { longship } from "./landing";
 import { inBarrows } from "./layout.mjs";
 import { cemetery } from "./cemetery";
 import { forestTrolls, woodWarning } from "./trolls";
+import { forestFloor } from "./deepwood";
 import { campsites } from "./camps";
 import { trees, groundCover, skerries, crafts } from "./nature";
 import {
@@ -1406,6 +1407,7 @@ groundCover({
   size,
   depth,
 });
+forestFloor(box, grove, land, can);
 // Keep grass and stones clear of the playing board and the fire ring.
 blocks = blocks.filter(
   ([x, , z]) =>
@@ -1553,6 +1555,7 @@ function shieldSparks(count) {
   fx.burst(camera.localToWorld(rim), "block", count);
 }
 function blockImpact(cost, wear) {
+  audio.block(shieldTier, wear);
   quietSeconds = healSeconds = 0;
   if (wear > 1 && owns("rim")) wear--;
   energy -= cost;
@@ -2136,7 +2139,6 @@ function receiveBlow(a, power, baseCost = 7) {
     blockImpact(cost, baseCost >= 25 ? 3 : power >= 30 ? 2 : 1);
     parried = 0.28;
     impact = 0.15;
-    sound(965, 360, 0.18);
     shieldSparks(12);
     return;
   }
@@ -2812,6 +2814,7 @@ function fillMenu(kind, site) {
   threat.hidden = true;
   unlockMouse();
   audio.hush();
+  audio.stopCall();
   release();
   const first =
     kind === "talk" &&
@@ -4105,9 +4108,6 @@ function raiderAI(a, d, dx, dz, face, dt) {
           parried = 0.26;
           impact = 0.19;
           shieldSparks(16);
-          sound(970, 670, 0.24, 0.11);
-          sound(464, 334, 0.3, 0.09);
-          audio.brush(3400, 400, 0.2, 0.21);
         } else {
           const before = hp;
           takeDamage(rank.damage);

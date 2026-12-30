@@ -1,4 +1,6 @@
 import { scatter, moisture, turf, sand, earth } from "./terrain.js";
+import { inDeepwood } from "./wilds.mjs";
+import { firShades, oldPine } from "./deepwood.js";
 const { sin, cos, PI, max, min, abs, floor, round } = Math;
 const conifers = [
   [0x193f39, 0x214f42, 0x2d6048, 0x3a704f, 0x4a8054, 0x59895a],
@@ -42,20 +44,30 @@ export function trees({ ground, solid, box, rand, hallFloors = [] }) {
     for (let k = 2; k < (birch ? 5 : 7); k++) rand();
     if (x>0 && x<10 && z>7.5 && z<18.8) return;
     const cold = y >= 11.5;
-    const colors = birch
+    const deep = !birch && inDeepwood(x, z);
+    const broken = deep && h < 6.7 && seed > 0.51 && seed < 0.78;
+    if (deep && !broken) h = h * 1.16 + 1.05;
+    const colors = deep ? firShades : birch
       ? crowns[seed < 0.29 ? 1 : seed < 0.7 ? 0 : 2]
       : conifers[cold || z < -47 ? 1 : seed < 0.42 ? 0 : seed < 0.67 ? 1 : 2];
     const trunk = birch ? 0.4 : 0.52;
     solid(x, z, trunk, trunk);
+    const width = deep ? 0.62 + 0.15 * variety : birch ? 0.38 : 0.43;
+    const bole = broken ? 1.15 + variety * 0.82 : h * 0.72;
     box(
       x,
-      y + h * 0.36,
+      y + bole * 0.5,
       z,
-      birch ? 0.38 : 0.43,
-      h * 0.72,
-      birch ? 0.38 : 0.43,
+      width,
+      bole,
+      width,
       birch ? 0xd9d1ba : seed > 0.51 ? 0x593725 : 0x4b3126,
     );
+    if (deep) oldPine(box, x, y, z, bole, width, seed, broken);
+    if (broken) {
+      grove.push({ x, y, z, h: bole, height: bole, seed, birch, cold, broken, color: colors[2] });
+      return;
+    }
     const tilt = (seed - 0.5) * 0.45;
     let height;
     if (birch) {
@@ -87,8 +99,8 @@ export function trees({ ground, solid, box, rand, hallFloors = [] }) {
       leaf(x + tilt, y + h * 0.976, z, 1.41, 0.74, 1.25, colors[3]);
     } else {
       // Overlapping broad and narrow boughs, with shorter leeward tips.
-      const broad = 0.31 + variety * 0.154;
-      height = max(2.51, h * (0.32 + seed * 0.095));
+      const broad = (deep ? 0.39 : 0.31) + variety * 0.154;
+      height = deep ? max(3.46, h * 0.33) : max(2.51, h * (0.32 + seed * 0.095));
       const step = (h - height) / 5.25;
       for (let i = 0; i < 6; i++) {
         const a = i * 2.4 + variety * 6.28,
@@ -274,7 +286,8 @@ export function groundCover({
             scatter(x, z, i + 27) * (tall ? 0.32 : 0.196);
           const u = x + sin(a) * r,
             v = z + cos(a) * r;
-          if (i < 2 && n < 0.177) floret(u, y, v, h + 0.08, species);
+          if (inDeepwood(x,z)) blade(u, y, v, h * 0.82, i % 2 ? 0x536339 : 0x787442, sin(a) * 0.53);
+          else if (i < 2 && n < 0.177) floret(u, y, v, h + 0.08, species);
           else blade(u, y, v, h, sward[i], sin(a) * 0.38);
         }
       } else if (n < 0.63 && !yard) {

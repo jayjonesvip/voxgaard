@@ -64,7 +64,8 @@ export const screenVS = `
 `;
 export const composite = `
 varying vec2 st;
-uniform sampler2D film,zbuf,grain,reflection;
+uniform sampler2D film,zbuf,grain,reflection,forest;
+uniform float mistAmount;
 uniform float clockTime,daylight,quality,exposure,lens,farClip;
 uniform vec2 texel,tanHalf,pan;
 uniform vec3 solar,horizon,zenith,eye;
@@ -124,6 +125,14 @@ vec3 waves(vec3 original,vec3 ray,float dist,float bed){
  if(mist>0.)col=mix(col,horizon+airglow(1.-dot(normalize(ray),solar),0.,solar.y),mist);
  return col;
 }
+// A few samples along the visible part of the ray let the mist settle
+// between trunks and across steps, without a second draw or fog planes.
+float lowMist(vec3 p) {
+ vec2 field=texture2D(forest,(p.xz+vec2(150.5,53.5))/vec2(72.,40.)).rg;
+ float above=p.y-field.r*(255./16.);
+ float drift=texture2D(grain,p.xz*.027-wind.zw*.022).b;
+ return field.g*(.38+.62*drift)*(1.-smoothstep(.1, .82+drift*1.25, above));
+}
 void main(){
  vec3 ray=orientation*vec3((2.*st-1.)*tanHalf,-1.);
  float z=depth(st),water=(-1.28-eye.y)/min(-.00001,ray.y);
@@ -163,6 +172,14 @@ void main(){
    vec2 radius=texel*smoothstep(10.,46.,z)*2.2;
    vec2 motion=pan*.08;
    col=mix(col,.25*(sampleAt(st+radius+motion)+sampleAt(st-radius-motion)+sampleAt(st+vec2(-radius.x,radius.y)+motion*.45)+sampleAt(st+vec2(radius.x,-radius.y)-motion*.45)),.58);
+ }
+ if(mistAmount>0. && ray.y<.65){
+   float reach=min(23.,min(z,water));
+   vec3 span=ray*reach;
+   float cloud=lowMist(eye+span*.40)+lowMist(eye+span*.74)+lowMist(eye+span*.96);
+   float density=cloud*mistAmount*smoothstep(1.1,13.,reach)*.47;
+   vec3 mistLight=mix(vec3(.057,.12,.164),vec3(.30,.43,.42),daylight);
+   col=mix(col,mistLight,min(.73,density));
  }
  vec3 x=max(vec3(0.),col*exposure);
  vec3 mapped=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);

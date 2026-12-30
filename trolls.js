@@ -231,6 +231,29 @@ export function forestTrolls({
   let health = trollHealth(),
     roar = 0,
     checkIn = 0;
+  // A warning from the nearest stand, once per approach. Use active seconds
+  // so pacing does not depend on refresh rate or time spent in a menu.
+  let listening = 0, warned = false, quiet = 0;
+  function listen(dt) {
+    quiet = max(0, quiet - dt);
+    listening -= dt;
+    if (listening > 0) return;
+    listening = 0.3;
+    let nearest, range = Infinity;
+    for (const pine of pines) {
+      const d = (pine.x - player.x) ** 2 + (pine.z - player.z) ** 2;
+      if (d < range) {
+        range = d;
+        nearest = pine;
+      }
+    }
+    if (range > 18 * 18) warned = false;
+    if (warned || quiet > 0 || range > 11 * 11) return;
+    if (audio.distantTroll(nearest.x - player.x, nearest.z - player.z, -camera.rotation.y)) {
+      warned = true;
+      quiet = 38;
+    }
+  }
   function hide() {
     rig.root.visible = false;
     tag.hidden = true;
@@ -317,6 +340,7 @@ export function forestTrolls({
     }
     if (!best) return;
     place(bx, bz);
+    audio.stopCall();
     audio.brush(440, 64, 0.86, 0.32);
     audio.tone(103, 39, 0.74, 0.27);
     note("The Last Troll hunts you · Leave the Deepwood");
@@ -324,10 +348,14 @@ export function forestTrolls({
   function tick(dt, t, elapsed, h, level, away) {
     if (!trollNight(h) || away) {
       if (rig.root.visible) hide();
-      checkIn = 0;
+      if (warned) audio.stopCall();
+      warned = false;
+      listening = quiet = checkIn = 0;
       return;
     }
     const wild = inDeepwood(player.x, player.z);
+    if (wild) warned = true;
+    else if (dt && health && !a.life) listen(dt);
     if (!a.life) {
       if (a.fall > 0) {
         a.fall = max(0, a.fall - dt * 1.25);
@@ -435,6 +463,7 @@ export function forestTrolls({
       a.fall = 1;
       tag.hidden = true;
       health = 0;
+      audio.stopCall();
       audio.tone(89, 28, 0.82, 0.33);
       note("Last troll slain · +25 trust · Trophy at Rope’s End");
       loot(a);
@@ -450,6 +479,9 @@ export function forestTrolls({
   }
   function restore(s, dead = false, retreat = false) {
     hide();
+    audio.stopCall();
+    warned = false;
+    listening = quiet = 0;
     health =
       dead || s?.delay > 0
         ? 0
