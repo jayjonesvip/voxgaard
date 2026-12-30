@@ -74,7 +74,7 @@ Other projects are independent. The chest (3 timber + 1 iron) stores up to 99 of
 
 Approach cut logs, rock piles, bright ore or green-tied seed pouches. Tap Gather or press E. Each spot replenishes at dawn. Vikings drop 1–3 hacksilver at levels 1–2, 3–6 at levels 3–7 and 5–10 from level 8. Trolls carry 4–12. Relics are rolled separately.
 
-Trade opens at 26 trust. Buy from a villager’s specialty or sell spare supplies. Buy prices start 25% above standard, reach standard at 50 trust and fall 10% at 75 or 20% at 90, rounded to the nearest piece. Merchants pay 25%, 50%, 60% or 70% of base value respectively, rounded down. A leather roll replaces one iron when stitching leather or hardened armor. Run node economy-test.cjs to check trade, gathering, saves and restoration order.
+The hacksilver icon marks merchants within five metres. Approach and tap Shop or press F to buy and sell at 26 trust. Talk (E) handles introductions, stories and crafting separately. Buy from a villager’s specialty or sell spare supplies. Buy prices start 25% above standard, reach standard at 50 trust and fall 10% at 75 or 20% at 90, rounded to the nearest piece. Merchants pay 25%, 50%, 60% or 70% of base value respectively, rounded down. A leather roll replaces one iron when stitching leather or hardened armor. Run node economy-test.cjs to check trade, gathering, saves and restoration order.
 
 ## Resting
 

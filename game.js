@@ -1046,6 +1046,11 @@ function tagVillager(tag, id) {
       : (id >= 10 && id < 14 ? "Elder " : "") +
         name +
         ([7, 16].includes(id) ? " · " + role(id) : ""));
+  if (merchants[id])
+    tag.insertAdjacentHTML(
+      "beforeend",
+      '<span class="tradeMark" role="img" hidden>' + miniature("hacksilver") + "</span>",
+    );
 }
 let charms = freshGear(),
   quietSeconds = 0,
@@ -2535,18 +2540,6 @@ function menu(kind, site) {
   endPortrait();
   fillMenu(kind, site);
   if (!paused) return;
-  if (kind === "talk" && near?.personalTrust === 100 && merchants[near.id]) {
-    const panel = $("panel");
-    const trade = document.createElement("button");
-    trade.className = "tradeStart";
-    trade.textContent =
-      trust > 25
-        ? "Trade · " + cargo.hacksilver + " hacksilver"
-        : "Trade locked · Earn 26 trust";
-    trade.disabled = trust <= 25;
-    trade.onclick = () => menu("trade");
-    panel.lastElementChild.before(trade);
-  }
   if (kind === "passage") {
     const speaker = sea.speaker(trust);
     if (sea.elder.speaking) portrait = sea.elder;
@@ -2566,7 +2559,7 @@ function menu(kind, site) {
     lines = document.createElement("div");
   lines.className = "conversationLines";
   lines.tabIndex = 0;
-  // Keep only the title and exit fixed. Artisan actions and lore scroll together.
+  // Keep navigation outside the scrollable dialogue and artisan actions.
   const exit = p.lastElementChild;
   for (const el of [...p.children])
     if (el !== exit && el.tagName !== "H1") lines.append(el);
@@ -2683,23 +2676,16 @@ function fillMenu(kind, site) {
       stats,
     });
   const summary = `<div class="hero"><span>${xp} XP total</span><b>Level ${level}</b><br>${hp} / ${maxHealth(level)} health · ${next - xp} XP to level ${level + 1}</div>`;
+  if (kind === "trade") {
+    if (!near || !merchants[near.id] || shopLock(near)) return close();
+    const name = villager(near.id);
+    shop(p, near, name, name === role(near.id) ? "Shop" : role(near.id),
+      trust, carried(), commitBag, close);
+    return;
+  }
   if (near?.personalTrust < 100 && conversationMenus.has(kind)) {
     p.innerHTML = `<h1>${villager(near.id)}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
     btn("Resume", close);
-    return;
-  }
-  if (kind === "trade") {
-    if (!near || trust <= 25 || !merchants[near.id]) return close();
-    shop(
-      p,
-      near,
-      villager(near.id),
-      role(near.id),
-      trust,
-      carried(),
-      commitBag,
-      () => menu("talk"),
-    );
     return;
   }
   const damaged = shieldPoints < shieldCapacity[shieldTier];
@@ -3344,9 +3330,9 @@ function fillMenu(kind, site) {
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
       <p>Defeat a Viking for 3 trust. Look down and slash rats for 1 trust or snakes for 2. A label appears when they’re in reach.</p>
       <p>Equip one ring, necklace and cloak in Inventory. Choose All relics & materials to use a whetstone or check a rare find. At 75 trust, show Cut Rope relics to village elders.</p>
-      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. At 26 trust, trade with villagers for supplies. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
+      <p>Walk close to glowing loot to collect it. Vikings, trolls and Viking crates drop hacksilver. A hacksilver icon marks nearby merchants. Choose Shop to buy or sell at 26 trust. Tap a locked Shop to see why it’s closed. Higher trust brings better prices. Breaking a village crate costs ${crateCost} trust, even when empty. Red crates with crossed axes at Viking camps cost no trust but have a 25% chance of an ambush. The red warning below the compass shows the direction and distance of an approaching Viking. Aim at a hanging fish in Raven’s Rest to steal it for ${fishCost} trust. Eat it from your satchel for 20 health. The rack refills at dawn.</p>
       <p>Protect food chests during raids for ${defenseXP} bonus XP and 15 extra trust. A day lasts five minutes. You start with zero trust. Workers share stories above 25 trust and offer supplies at 30.</p>
-      <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
+      <p>WASD walk · Hold V to run · Mouse aim · Left click strike · Hold right click to guard · M map · Arrows look · Space strike · Shift guard · E talk or read · F shop · I inventory · 7 bread · 8 tonic (also 2 / 3) · Esc pause</p></details>`,
     );
   }
   if (warning)
@@ -3413,10 +3399,19 @@ function fillMenu(kind, site) {
 }
 $("pause").onclick = () => menu("pause");
 $("bag").onclick = () => menu("bag");
+// At the dock, looking at the fisherman takes priority over the mooring.
+function passagePrompt() {
+  const focus = sea.focus;
+  if (near && (focus?.locked || focus?.ferry) && pitch > -0.4) {
+    const x = near.x - player.x, z = near.z - player.z;
+    if (x * sin(yaw) - z * cos(yaw) > 0.94 * hypot(x, z)) return null;
+  }
+  return focus;
+}
 function interact() {
   if (paused) return;
   if (sea.state.ride) return;
-  if (sea.focus) return menu("passage");
+  if (passagePrompt()) return menu("passage");
   if (fishTarget && fishTarget === aimFish()) {
     start();
     spoils.spawn("fish", 1, fishTarget, true);
@@ -3447,6 +3442,33 @@ function interact() {
   else if (carving) menu(carving.source ? "trace" : "lore", carving);
 }
 $("talk").onclick = interact;
+const shopButton = $("shop");
+shopButton.innerHTML = miniature("hacksilver") +
+  '<svg class="shopLock" aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M4 7V5a4 4 0 0 1 8 0v2h2v8H2V7zm2 0h4V5a2 2 0 0 0-4 0zm1 3v3h2v-3z"/></svg>Shop' +
+  (navigator.maxTouchPoints ? "" : " · F");
+function shopLock(a, safe = !a.alarm && life.raid?.town !== a.town) {
+  if (a.personalTrust < 100) return "Shop unavailable until dawn";
+  if (trust <= 25) return "Shop requires 26 trust";
+  return safe ? "" : "Shop unavailable during danger";
+}
+function updateShop(a) {
+  const hidden = !a || !merchants[a.id];
+  if (shopButton.hidden !== hidden) shopButton.hidden = hidden;
+  if (hidden) return;
+  const label = shopLock(a) || "Shop";
+  if (shopButton.getAttribute("aria-label") !== label) {
+    shopButton.setAttribute("aria-label", label);
+    shopButton.setAttribute("aria-disabled", String(label !== "Shop"));
+  }
+}
+function openShop() {
+  if (paused || !hp || forging.active || passagePrompt() || sea.state.ride ||
+      shopButton.hidden || !near || !merchants[near.id]) return;
+  const reason = shopLock(near);
+  if (reason) return note(reason);
+  menu("trade");
+}
+shopButton.onclick = openShop;
 [...$("belt").children].forEach((e, i) => (e.onclick = () => use(i)));
 function press(id, fn, up) {
   let b = $(id);
@@ -3613,6 +3635,7 @@ onkeydown = (e) => {
   if (k === " ") strike();
   if (k === "shift") startGuard();
   if (!e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (k === "f") openShop();
     const digit = /^(?:Digit|Numpad)([12378])$/.exec(e.code)?.[1] ?? k;
     if (digit === "7" || digit === "8") {
       e.preventDefault();
@@ -4163,11 +4186,10 @@ function update(dt) {
         continue;
       }
       const danger = friend && started && life.threat(a, dt);
+      const safeToTalk =
+        friend && !a.alarm && !alert && life.raid?.town !== a.town;
       const chat =
-        friend &&
-        !a.alarm &&
-        !alert &&
-        life.raid?.town !== a.town &&
+        safeToTalk &&
         d < 2.65 &&
         face > 0.81 &&
         clear(a);
@@ -4235,6 +4257,16 @@ function update(dt) {
       if (!tag.hidden) {
         tag.style.left = (point.x + 1) * 50 + "%";
         tag.style.top = (1 - point.y) * 50 + "%";
+        if (friend && merchants[a.id]) {
+          const mark = tag.lastElementChild;
+          const hidden = d > 5;
+          if (mark.hidden !== hidden) mark.hidden = hidden;
+          const status = shopLock(a, safeToTalk) || "Shop available";
+          if (mark.getAttribute("aria-label") !== status) {
+            mark.setAttribute("aria-label", status);
+            mark.classList.toggle("locked", status !== "Shop available");
+          }
+        }
         if (!friend) {
           tag.firstChild.style.width = (100 * a.life) / a.full + "%";
           tag.classList.toggle("warning", a.wind > 0);
@@ -4322,12 +4354,14 @@ function update(dt) {
     const a = (i * pi) / 36 - yaw;
     e.style.left = 50 + Math.atan2(sin(a), cos(a)) * 40 + "%";
   });
-  if (away || sea.focus) {
-    $("talk").hidden = !sea.focus;
-    if (sea.focus)
+  const passage = passagePrompt();
+  if (away || passage) {
+    $("talk").hidden = !passage;
+    if (passage)
       $("talk").textContent =
-        sea.focus.label + (navigator.maxTouchPoints ? "" : " · E");
+        passage.label + (navigator.maxTouchPoints ? "" : " · E");
   }
+  updateShop(away || passage || sea.state.ride ? null : near);
   const ownBed = bedside();
   $("rest").hidden = !ownBed && !privateBed();
   if (!$("rest").hidden) {

@@ -111,7 +111,7 @@ export function shop(p, actor, name, profession, trust, bag, commit, back) {
   }
   draw();
   const exit = document.createElement("button");
-  exit.textContent = "Back";
+  exit.textContent = "Leave shop";
   exit.onclick = back;
   p.append(exit);
 }

@@ -5,7 +5,7 @@ const greetings = {
   Leifvox: "Leifvox, if you’re looking for the man with the nets.",
   Voxyrsa: "I’m Voxyrsa. Shut the gate behind you, will you?",
   Voxgrim: "They call me Voxgrim. I raised these rafters.",
-  Sigvox: "Sigvox, at your service. Buying or trading?",
+  Sigvox: "Sigvox, at your service. Welcome to Stone Bay.",
   Voxnar: "Voxnar’s the name. The geese know me by my whistle.",
   Voxinga: "I’m Voxinga. Best keep to the edge of the barley.",
   Voxjar: "Voxjar. Let me see that blade.",
