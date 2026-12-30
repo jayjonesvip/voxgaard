@@ -255,6 +255,7 @@ export function skiff({ mesh, scene }) {
   );
   return {
     boat,
+    ferryman: { ...man, fishingGear: [rod, line, float, ...oars] },
     pose(t, row, fishing = false) {
       rod.visible = float.visible = line.visible = fishing;
       const tug = (0.5 + 0.5 * sin(t * 1.23)) ** 6;

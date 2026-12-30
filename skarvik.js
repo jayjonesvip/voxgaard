@@ -64,7 +64,7 @@ export function passage(ctx) {
     s.trust[1];
   const land = highland(ctx),
     { group, can, ground } = land;
-  const { boat, pose } = skiff(ctx);
+  const { boat, pose, ferryman } = skiff(ctx);
   const actors = [],
     items = [],
     birds = [];
@@ -798,13 +798,14 @@ export function passage(ctx) {
         "Blue wool, knotted around a pipe stem. The wood is carved with two words. Ember Cove.",
       );
     } else if (focus.keeper) {
-      if (s.resent > 0)
+      if (s.resent > 0) {
+        elder.respond("angry");
         say(
           elderTitle(),
           "Leave me be until dawn.",
           "Personal trust · " + (100 - s.resent) + "/100",
         );
-      else if (level < 5 || trust < 85) {
+      } else if (level < 5 || trust < 85) {
         const response = trust >= 85 ? "puff" : level >= 5 ? "study" : "shake";
         elder.respond(response);
         say(
@@ -926,6 +927,20 @@ export function passage(ctx) {
     resident,
     trustLabel,
     elder,
+    speaker(trust) {
+      if (focus?.ferry && moored) return [ferryman, trust, false, true];
+      const a = focus?.a;
+      if (a && (a === widow || a === stenvox)) {
+        const score = s.trust[a.id];
+        // The families remain guarded until their own trust reaches 60.
+        return [
+          a,
+          score < 60 ? Math.min(score, 25) : score,
+          s.grudge[a.id] > day,
+          true,
+        ];
+      }
+    },
     open,
     move,
     hit,

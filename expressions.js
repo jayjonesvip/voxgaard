@@ -36,7 +36,7 @@ export function expression(body, blocks, seed = 0) {
     lastBlink = -1,
     lastGaze = -99,
     lastMouth = -1;
-  function show(name, time, d = 0, held = false) {
+  function show(name, time, d = 0, held = false, speaking = false) {
     if (d > 16) return;
     const [lift, slope, opening, width, height, smile, teeth] = poses[name];
     const t = time + phase * 17,
@@ -56,7 +56,8 @@ export function expression(body, blocks, seed = 0) {
               : 0
           : 0;
     const voice =
-      (name === "chat" || name === "laugh" || name === "yell") && d < 10
+      (speaking || name === "chat" || name === "laugh" || name === "yell") &&
+      d < 10
         ? Math.round(sin(t * 16) * 2) * 0.08
         : 0;
     if (
@@ -135,6 +136,13 @@ export function expression(body, blocks, seed = 0) {
   }
   return {
     show,
+    // The portrait restores the corresponding instance matrices after drawing.
+    savePose() {
+      const cached = [previous, lastBlink, lastGaze, lastMouth];
+      return () => {
+        [previous, lastBlink, lastGaze, lastMouth] = cached;
+      };
+    },
     brows,
     get mood() {
       return previous;

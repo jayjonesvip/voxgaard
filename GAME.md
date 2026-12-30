@@ -106,6 +106,8 @@ Jarl Hroth offers twelve silver rings for the warrior with the blue stone. Read 
 
 Watch the crews around their evening fires from the edge of the clearing. They trade conflicting accounts of the night Ashwick burned. Watchman Hakvox shouts “Rope-Cutter!” aloud. The other challenges and overheard exchanges appear in captions. A warrior who once stood beside you may lower his axe for a moment if he sees you before fighting starts. His hesitation survives a save and reload.
 
+Conversations pause the world and show a close-up. At 0–25 trust villagers watch you warily, at 26–49 they nod and talk, and at 50–84 they welcome you. From 85 they may wave, laugh or bow. An individual grudge takes precedence until dawn. Skarvik residents judge you by their own trust and remain guarded below 60. Torvox keeps his own responses based on experience and trust. Scroll or choose **More** to reach further choices in a long conversation.
+
 Choose **What does Vox mean?** with any of the four village elders. Each shares four stories about carrying the island’s name, at 60, 75, 85 and 95 village trust. Torvox has his own account by the fire in Ember Cove.
 
 Choose **Ask about Ashwick** with Halvox, Voxyra, Ketvox or Voxvala. Each remembers a different part of that night. Their four accounts deepen at **60, 75, 85 and 95 trust**. The latest memory appears first. Tap any earlier title to hear it again. The elders decide how much to share based on your current trust across the island. You can visit them in any order, or simply explore. Nothing adds a mission, route marker or journal entry.

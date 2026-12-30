@@ -34,7 +34,7 @@ window.trustBoundary=()=>{
      near=actors.find(a=>a.friend&&!!a.elder===elder);
      menu("talk");
      const text=$("panel").innerText;
-     results.push([text.includes(stories[near.id][2]),text.includes("Tell me a tale"),text.includes("Accept bread"),text.includes("Ashwick"),$("panel").querySelectorAll("button").length]);
+     results.push([text.includes(stories[near.id][2]),text.includes("Tell me a tale"),text.includes("Accept bread"),text.includes("Ashwick"),$("panel").querySelectorAll("button:not(.dialogueMore)").length]);
      close()
    }
  }

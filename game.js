@@ -9,6 +9,7 @@ import {
   dawnCount,
   daySeconds,
 } from "./calendar.mjs";
+import { conversation } from "./portraits";
 import { expression, mood } from "./expressions";
 import { inEast, coveName, slope, eastRoad, buildCove } from "./cove";
 import { passage } from "./skarvik";
@@ -2363,10 +2364,13 @@ $("rest").onclick = rest;
 $("rest").textContent = navigator.maxTouchPoints
   ? "Rest until dawn"
   : "Rest until dawn · R";
-let dismissAtlas;
+let dismissAtlas, portrait, dialogueSize;
 function endPortrait() {
-  if (!sea.elder.speaking) return;
-  sea.elder.finish();
+  if (!portrait) return;
+  if (portrait === sea.elder) sea.elder.finish();
+  portrait = null;
+  dialogueSize?.disconnect();
+  dialogueSize = null;
   $("modal").classList.remove("fireside");
   $("hud").hidden = false;
   requestPaint();
@@ -2462,9 +2466,70 @@ function atForge() {
     dist(player.x, player.z, smith.x, smith.z) < 3.2
   );
 }
+const conversationMenus = new Set([
+  "talk",
+  "heirloom",
+  "counsel",
+  "memory",
+  "names",
+  "lore",
+  "shield",
+  "repair",
+]);
 function menu(kind, site) {
-  endPortrait();
   if (forging.active && kind !== "pause") return;
+  endPortrait();
+  fillMenu(kind, site);
+  if (!paused) return;
+  if (kind === "passage") {
+    const speaker = sea.speaker(trust);
+    if (sea.elder.speaking) portrait = sea.elder;
+    else if (speaker) portrait = conversation(scene, player, ...speaker);
+  } else if (near && conversationMenus.has(kind)) {
+    portrait = conversation(
+      scene,
+      player,
+      near,
+      trust,
+      near.personalTrust < 100,
+      near.elder || kind !== "talk" || !!woodWarning(near.id, timeOfDay),
+    );
+  }
+  if (!portrait) return;
+  const p = $("panel"),
+    lines = document.createElement("div");
+  lines.className = "conversationLines";
+  lines.tabIndex = 0;
+  // Keep only the title and exit fixed. Artisan actions and lore scroll together.
+  const exit = p.lastElementChild;
+  for (const el of [...p.children])
+    if (el !== exit && el.tagName !== "H1") lines.append(el);
+  const footer = document.createElement("footer"),
+    more = document.createElement("button");
+  more.className = "dialogueMore";
+  more.textContent = "More";
+  more.onclick = () =>
+    lines.scrollBy({
+      top: Math.max(40, lines.clientHeight - 30),
+      behavior: "smooth",
+    });
+  footer.append(exit);
+  p.append(lines, footer);
+  $("modal").classList.add("fireside");
+  $("hud").hidden = true;
+  const measure = () => {
+    const overflow =
+      lines.scrollHeight - lines.clientHeight - lines.scrollTop >= 2;
+    if (overflow && !more.parentNode) footer.prepend(more);
+    else if (!overflow) more.remove();
+  };
+  lines.onscroll = measure;
+  dialogueSize = new ResizeObserver(measure);
+  dialogueSize.observe(lines);
+  measure();
+  requestPaint();
+}
+function fillMenu(kind, site) {
   dismissAtlas?.();
   dismissAtlas = null;
   paused = true;
@@ -2502,16 +2567,6 @@ function menu(kind, site) {
   }
   if (kind === "passage") {
     sea.talk(p, btn, close, trust, level);
-    if (sea.elder.speaking) {
-      const lines = document.createElement("div");
-      lines.className = "elderLines";
-      lines.tabIndex = 0;
-      lines.append(...p.querySelectorAll(":scope > :not(h1,button)"));
-      p.lastElementChild.before(lines);
-      $("modal").classList.add("fireside");
-      $("hud").hidden = true;
-      requestPaint();
-    }
     if (dirty) persist();
     return;
   }
@@ -2543,19 +2598,7 @@ function menu(kind, site) {
       stats,
     });
   const summary = `<div class="hero"><span>${xp} XP total</span><b>Level ${level}</b><br>${hp} / ${maxHealth(level)} health · ${next - xp} XP to level ${level + 1}</div>`;
-  if (
-    near?.personalTrust < 100 &&
-    [
-      "talk",
-      "heirloom",
-      "counsel",
-      "memory",
-      "names",
-      "lore",
-      "shield",
-      "repair",
-    ].includes(kind)
-  ) {
+  if (near?.personalTrust < 100 && conversationMenus.has(kind)) {
     p.innerHTML = `<h1>${villager(near.id)}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
     btn("Resume", close);
     return;
@@ -4548,7 +4591,7 @@ function frame(now) {
   const drawn = needsPaint && pacer.present(now);
   if (drawn) {
     needsPaint = false;
-    if (paused && sea.elder.speaking) needsPaint = sea.elder.paint(r, now);
+    if (paused && portrait) needsPaint = portrait.paint(r, now);
     else renderGame();
   }
   if (playing) {

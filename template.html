@@ -180,11 +180,17 @@
 
 #modal.fireside{backdrop-filter:none;background:linear-gradient(transparent 32%,#06141df2 85%);align-items:end;padding-bottom:max(3dvh,env(safe-area-inset-bottom))}
 #modal.fireside article{display:flex;flex-direction:column;width:min(94vw,520px);max-height:51dvh;padding:17px 20px}
-#modal.fireside .elderLines{overflow-y:auto;scrollbar-color:#cfa86b #16242a;scrollbar-width:thin}
-#modal.fireside .elderLines:focus-visible{outline:1px solid #bea06d}
+#modal.fireside .conversationLines{overflow-y:auto;scrollbar-color:#cfa86b #16242a;scrollbar-width:thin}
+#modal.fireside .conversationLines:focus-visible{outline:1px solid #bea06d}
 #modal.fireside h1{font-size:clamp(19px,5vw,25px);text-align:center}
 #modal.fireside p{margin:10px 0;font-size:clamp(17px,2.3dvh,20px)}
 #modal.fireside button{flex-shrink:0}
+#modal.fireside footer{display:flex;gap:8px}
+#modal.fireside footer button{flex:1}
+#modal.fireside footer button:not(:last-child){color:#ffdf9f}
+#modal.fireside .conversationLines button{background:#28434a;color:#ffefcc}
+#modal.fireside .conversationLines button:active{background:#395d61}
+#modal.fireside .conversationLines{min-height:0;overscroll-behavior:contain;touch-action:pan-y}
 @media(min-aspect-ratio:1001/1000){
  #modal.fireside{place-items:center end;padding:0 3vw;background:linear-gradient(90deg,transparent 32%,#06141dde 90%)}
  #modal.fireside article{width:min(45vw,540px);max-height:92dvh;margin-right:max(0px,calc(22vw - 270px))}

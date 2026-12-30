@@ -1,4 +1,5 @@
 import * as T from "three";
+import { framePortrait } from "./portraits";
 import { human } from "./skarvik-models.js";
 import { scatter } from "./terrain.js";
 const { sin, cos, round, min, max, abs, hypot } = Math;
@@ -242,7 +243,7 @@ export function keeper({ scene, mesh, player }) {
   function seated(t, u, mood) {
     const ease = (a, b) => smoothstep(u, a, b);
     const shake =
-      response === "shake"
+      response === "shake" || response === "angry"
         ? sin(7.6 * u) * ease(0, 0.3) * (1 - ease(1.2, 1.8))
         : 0;
     const study =
@@ -266,7 +267,10 @@ export function keeper({ scene, mesh, player }) {
     neck.position.set(0, 12 + breath, 6 * lean);
     neck.rotation.set(
       0.29 * study - 0.1 * puff + 0.06 * lower,
-      0.38 * shake - 0.33 * study + 0.94 * turn,
+      0.38 * shake -
+        0.33 * study +
+        0.94 * turn -
+        (response === "angry" ? 0.58 * ease(0.2, 1) : 0),
       -0.09 * study,
       "YXZ",
     );
@@ -305,27 +309,17 @@ export function keeper({ scene, mesh, player }) {
     seated(
       idleTime + u,
       u,
-      response === "study"
-        ? "appraise"
-        : response === "shake"
-          ? "wary"
-          : response === "sea"
-            ? "chat"
-            : "welcome",
+      response === "angry"
+        ? "angry"
+        : response === "study"
+          ? "appraise"
+          : response === "shake"
+            ? "wary"
+            : response === "sea"
+              ? "chat"
+              : "welcome",
     );
-    const w = innerWidth,
-      h = innerHeight,
-      wide = w > h;
-    const height = max(wide ? 2 : 3.85, ((wide ? 4 : 1.95) * h) / w);
-    portrait.fov = (360 / Math.PI) * Math.atan(height / 4.6);
-    portrait.setViewOffset(
-      w,
-      h,
-      wide ? w * 0.23 : 0,
-      wide ? 0 : h * 0.265,
-      w,
-      h,
-    );
+    framePortrait(portrait);
     portrait.position.set(48.35, 1.4, -90.06);
     renderer.clear();
     renderer.render(scene, portrait);
