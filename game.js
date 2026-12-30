@@ -1098,6 +1098,7 @@ function swordDamage(lv, tier) {
   return Math.round(baseDamage(lv, tier) * (1 + bonus));
 }
 function takeDamage(amount) {
+  const prior = hp;
   quietSeconds = healSeconds = 0;
   hp = max(0, hp - Math.round(amount * (1 - armorPercent() / 100)));
   if (
@@ -1110,6 +1111,7 @@ function takeDamage(amount) {
     sound(392, 784, 0.64, 0.12);
     note("The Severed Knot held · 1 health");
   }
+  if (hp < prior) deeds.stats.hurt();
 }
 function mend(dt) {
   if (
@@ -1642,6 +1644,7 @@ function gainXP(points) {
 }
 function hud() {
   if(trust>=85)deeds.mark("trust");
+  if(trust>=100)deeds.mark("trusted");
   traces.showTies(trust);
   $("health").style.width = (100 * hp) / maxHealth(level) + "%";
   dirty = true;
@@ -1887,6 +1890,7 @@ addEventListener("keydown", audio.unlock, true);
 // action so previewing the saved game, pausing or importing never counts.
 let firstEntry = true, returnPending = false;
 function resumePlay() {
+  deeds.stats.play();
   if (!returnPending) return;
   returnPending = false;
   deeds.mark("return");
@@ -1914,6 +1918,7 @@ const spoils = groundLoot({
       receive(charms, kind);
       hp += maxHealth(level) - before;
     }
+    if (kind === "hacksilver") deeds.stats.add("wealth",count);
     if (materials.includes(kind)) cargo[kind] += count;
     if (kind === "iron") iron += count;
     if (kind === "bread") bread += count;
@@ -1981,6 +1986,22 @@ const life = village({
     gainXP(defenseXP);
   },
 });
+// Test the actual flying pair and visiting boar, never an off-screen spawn.
+const ravens = ["Huginn","Muninn"].map(name=>scene.getObjectByName(name));
+const goldenBoar = scene.getObjectByName("Gullinbursti");
+const sightPoint = new T.Vector3();
+function inSight(group) {
+  if(!group?.visible || group.position.distanceToSquared(camera.position)>24*24) return false;
+  sightPoint.copy(group.position);
+  if(group===goldenBoar)sightPoint.y+=.58;
+  sightPoint.project(camera);
+  return Math.abs(sightPoint.x)<1 && Math.abs(sightPoint.y)<1 &&
+    sightPoint.z>0 && sightPoint.z<1 && clear(group.position);
+}
+function witnessOmens() {
+  if(!deeds.has("ravens")&&ravens.every(inSight))deeds.mark("ravens");
+  if(!deeds.has("golden")&&inSight(goldenBoar))deeds.mark("golden");
+}
 band = routines({
   people,
   scene,
@@ -2069,7 +2090,10 @@ sea = passage({
     if(source)deeds.mark(source.name.toLowerCase());
     if (metal) {
       spoils.spawn("iron", metal, source);
-      if (source.name === "Hunter") spoils.roll(source, level, false, charms);
+      if (source.name === "Hunter") {
+        deeds.stats.kill(0,level);
+        spoils.roll(source, level, false, charms);
+      }
       kills++;
     }
     gainXP(points);
@@ -2085,6 +2109,7 @@ sea = passage({
   },
   arrive(island) {
     if(island)deeds.mark("island");
+    else deeds.stats.add("water");
     release();
     yaw = island ? pi / 2 : -pi / 2;
     pitch = -0.1;
@@ -2107,6 +2132,7 @@ function receiveBlow(a, power, baseCost = 7) {
     (dx * sin(yaw) - dz * cos(yaw)) / d > 0.42 &&
     energy >= cost
   ) {
+    if (a.name==="Hunter") deeds.stats.add("wall");
     blockImpact(cost, baseCost >= 25 ? 3 : power >= 30 ? 2 : 1);
     parried = 0.28;
     impact = 0.15;
@@ -2150,7 +2176,7 @@ const trolls = forestTrolls({
 const pub=crookedHorn({mesh,scene,player,camera,ground,audio,combat:raiderAI,pose,clear,deeds,note,dirty:()=>{dirty=true},elapsed:()=>elapsedDay,
  create:(x,z,size,i)=>spawn(x,z,size,-1,{...rankAt(1),coat:[0x942b1f,0x375767,0x756134,0x294439][i]},null,i),
  kill(a){
- kills++;deeds.mark("viking");trust=min(100,trust+3);
+ kills++;deeds.stats.kill(a.rank.level,level);trust=min(100,trust+3);
  spoils.spawn("iron",2,a);spoils.roll(a,1,false,charms);gainXP(a.rank.xp);
  }
 });
@@ -2431,7 +2457,7 @@ function contact(crate) {
   if (a.life <= 0) {
     a.tag.hidden = true;
     kills++;
-    deeds.mark("viking");
+    deeds.stats.kill(a.rank.level,level);
     spoils.spawn("iron", 2, a);
     spoils.roll(a, a.rank.level, false, charms);
     const gained = min(100 - trust, 3);
@@ -2503,6 +2529,7 @@ function wake() {
   const dawn = nextDawn(elapsedDay);
   const skipped = dawn - elapsedDay;
   deeds.mark("sleep");
+  deeds.stats.add("hearth");
   start();
   elapsedDay = dawn;
   timeOfDay = 6;
@@ -2844,7 +2871,8 @@ function fillMenu(kind, site) {
       },
       close,
       purse,
-      (key) => {
+      (key, amount) => {
+        deeds.stats.add(key==="harvest"?"baker":"angler",amount);
         if (deeds.has(key)) return false;
         deeds.mark(key);
         return true;
@@ -2913,7 +2941,11 @@ function fillMenu(kind, site) {
     if (!near || !merchants[near.id] || shopLock(near)) return close();
     const name = villager(near.id);
     shop(p, near, name, name === role(near.id) ? "Shop" : role(near.id),
-      trust, carried(), commitBag, close);
+      trust, carried(), (bag) => {
+        const paid = cargo.hacksilver - bag.hacksilver;
+        deeds.stats.add(paid>0 ? "tongue" : "wealth", Math.abs(paid));
+        commitBag(bag);
+      }, close);
     return;
   }
   if (near?.personalTrust < 100 && conversationMenus.has(kind)) {
@@ -3223,6 +3255,10 @@ function fillMenu(kind, site) {
   ) {
     const name = stories[near.id][0];
     recollect(p, near.id, trust, name, kind, people.has("Voxgunn"));
+    if (trust >= memoryTrust[memoryTrust.length-1]) {
+      deeds.stats.story((near.id-10)*2 + Number(kind==="names"));
+      persist();
+    }
     btn("Back to " + name, () => menu("talk"));
   } else if (kind === "trace") {
     readTrace(p, site.source);
@@ -4066,6 +4102,7 @@ function raiderAI(a, d, dx, dz, face, dt) {
       if (d < 3.22 && seen && aligned > 0.7) {
         const cost = blockCost(min(17, 9 + (rank.level - 1) * 2), shieldTier);
         if (guard && shieldPoints > 0 && face > 0.12 && energy >= cost) {
+          deeds.stats.add("wall");
           blockImpact(cost, rank.level >= 4 ? 2 : 1);
           if (rank.level >= 3) a.wait += 0.65;
           parried = 0.26;
@@ -4419,6 +4456,7 @@ function update(dt) {
     if (hitPending && cool <= attackDuration - contactTime + 1e-8)
       contact(crate);
     camera.updateMatrixWorld();
+    if(active && dt>0) witnessOmens();
     memorial.tick(dt,t,camera,false);
     let place = towns
       .slice()
@@ -4437,7 +4475,7 @@ function update(dt) {
             ? "Raven Fjord"
             : "Voxgaard");
     if(started){
-      deeds.visit(x,z);
+      deeds.visit(x,z,dayAt(elapsedDay));
       if(inBarrows(x,z))deeds.mark("stones");
     }
     const sheltered = inYard(x, z);
@@ -4776,6 +4814,7 @@ function snapshot() {
   };
   deeds.record(state);
   state.deeds=deeds.snapshot();
+  state.deedStats=deeds.stats.snapshot();
   state.deedCount=deedCount;
   return state;
 }

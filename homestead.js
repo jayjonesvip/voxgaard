@@ -525,7 +525,7 @@ export function showHome(
               if (!ready.count) return render("home");
               bag[garden ? "bread" : "fish"] += ready.count;
               h[key] = ready.next;
-              const first = firstHarvest(garden ? "harvest" : "catch");
+              const first = firstHarvest(garden ? "harvest" : "catch", ready.count);
               change(
                 "Collected " +
                   ready.count +

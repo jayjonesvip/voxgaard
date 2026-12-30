@@ -75,6 +75,7 @@ window.auditCottage=async()=>{
  const bottles=tonic;tap("Collect");check(deeds.has("catch")&&$("panel").textContent.includes("First catch"),"first catch");check(fish===3&&button("Collect").disabled,"fish cap");
  tap("Brew");check(fish===1&&tonic===bottles+1,"brew");close();reload();interact();check(button("Collect").disabled&&fish===1,"no double collection");close();
  check(deeds.has("harvest")&&deeds.has("catch"),"saved harvest deeds");
+ const stats=snapshot().deedStats;check(stats.angler===3&&stats.baker===1&&stats.hearth===1,"entire harvest and actual rests");
  enterGame(initial);check(!deeds.has("harvest")&&!deeds.has("catch")&&!home.built&&!homeFires.some(f=>f.lit)&&!bedside(),"new game reset");
 };window.viewHome=(mask,x,z,angle,pitchA,hour=11,ui=false)=>{
  if(paused)close();

@@ -2,7 +2,26 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
-Choose **Pause → Deeds** to see 40 optional milestones. Visits and deeds check off automatically and stay in your save and backups. Older saves get credit where past progress can be verified. The percentage on Pause tracks all 40 deeds. To earn **Reopen Voxgaard and continue playing**, close the game and open it again, choose Continue and resume playing. Pausing or returning to the title screen in the same session does not count. Finished categories get a gold check. A brief banner and chime celebrate crossing 25%, 50%, 75% and 100%. Finishing every deed earns the title **Legend of Voxgaard** in Pause and Deeds. Players who finished the earlier lists of 26, 37 or 39 deeds keep their title. New Game clears the list and title. The townsfolk counter tracks 22 introductions, including Skarvik residents. Overheard names and the pub crew do not count.
+Choose **Pause → Deeds** for 60 optional deeds. **Island** holds the original 40, **Sagas** holds the 20 new ones, and **Titles** shows the badges you have earned. Every deed is open from the start. Use the chevrons on Old Wisdom, The Long Road and Keeper of the Cut Rope to see what remains. Your progress travels with saves and backups. New Game clears it.
+
+Every 10 deeds unlocks a title. Your highest title appears in Pause and Deeds. Banners and chimes celebrate new titles and 25%, 50%, 75% and 100% completion. A title and percentage earned together share one banner. Existing Legends keep their title when the journal grows.
+
+| Deeds | Title |
+| ---: | --- |
+| 10 | Wanderer |
+| 20 | Islander |
+| 30 | Shield Bearer |
+| 40 | Village Champion |
+| 50 | Keeper of the Cut Rope |
+| 60 | Legend of Voxgaard |
+
+**What counts toward Sagas**
+
+- Shield Wall counts 10 Viking blocks. Untouched counts five consecutive Viking defeats. Losing health resets both unfinished streaks. Against the Odds compares levels before you receive the kill XP. Blood and Iron and The Thousand Fallen count 500 and 1,000 Viking defeats. Defender of Voxgaard and Guardian of the Realm count five and 25 raids stopped.
+- Raven Friend requires both ravens in view together. Golden Fortune requires a sighting of the golden boar. For Old Wisdom, listen to Torvox’s ferryman story at Ember Cove and hear the final Ashwick and Carrying Vox stories from each of the four village elders at 95 trust. Collect all four Cut Rope relics for the Keeper deed. The matching title comes from completing 50 deeds.
+- Trusted Among the People requires 100 village trust. Visit the five settlements listed under Villages before island midnight for The Long Road. Each completed return crossing counts toward Across the Dark Water. Silver Tongue tracks spending in village shops. Wealth of a Jarl tracks hacksilver earned through sales and pickups. Spending never reduces that total. Moving silver between your pack, storage and projects earns nothing.
+- For Master Angler and Breadwinner, every fish and loaf collected from Rope’s End counts, including batches. A Home Worth Returning To counts 50 completed rests. Faithful to Voxgaard counts 30 distinct local calendar dates with play. Skipping a day is fine. Rest does not advance that counter. For Reopen Voxgaard and continue playing, close and reopen the game, choose Continue and resume play.
+- Older saves get credit for evidence they contain, including victories, defenses, known relics and existing silver. Unrecorded actions, streaks and prior play dates cannot be reconstructed. The townsfolk counter tracks 22 introductions including Skarvik residents. Overheard names and the pub crew do not count.
 
 Walk with WASD or push the stick about halfway. Hold V while moving or push the stick to the rim to run. The rim lights up while running. Walking covers 2.4 metres per second and running covers 4.8. Guarding limits movement to 2 metres per second.
 
@@ -82,7 +101,7 @@ Use **Projects** or **Finishes** at the cottage. Tap **+** to reserve one item f
 | Trophy wall | 10 timber, 4 iron, 2 leather, 25 hacksilver | Painted shields and a victory count |
 | Roof & walls | 16 timber, 10 stone, 4 iron, 40 hacksilver | New roof, plank floor and unboarded windows |
 
-The garden and creel keep producing while the game is closed. Sleeping advances only the island clock. **Pause → Deeds → Rope’s End** shows the wait for your first loaf and first catch. Collect each at the cottage to earn its deed.
+The garden and creel keep producing while the game is closed. Sleeping advances only the island clock. **Pause → Deeds → Island → Rope’s End** shows the wait for your first loaf and first catch. Collect each at the cottage to earn its deed.
 
 The eight finishes add furniture, a fur bed, woven textiles, entrance lanterns, stonework, a garden fence, painted gables and a covered porch. The first repair and every completed project count equally. At 4, 8 and 12 projects the cottage becomes a Weathered Cottage, a Comfortable Homestead and a Fine Norse Residence. Complete all 16 to raise the blue and gold standards of the **Hall of the Rope-Cutter**.
 

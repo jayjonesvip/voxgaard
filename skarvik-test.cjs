@@ -24,7 +24,7 @@ window.first=()=>{
  }
  level=5;xp=xpFloor(level);
  trust=85;sea.state.resent=15;interact();check(!sea.state.introduced&&$("panel").innerText.includes("Leave me be"),"personal trust");close();sea.state.resent=0;
- interact();check($("panel").innerText.includes("Torvox is my name")&&!$("panel").innerText.includes("Jayvox"),"keeper introduction");check(sea.state.introduced&&$("panel").innerText.includes("troth")&&$("panel").innerText.includes("Skarvik")&&$("panel").innerText.includes("Every child born on this island carries Vox in their name."),"story");close();reload();check(sea.state.introduced,"intro restored");
+ interact();check($("panel").innerText.includes("Torvox is my name")&&!$("panel").innerText.includes("Jayvox"),"keeper introduction");check(sea.state.introduced&&$("panel").innerText.includes("troth")&&$("panel").innerText.includes("Skarvik")&&$("panel").innerText.includes("Every child born on this island carries Vox in their name."),"story");close();reload();check(sea.state.introduced&&deeds.stats.progress("wisdom")[0]===1,"intro restored");
  stage(11,-14,2.7,12,-.53);hud();update(0);renderGame();check(scene.getObjectByName("Fishing rod").visible,"rod absent");check(sea.focus.label==="Talk to Ferryman","unknown ferryman");interact();check($("panel").innerText.includes("Name’s Jayvox"),"ferry greeting");close();reload();check(sea.focus.label==="Talk to Jayvox","ferryman remembered");return [sea.land.area,sea.actors.map(a=>[a.name,a.x,a.z,ground(a.x,a.z),sea.open(a.x,a.z)])]
 };
 window.crossing=()=>{advance(190);check(sea.state.ride>9&&!scene.getObjectByName("Fishing rod").visible,"no ride");reload();check(sea.state.ride>9,"ride reload");advance(9)};
@@ -40,7 +40,7 @@ window.finish=()=>{
  const a=sea.actors[i];stage(a.x,a.z+1.55,0,1);check(sea.focus?.a===a,"approach "+i+" "+a.x+" "+a.z);interact();check($("panel").innerText.includes(i?"my axe":"place at my fire"),"gratitude");if(i)close()
  }
 };
-window.back=()=>{close();trust=0;sea.state.introduced=false;stage(152,-14,0,3);interact();check($("panel").innerText.includes("Return to Voxgaard"),"stranded");$("panel").querySelector("button").click();advance(409);check(!sea.state.island&&!sea.state.ride&&can(player.x,player.z),"home");reload()};
+window.back=()=>{close();trust=0;sea.state.introduced=false;stage(152,-14,0,3);interact();check($("panel").innerText.includes("Return to Voxgaard"),"stranded");$("panel").querySelector("button").click();advance(409);check(!sea.state.island&&!sea.state.ride&&can(player.x,player.z),"home");reload();check(deeds.stats.snapshot().water===1,"one completed return voyage")};
 window.extra=()=>{
  const base=snapshot();check(ground(152,-14)===0,"pier");
  const malformed=structuredClone(base);malformed.passage.trust[0]=101;check(!store.parse(JSON.stringify(malformed)),"bad save accepted");

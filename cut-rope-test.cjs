@@ -10,6 +10,7 @@ const stage=(x,z,angle,look)=>{
  Object.assign(player,{x,z});eye=ground(x,z)+1.65;yaw=angle;pitch=look;
  hud();update(0);renderGame();
 };
+window.storyBits=()=>deeds.stats.snapshot().stories;
 window.elderCheck=(n,score)=>{
  enterGame(initial);
  const elder=actors.find(a=>a.id===n);
@@ -285,6 +286,8 @@ window.home=()=>enterGame(initial);
           await tap("Back to " + name);
           await tap("Ask about Ashwick");
           const story = await p.innerText(".cord");
+          const bits=await p.evaluate(()=>window.storyBits());
+          assert.equal(bits,score>=95 ? (3 << (i*2)) : 0);
           titles.add(await p.innerText(".cord h1"));
           assert.equal(
             story.includes("count the doors"),

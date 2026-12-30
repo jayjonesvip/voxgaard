@@ -5,6 +5,54 @@ const fs = require("fs"),
 const probe = `
 store=openStore(actors,can,canRestore);initial=snapshot();enterGame(initial);
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+window.sagaTest=()=>{
+ enterGame(initial);
+ const j=journal(()=>{}), stats=j.stats;
+ j.restore({});
+ // The day counter is local calendar time, including gaps and repeat starts.
+ for(let i=0;i<29;i++){const d=new Date(2026,0,1+i*2);stats.play(d);stats.play(d)}
+ check(stats.snapshot().days.length===29&&!j.has("faithful"),"deduplicated non-consecutive dates");
+ stats.play(new Date(2026,3,1));check(j.has("faithful"),"30 days");
+ for(let i=0;i<4;i++)stats.village(i,0);
+ stats.village(4,1);stats.village(4,1);
+ check(!j.has("road")&&stats.progress("road")[0]===1,"village/day reset");
+ for(let i=0;i<4;i++)stats.village(i,1);
+ check(j.has("road"),"one day circuit");
+ stats.kill(3,3);stats.kill(4,3);stats.kill(2,3);stats.kill(3,3);
+ stats.hurt();check(!j.has("untouched")&&stats.progress("untouched")[0]===0,"unbroken streak only");
+ for(let i=0;i<5;i++)stats.kill(4,i<2?3:5);
+ check(j.has("odds")&&j.has("untouched"),"higher ranks and consecutive kills");
+ for(const [k,max] of Object.entries({baker:30,angler:25,water:3,hearth:50,tongue:500,wealth:2500})){
+   stats.add(k,max-1);check(!j.has(k),"early "+k);stats.add(k,4);check(j.has(k)&&stats.progress(k)[0]===max,"cap "+k);
+ }
+ j.record({kills:500,passage:{slain:true},village:{defenses:5},trust:99, charms:{owned:["knot","coin","strand","deep"]}});
+ check(!j.has("blood")&&j.has("defender")&&!j.has("guardian")&&!j.has("keeper")&&!j.has("trusted"),"no draugr, partial sets");
+ j.record({kills:1001,passage:{slain:true,introduced:true},village:{defenses:25},trust:100, charms:{owned:["knot","coin","strand","stone"]}});
+ check(["blood","thousand","guardian","keeper","trusted"].every(j.has),"evidence");
+ for(let id=0;id<8;id++){stats.story(id);stats.story(id)}
+ check(j.has("wisdom"),"all 9 accounts");
+ const old=structuredClone(initial);
+ delete old.deedStats;old.deeds=["sleep","catch","harvest"];old.cargo.hacksilver=75;
+ enterGame(old);const prior=snapshot().deedStats;
+ check(prior.hearth===1&&prior.angler===1&&prior.baker===1&&prior.wealth===75&&!prior.days.length,"verified historical progress");
+ const invalid=[{days:[20260230]},{days:[20260201,20260201]},{wall:-1},{odds:3.5},{villages:32},{stories:512},{day:100},{angler:26}];
+ for(const patch of invalid)check(!store.parse(JSON.stringify({...initial,deedStats:{...initial.deedStats,...patch}})),"reject "+JSON.stringify(patch));
+ enterGame(initial);
+ guard=true;energy=100;const a=patrol[0];
+ Object.assign(a,{x:0,z:-1.75,attackYaw:Math.PI,wind:.01,awake:true});
+ raiderAI(a,1.75,0,-1.75,1,.02);
+ check(deeds.stats.snapshot().wall===1,"Viking block");
+ receiveBlow({x:0,z:-2,name:"Wolf"},10);check(deeds.stats.snapshot().wall===1,"wildlife block excluded");
+ takeDamage(9);check(!deeds.stats.snapshot().wall,"health loss reset");
+ for(let i=0;i<10;i++){energy=100;guard=true;a.wind=.01;raiderAI(a,1.75,0,-1.75,1,.02)}
+ check(deeds.has("wall"),"ten Viking blocks");takeDamage(3);check(deeds.has("wall"),"completed streak stays earned");
+ enterGame(initial);deeds.stats.add("baker",23);deeds.stats.add("wall",6);deeds.stats.play(new Date(2026,1,23));deeds.stats.story(2);
+ const saved=store.parse(JSON.stringify(snapshot()));
+ check(saved&&saved.deedStats.wall===6,"store streak");enterGame(saved);
+ check(deeds.stats.snapshot().baker===23&&deeds.stats.snapshot().days.length===1&&deeds.stats.snapshot().stories===4,"reload partial progress");
+ enterGame(initial);
+ check(!deeds.stats.snapshot().baker&&!deeds.stats.snapshot().days.length,"reset stats");
+};
 window.journalTest=()=>{
  check(!snapshot().deeds.length,"fresh");
  start();
@@ -12,7 +60,7 @@ window.journalTest=()=>{
  yaw=Math.PI/2;pitch=Math.atan2(f.y-eye,1.75);
  update(0);interact();check(takenFish>0,"theft");setFish(0);
  for(const [x,z] of [...towns,[forgeX,forgeZ]]){player.x=x;player.z=z;update(0)}
- check(towns.every((_,i)=>deeds.snapshot().includes("town"+i))&&deeds.snapshot().includes("town4"),"settlements");
+ check(towns.every((_,i)=>deeds.snapshot().includes("town"+i))&&deeds.snapshot().includes("town4"),"settlements");check(deeds.has("road"),"five distinct villages");
  player.x=0;player.z=-10;update(0);
  const saved=store.parse(JSON.stringify(snapshot()));
  check(saved&&saved.deeds.includes("fish"),"fish after restock");
@@ -31,32 +79,39 @@ window.journalTest=()=>{
 window.completeJournal=()=>{
  const keys=Array.from(document.querySelectorAll("[data-deed]"),el=>el.dataset.deed);
  const prior=structuredClone(initial);
- prior.deeds=keys.filter(k=>k!=="catch"&&k!=="harvest"&&k!=="return");prior.legacyLegend=false;
+ const oldKeys=keys.slice(0,40);delete prior.deedStats;
+ prior.deeds=oldKeys.filter(k=>k!=="catch"&&k!=="harvest"&&k!=="return");prior.legacyLegend=false;
  delete prior.deedCount;
  delete prior.homestead.deposits;
  enterGame(store.parse(JSON.stringify(prior)));
  check(deeds.title()&&!deeds.has("catch")&&!deeds.has("harvest"),"old legend retained without invented collections");
  enterGame({...initial,deeds:prior.deeds,legacyLegend:false});
- check(!deeds.title(),"new title needs both collections");
+ check(!deeds.title().includes("Legend of Voxgaard"),"new title needs both collections");
  const almost={...initial,deeds:keys.filter(k=>k!=="return"),legacyLegend:false};
  enterGame(store.parse(JSON.stringify(almost)));
- check(!deeds.title(),"current journal needs a return");
+ check(!deeds.title().includes("Legend of Voxgaard"),"current journal needs a return");
+ almost.deeds=oldKeys.filter(k=>k!=="return");
  delete almost.deedCount;
  enterGame(store.parse(JSON.stringify(almost)));
  check(deeds.title()&&!deeds.has("return"),"retain title from local 39-deed build");
+ enterGame(store.parse(JSON.stringify({...initial,deedCount:40,deeds:oldKeys})));
+ check(deeds.title().includes("Legend of Voxgaard")&&!deeds.has("faithful"),"40-deed Legend retained without new completions");
  enterGame(initial);start();
+ const titles=["Wanderer","Islander","Shield Bearer","Village Champion","Keeper of the Cut Rope","Legend of Voxgaard"];
  const banner=$("milestone"), bells=[], chime={tone:(...args)=>bells.push(args)};
  for(let i=1;i<=keys.length;i++){
    deeds.mark(keys[i-1]);
    deeds.celebrate(.01,true,banner,chime);
    check(banner.hidden,"reward priority");
    deeds.celebrate(.01,false,banner,chime);
-   const step=[10,20,30,40].indexOf(i)+1;
+   const step=[10,15,20,30,40,45,50,60].includes(i);
    check(banner.hidden===!step,"milestone "+i);
    if(step){
-     check(banner.textContent.includes(step*25+"%")&&bells.length===(step===4?3:2),"bell and percentage");
+     if(i%15===0)check(banner.textContent.includes(i*100/60+"%"),"percentage");
+     if(i%10===0)check(banner.textContent.includes(titles[i/10-1])&&deeds.title().includes(titles[i/10-1]),"title "+i);
+     check(bells.length===(i===60?3:2),"bell "+i);
      bells.length=0;
-     if(step===4)break;
+     if(i===60)break;
      deeds.celebrate(5,false,banner,chime);
      deeds.mark(keys[i-1]);
      deeds.celebrate(.01,false,banner,chime);
@@ -134,15 +189,20 @@ window.campScene=()=>{
     await p.addScriptTag({ content: js });assert.deepEqual(errors,[]);
 
     fs.mkdirSync("views", { recursive: true });
+    await p.evaluate(() => sagaTest());
     await p.evaluate(() => journalTest());
     await p.tap("#pause");
     await p.screenshot({ path: "views/deeds-pause.png" });
-    await p.getByRole("button", { name: "Deeds 28%" }).tap();
-    assert.equal(await p.locator("[data-deed]").count(), 40);
+    await p.getByRole("button", { name: "Deeds 18%" }).tap();
+    assert.equal(await p.locator("[data-deed]").count(), 60);
     assert.equal(await p.locator("[data-deed].earned").count(), 11);
     await p.screenshot({ path: "views/deeds-top.png" });
     await p.locator("[data-deed=draugr]").scrollIntoViewIfNeeded();
     await p.screenshot({ path: "views/deeds-bottom.png" });
+    await p.getByRole("button",{name:"Sagas",exact:true}).tap();
+    assert.equal(await p.locator("[data-page=Sagas] [data-deed]").count(),20);
+    await p.getByRole("button",{name:"Titles",exact:true}).tap();
+    assert.equal(await p.locator(".rankList .unlocked").count(),1);
     await p.evaluate(() => completeJournal());
     await p
       .locator("#milestone")
@@ -155,7 +215,7 @@ window.campScene=()=>{
     );
     await p.screenshot({ path: "views/deeds-legend-pause.png" });
     await p.getByRole("button", { name: "Deeds 100%" }).tap();
-    assert.equal(await p.locator(".finished").count(), 7);
+    assert.equal(await p.locator(".finished").count(), 11);
     assert.equal(await p.locator(".legendTitle").count(), 1);
     await p.screenshot({ path: "views/deeds-legend.png" });
     await p.getByText("Back to pause").tap();

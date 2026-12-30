@@ -1,4 +1,6 @@
-import { refreshProduction } from "./homestead";
+import { statusOf, projects } from "./homestead";
+import { sagas, sagaProgress } from "./sagas";
+import { showJournal, playerTitles } from "./deed-menu";
 import { fullHome } from "./economy.mjs";
 import { townsfolk } from "./people.js";
 import { towns, campMask } from "./layout.mjs";
@@ -90,7 +92,9 @@ sections.push(
     ],
   ],
 );
-const keys = new Set(sections.flatMap(([, , rows]) => rows.map(([k]) => k)));
+const ids = (list) => list.flatMap(([, , rows]) => rows.map(([k]) => k));
+const earlier = ids(sections);
+const keys = new Set([...earlier, ...ids(sagas)]);
 export const validDeeds = (rows) =>
   rows === undefined ||
   (Array.isArray(rows) &&
@@ -100,16 +104,20 @@ export const validDeeds = (rows) =>
 // Older journals did not track returning. The 37-deed version also lacked harvests.
 export const deedCount = keys.size;
 export function earnedPreviousTitle(state) {
-  if (state.deedCount !== undefined || !Array.isArray(state.deeds))
+  if (
+    !Array.isArray(state.deeds) ||
+    (state.deedCount !== undefined && state.deedCount !== 40)
+  )
     return false;
-  return [...keys].every(
+  return earlier.every(
     (key) =>
-      key === "return" ||
-      (state.homestead?.deposits === undefined && !beforeHarvest(key)) ||
+      (state.deedCount === undefined &&
+        (key === "return" ||
+          (state.homestead?.deposits === undefined && !beforeHarvest(key)))) ||
       state.deeds.includes(key),
   );
 }
-const legend = "Legend of Voxgaard";
+const milestones = [10, 15, 20, 30, 40, 45, 50, 60];
 export function journal(changed) {
   let legacy = false,
     met = 0,
@@ -131,8 +139,13 @@ export function journal(changed) {
         '"><div class="gauge gold"><i></i></div><span></span></div>'
       );
     }
-    const target =
-      k === "faces"
+    const saga =
+      k === "complete" && home
+        ? [statusOf(home.built).count, projects.length]
+        : stats.progress(k);
+    const target = saga
+      ? saga[1]
+      : k === "faces"
         ? townsfolk.length
         : k.startsWith("lv")
           ? Number(k.slice(2))
@@ -140,22 +153,27 @@ export function journal(changed) {
     if (!target) return "";
     const n = done.has(k)
       ? target
-      : Math.min(target, k === "faces" ? met : level);
-    const pc = Math.round((100 * n) / target);
+      : saga
+        ? saga[0]
+        : Math.min(target, k === "faces" ? met : level);
+    const pc =
+      n === target ? 100 : Math.min(99, Math.round((100 * n) / target));
     return (
       '<div class="deedProgress"><div class="gauge gold"><i style="width:' +
       pc +
       '%"></i></div><span>' +
-      n +
+      n.toLocaleString("en-US") +
       " / " +
-      target +
+      target.toLocaleString("en-US") +
       " · " +
       pc +
       "%</span></div>"
     );
   }
   const percent = () => Math.round((100 * done.size) / keys.size);
-  const tier = () => Math.floor((4 * done.size) / keys.size);
+  const tier = () => milestones.filter((n) => done.size >= n).length;
+  const rank = () =>
+    legacy ? playerTitles.length : Math.floor(done.size / 10);
   let announced = 0,
     remaining = 0;
   function resetCelebrations(banner) {
@@ -175,16 +193,20 @@ export function journal(changed) {
       return;
     }
     if (busy || announced >= tier()) return;
-    const milestone = ++announced * 25;
-    const final = milestone === 100;
+    const count = milestones[announced++];
+    const newTitle =
+      !legacy && count % 10 === 0 ? playerTitles[count / 10 - 1] : "";
+    const final = count === keys.size;
+    if (!newTitle && count % 15) return;
     remaining = final ? 4 : 2.7;
     banner.innerHTML =
       "<strong>" +
-      (final ? legend : "Deeds") +
+      (newTitle || "Deeds") +
       "</strong><span>" +
-      milestone +
-      "% complete" +
-      (final ? " · Title earned" : "") +
+      (count % 15 === 0
+        ? Math.round((100 * count) / keys.size) + "% complete"
+        : count + " deeds") +
+      (newTitle ? " · Title earned" : "") +
       "</span>";
     banner.hidden = false;
     // A single bell strike with a shorter, bright overtone.
@@ -193,8 +215,8 @@ export function journal(changed) {
     if (final) audio.tone(392, 391, 1.65, 0.085);
   }
   function title() {
-    return legacy || done.size === keys.size
-      ? '<div class="legendTitle">' + legend + "</div>"
+    return rank()
+      ? '<div class="legendTitle">' + playerTitles[rank() - 1] + "</div>"
       : "";
   }
   const done = new Set();
@@ -203,29 +225,35 @@ export function journal(changed) {
     done.add(k);
     changed();
   }
-  function visit(x, z) {
+  const stats = sagaProgress(mark, changed);
+  function visit(x, z, day) {
     for (let i = 0; i < villages.length; i++) {
       const [u, v] = villages[i];
-      if ((x - u) ** 2 + (z - v) ** 2 < 100) mark("town" + i);
+      if ((x - u) ** 2 + (z - v) ** 2 < 100) {
+        mark("town" + i);
+        stats.village(i, day);
+      }
     }
   }
   // These milestones can also be inferred from a pre-journal save.
-  function record({
-    level: lv,
-    met: names,
-    blade,
-    shieldTier,
-    armor,
-    trust,
-    homestead,
-    passage,
-    kills,
-    takenFish,
-    brokenCrates,
-    repairedCrates,
-    troll,
-    village,
-  }) {
+  function record(state) {
+    stats.record(state);
+    const {
+      level: lv,
+      met: names,
+      blade,
+      shieldTier,
+      armor,
+      trust,
+      homestead,
+      passage,
+      kills,
+      takenFish,
+      brokenCrates,
+      repairedCrates,
+      troll,
+      village,
+    } = state;
     level = lv || 1;
     met = townsfolk.filter((name) => names?.includes(name)).length;
     if (met === townsfolk.length) mark("faces");
@@ -260,61 +288,26 @@ export function journal(changed) {
     done.clear();
     for (const k of state.deeds ?? []) done.add(k);
     legacy = state.legacyLegend ?? original.every((k) => done.has(k));
+    stats.restore(state);
     record(state);
   }
   function show(panel, icon, home) {
-    panel.dataset.sheet = "deeds";
-    panel.innerHTML =
-      '<h1>Deeds</h1><section class="sheetBody">' +
-      title() +
-      '<div class="deedTotal"><strong>' +
-      percent() +
-      "% Complete</strong><span>" +
-      done.size +
-      " / " +
-      keys.size +
-      '</span></div><div class="gauge gold"><i style="width:' +
-      (100 * done.size) / keys.size +
-      '%"></i></div>' +
-      sections
-        .map(([title, symbol, rows]) => {
-          const count = rows.filter(([k]) => done.has(k)).length;
-          return (
-            "<h2>" +
-            icon(symbol) +
-            title +
-            (count === rows.length
-              ? '<small class="finished" aria-label="Completed">'
-              : "<small>") +
-            count +
-            " / " +
-            rows.length +
-            "</small></h2><ul>" +
-            rows
-              .map(
-                ([k, label]) =>
-                  '<li data-deed="' +
-                  k +
-                  '" class="' +
-                  (done.has(k) ? "earned" : "") +
-                  '"><i role="img" aria-label="' +
-                  (done.has(k) ? "Completed" : "Incomplete") +
-                  '"></i>' +
-                  '<div style="flex:1">' +
-                  label +
-                  progress(k, home) +
-                  "</div>" +
-                  "</li>",
-              )
-              .join("") +
-            "</ul>"
-          );
-        })
-        .join("") +
-      "</section>";
-    refreshProduction(panel, home);
+    showJournal({
+      panel,
+      icon,
+      home,
+      sections,
+      sagas,
+      done,
+      rank: rank(),
+      total: keys.size,
+      percent: percent(),
+      checklist: (k) => stats.checklist(k, villages),
+      progress,
+    });
   }
   return {
+    stats,
     mark,
     has: (k) => done.has(k),
     get legacy() {

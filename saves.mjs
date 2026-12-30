@@ -1,3 +1,4 @@
+import { validSagaStats } from "./sagas.js";
 import { validDeeds, earnedPreviousTitle } from "./deeds.js";
 import { validGifts } from "./gifts.mjs";
 import { emptyCargo, validCargo, dropLimits } from "./economy.mjs";
@@ -409,6 +410,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     }
     if (
       !validDeeds(s.deeds) ||
+      !validSagaStats(s) ||
  (s.legacyLegend!==undefined&&typeof s.legacyLegend!=="boolean") ||
       s.version !== 1 ||
       s.layout !== layoutVersion ||

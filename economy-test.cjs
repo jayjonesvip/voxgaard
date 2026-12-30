@@ -75,6 +75,7 @@ window.tradeTest=()=>{
  check(cargo.hacksilver===35&&cargo.seeds===1,"sell");
  const s=store.parse(JSON.stringify(store.current));
  check(s&&s.cargo.hacksilver===35&&s.cargo.seeds===1,"save trade");
+ check(s.deedStats.tongue===9&&s.deedStats.wealth===6,"purchases and sales counted separately");
 }
 window.gatherTest=()=>{
  if(paused)close();enterGame(initial);

@@ -23,6 +23,14 @@ window.poseOmen=([x,z,a,b,h,clock,bx,bz,angle])=>{
   const sighting=bx?{day:0,until:elapsedDay+42,x:bx,z:bz,angle}:null;
   life.restore({...life.snapshot(),raid:null,next:5000,sighting},h);
   update(0);renderGame();
+  if(bx||clock===.62){
+    deeds.restore({});
+    const key=bx?"golden":"ravens";
+    camera.rotateY(Math.PI);camera.updateMatrixWorld();witnessOmens();
+    if(deeds.has(key))throw Error("unseen "+key+" "+h);
+    camera.rotateY(-Math.PI);camera.updateMatrixWorld();witnessOmens();
+    if(!deeds.has(key))throw Error("visible "+key+" missed "+h);
+  }
   return {clear:can(x,z),err:r.getContext().getError(),positions:[...pair,boar].filter(g=>g.visible).map(g=>g.position.toArray())};
 };
 window.checkFlight=()=>{
