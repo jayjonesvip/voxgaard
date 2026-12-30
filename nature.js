@@ -40,6 +40,7 @@ export function trees({ ground, solid, box, rand, hallFloors = [] }) {
       seed = rand(),
       variety = rand();
     for (let k = 2; k < (birch ? 5 : 7); k++) rand();
+    if (x>0 && x<10 && z>7.5 && z<18.8) return;
     const cold = y >= 11.5;
     const colors = birch
       ? crowns[seed < 0.29 ? 1 : seed < 0.7 ? 0 : 2]

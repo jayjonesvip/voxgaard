@@ -326,8 +326,9 @@ export function environment({
     blobs.count = count;
     blobs.instanceMatrix.needsUpdate = true;
     count = 0;
-    for (let [a, b] of hearths)
-      if (hypot(a - x, b - z) < 55) {
+    for (let [a, b, fire] of hearths)
+      if ((!fire || fire.lit) && hypot(a - x, b - z) < 55) {
+        if(fire){a=fire.x;b=fire.z+.52;}
         for (let i = 0; i < 6; i++) {
           let f =
             (i / 6 +
@@ -336,7 +337,7 @@ export function environment({
             1;
           obj.position.set(
             a + wind.x * f * f * 3.4 + f * 0.19 * sin(t + b + f * 9),
-            ground(a, b) + 4.75 + f * 5,
+            ground(a, b) + (fire?5.4:4.75) + f * 5,
             b + wind.y * f * f * 3 + sin(f * 6 + a) * 0.42,
           );
           obj.rotation.set(0.08, f * 2, 0.16);

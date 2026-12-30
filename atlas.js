@@ -393,6 +393,11 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
       box(x + u + 0.47, z + v - 3.7, 1.8, 7.4, "#8a452e");
     }
   box(5, -15, 8, 2, "#986846");
+  box(3,11.5,5,6,"#372918");
+  box(3.35,11.8,4.3,5.4,"#629259");
+  box(5.2,11.8,.6,5.4,"#f3c36c");
+  box(8,13.9,4.5,1.2,"#986846");
+  word("Rope’s End",11,21,3.6,foam,"Barlow","center",true);
   for (let i = -span; i <= span; i++)
     box(-1.2, midZ + i - 0.32, 2.4, 0.77, "#f6be72");
   for (const side of [-1, 1])

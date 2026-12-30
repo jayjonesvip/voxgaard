@@ -64,6 +64,12 @@ Look for raised or pinched brows, glances, blinks and changing mouths. Villagers
 
 Run `node face-test.cjs` after building to check the expressions, blink updates and distance cutoff. The test stages portrait views in `views/face-*.png`.
 
+## Rope’s End
+
+South of Raven’s Rest, take the overgrown turnoff toward the water where the main road bends west. Inspect the abandoned cottage and spend 2 iron to mend its roof and bed. The old trail stays overgrown until you pay 2 more iron to clear it, edge it with timber and hang a lantern.
+
+Other projects are independent. The chest (3 iron) stores up to 99 of each supply. The hearth (4 iron) brews a tonic from two fish. The barley patch (5 iron) yields a loaf every six real hours up to four. The creel (5 iron) yields a fish every eight real hours up to three. The trophy wall (6 iron) adds painted shields and a victory count in the home panel. Production continues while closed, with no decay. Sleeping does not accelerate it. Use the doorway or the room to manage improvements, and stand beside the bed to rest.
+
 ## Resting
 
 Stand beside a sleeping platform inside a house. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.

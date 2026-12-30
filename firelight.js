@@ -243,6 +243,12 @@ export function firelight(scene, fires, uniforms) {
   function update(t, daylight) {
     cube = halo = 0;
     for (const [i, f] of fires.entries()) {
+      // The optional cottage fires are last. Repaint only on a stage change.
+      if (f.lit !== undefined && f.lit !== f.wasLit) {
+        paint = true;
+        f.wasLit = f.lit;
+      }
+      if (f.lit === false) {sources[i].w=0;continue;}
       const { x, y, z, kind } = f;
       const camp = kind === "campfire",
         hearth = kind === "hearth" || camp,
@@ -300,6 +306,7 @@ export function firelight(scene, fires, uniforms) {
         }
       }
     }
+    glow.count = halo;
     flames.count = cube;
     glow.material.uniforms.haze.value = scene.fog.density;
     flames.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true;

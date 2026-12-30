@@ -9,6 +9,8 @@ import {
   dawnCount,
   daySeconds,
 } from "./calendar.mjs";
+import { emptyHome,homeBed,homePrompt,showHome,yard,jetty,homeX,homeZ } from "./homestead";
+import { cottage } from "./cottage";
 import { conversation } from "./portraits";
 import { expression, mood } from "./expressions";
 import { inEast, coveName, slope, eastRoad, buildCove } from "./cove";
@@ -231,6 +233,7 @@ let sea;
 const ground = (x, z) =>
   x > 145 && sea
     ? sea.land.ground(x, z)
+    : jetty(x,z) ? 0
     : x >= 52 && x <= 58.4 && abs(z + 88) < 1.04
       ? 0
       : onBridge(x, z)
@@ -267,7 +270,10 @@ for (let x = x0; x < x0 + size; x++)
     );
     let i = idx(x, z);
     original[i] = max(-8, base);
-    const y = extend(x, z, slope(x, z, carve(x, z, original[i])), base);
+    let y = extend(x, z, slope(x, z, carve(x, z, original[i])), base);
+    // Terrace the dry bank without disturbing the old scatter sequence.
+    if(y>=0 && x>=-1 && x<=13 && z>=8 && z<=22)
+      y=min(y,max(0,1-x,x-9,9-z,z-18));
     for (let k = 0; k <= y + 7; k++)
       voxels[k * stride + i] = k === y + 7 ? 1 : k < y + 4 ? 3 : 2;
     let k = 51;
@@ -466,6 +472,7 @@ blocks = [];
 // Local obstacle lookup keeps movement cost independent of forest size.
 let obstacles = new Map();
 // Index every obstacle out to the largest livestock turning radius.
+hallFloors.push([homeX,homeZ]);
 const sectorMargin = 1.4;
 const sector = (x, z) => floor(x / 5) + floor(z / 5) * 128;
 let brokenCrates = 0;
@@ -516,7 +523,7 @@ for (let [x, z, h] of [
   [-7, -27, 11],
   [-4, -28, 6],
   [-8, 3.5, 9],
-  [5, 7, 7],
+  [8.05, 6.9, 7],
 ])
   pine(x, z, h);
 const beforeWilds = seed;
@@ -1352,7 +1359,7 @@ groundCover({
 // Keep grass and stones clear of the playing board and the fire ring.
 blocks = blocks.filter(
   ([x, , z]) =>
-    !camps.some(([cx, cz]) => abs(cx - x) < 1.75 && abs(cz + 0.57 - z) < 1.77),
+    !yard(x,z) && !camps.some(([cx, cz]) => abs(cx - x) < 1.75 && abs(cz + 0.57 - z) < 1.77),
 );
 blocks.push(...reliefs);
 reliefs.length = 0;
@@ -1613,6 +1620,10 @@ function can(x, z, w = 0.3, mask = brokenCrates) {
       )
   );
 }
+let home=emptyHome();
+const homeFires=[];
+const showCottage=cottage({mesh,solid,fires:homeFires});
+showCottage(home);
 // Cache a walkable voxel grid. Flood from the player when a hunter loses sight.
 const walk = new Uint8Array(stride),
   heights = new Int8Array(stride),
@@ -2036,10 +2047,10 @@ world = environment({
   vc,
   view,
   actors,
-  fires: [...fires, ...coveFires, ...islandFires],
+  fires: [...fires, ...coveFires, ...islandFires, ...homeFires],
   grove,
   ground,
-  hearths: allHearths,
+  hearths: [...allHearths,[homeX,homeZ,homeFires[0]]],
   clouds,
 });
 const axeBase = new T.Vector3(0, 1, 0),
@@ -2331,6 +2342,7 @@ function release() {
 }
 function bedside() {
   if (!hp || sea.state.ride) return false;
+  if(homeBed(home,player))return true;
   return beds.some(({ x, z, edge, half }) => {
     const gap = edge - abs(player.x - x);
     return gap >= 0 && gap <= 1.12 && abs(player.z - z) <= half + 0.2;
@@ -2557,7 +2569,17 @@ function fillMenu(kind, site) {
       return b;
     };
   delete p.dataset.sheet;
+  delete p.dataset.cottage;
   p.scrollTop = 0;
+  if(kind==="home"){
+    showHome(p,home,{iron,bread,tonic,fish},max(0,kills-Number(!!sea.state.slain)),bag=>{
+      ({iron,bread,tonic,fish}=bag);
+      start();showCottage(home);hud();persist();
+      audio.tone(390,710,.18,.048);
+      requestPaint();
+    },close);
+    return;
+  }
   if (kind === "rest") {
     p.innerHTML =
       "<h1>Rest until dawn?</h1><p>Wake here at 06:00 with full health and stamina. Resting is free.</p>";
@@ -3229,6 +3251,7 @@ function fillMenu(kind, site) {
       <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
+ <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Two iron will mend the roof. Barley and fishing creels produce food even while the game is closed.</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
@@ -3318,6 +3341,7 @@ function interact() {
     return;
   }
   if (near) menu("talk");
+  else if(homePrompt(home,player))menu("home");
   else if (carving) menu(carving.source ? "trace" : "lore", carving);
 }
 $("talk").onclick = interact;
@@ -3516,6 +3540,7 @@ function returnToPage() {
     return;
   }
   restartClock();
+  showCottage(home);
   requestPaint();
 }
 addEventListener("pagehide", suspendFrames);
@@ -3875,6 +3900,7 @@ function update(dt) {
   runBlend = T.MathUtils.damp(runBlend, stride, 14, dt);
   let { x, z } = player;
   if (started) {
+    if(home.garden && floor(elapsedDay/30)!==floor((elapsedDay+dt)/30)) showCottage(home);
     elapsedDay += dt;
     timeOfDay = hourAt(elapsedDay);
     if (!away && elapsedDay >= nextPatrolCheck) replenish();
@@ -3965,6 +3991,7 @@ function update(dt) {
       .slice()
       .sort(([a, b], [c, d]) => dist(x, z, a, b) - dist(x, z, c, d))[0];
     $("place").textContent =
+      (yard(x,z)||jetty(x,z) ? "Rope’s End" : null) ??
       coveName(x, z) ??
       wildName(x, z) ??
       (dist(x, z, ...place) < 16
@@ -4156,8 +4183,9 @@ function update(dt) {
         alert || busy || !$("voice").hidden,
         timeOfDay >= 22 || timeOfDay < 6,
       );
-    $("talk").hidden = !near && !carving && !fishTarget;
-    if (near || carving || fishTarget)
+    const atHome=homePrompt(home,player);
+    $("talk").hidden = !near && !carving && !fishTarget && !atHome;
+    if (near || carving || fishTarget || atHome)
       $("talk").textContent =
         (near
           ? !people.has(stories[near.id][0])
@@ -4169,7 +4197,7 @@ function update(dt) {
                 : "Talk to " + stories[near.id][0]
           : fishTarget
             ? "Steal fish  ·  −" + fishCost + " trust"
-            : (carving?.label ?? "Read carving")) +
+            : (atHome || carving?.label || "Read carving")) +
         (navigator.maxTouchPoints ? "" : "  ·  E");
   }
   trolls.label();
@@ -4224,6 +4252,7 @@ function snapshot() {
     version: 1,
     layout: layoutVersion,
     savedAt: Date.now(),
+    homestead:structuredClone(home),
     met: people.snapshot(),
     x: sea.state.island ? 11 : player.x,
     z: sea.state.island ? -14 : player.z,
@@ -4287,6 +4316,8 @@ function updateBlade() {
 function enterGame(state) {
   endPortrait();
   state = { ...state };
+  home=structuredClone(state.homestead??emptyHome());
+  showCottage(home);
   charms = structuredClone(state.charms ?? freshGear());
   quietSeconds = healSeconds = 0;
   const gift = welcomePack(state, store);

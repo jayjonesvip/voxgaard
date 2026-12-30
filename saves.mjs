@@ -23,7 +23,8 @@ import {
   leatherZ,
 } from "./layout.mjs";
 import { dens, pestDelay } from "./pests.js";
-export const layoutVersion = 10;
+import {emptyHome,validHome,yard} from "./homestead";
+export const layoutVersion = 11;
 export const maxDrops = 64;
 const key = "frostholm.watch.v1";
 export const actorFields = [
@@ -125,6 +126,8 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (s.xpCredit === undefined || !(s.layout >= 7))
       s.xpCredit = legacyCredit(s.level, s.xp);
     if (!int(s.xpCredit, 0, Number.MAX_SAFE_INTEGER - s.xp)) return null;
+    if(s.homestead===undefined)s.homestead=emptyHome();
+    if(!validHome(s.homestead))return null;
     if (s.fish === undefined) s.fish = 0;
     if (s.takenFish === undefined) s.takenFish = 0;
     if (!int(s.fish) || !int(s.takenFish, 0, 63)) return null;
@@ -176,6 +179,12 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     )
       return null;
     if (s.drops === undefined) s.drops = [];
+    // Older saves may have a pending drop or a troll under a new wall.
+    if ((s.layout === undefined || s.layout < 11) && Array.isArray(s.drops) && s.drops.length<=maxDrops)
+      for(const item of [...s.drops,s.troll])
+        if(item && num(item.x) && num(item.z) && (yard(item.x,item.z)||Math.hypot(item.x-8.05,item.z-6.9)<.55) && !position(item.x,item.z)){
+          item.x=5.5; item.z=10;
+        }
     if (
       !Array.isArray(s.drops) ||
       s.drops.length > maxDrops ||
@@ -272,7 +281,7 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         s.layout === 6 ||
         s.layout === 7 ||
         s.layout === 8 ||
-        s.layout === 9) &&
+        s.layout === 9 || s.layout === 10) &&
       Array.isArray(s.actors) &&
       (s.actors.length === actors.length || s.actors.length === 17)
     ) {
