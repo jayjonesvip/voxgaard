@@ -9,7 +9,11 @@ import {
   dawnCount,
   daySeconds,
 } from "./calendar.mjs";
-import { emptyHome,homeBed,homePrompt,showHome,yard,jetty,homeX,homeZ } from "./homestead";
+import {
+  emptyHome, homeBed, homePrompt, homeRemark, showHome, yard, jetty,
+  homeX, homeZ, refreshProduction, stopProductionClock,
+} from "./homestead";
+import { cottageWork } from "./cottage-work";
 import { cottage } from "./cottage";
 import { gathering } from "./gather";
 import {
@@ -33,7 +37,7 @@ import {
 import {crookedHorn} from "./crooked-horn";
 import {hall as buildPub} from "./horn-hall";
 import {pubX,pubZ,atPub} from "./wilds.mjs";
-import { journal } from "./deeds";
+import { journal, deedCount } from "./deeds";
 import { icon } from "./icons";
 import { shop, purse } from "./market";
 import { conversation } from "./portraits";
@@ -1564,7 +1568,7 @@ function blockImpact(cost, wear) {
   else if (before > 50 && pct <= 50) note("Shield worn · " + pct + "% left");
 }
 function startGuard() {
-  if(pub.drinking)return false;
+  if (working() || pub.drinking) return false;
   if (!shieldPoints) {
     note("Broken shield · Visit Stone Bay");
     return false;
@@ -1879,7 +1883,16 @@ const audio = soundscape(coasts, allHearths),
 addEventListener("pointerdown", audio.unlock, true);
 addEventListener("touchend", audio.unlock, true);
 addEventListener("keydown", audio.unlock, true);
+// Only the first entry in a new page can be a return. Wait for a play
+// action so previewing the saved game, pausing or importing never counts.
+let firstEntry = true, returnPending = false;
+function resumePlay() {
+  if (!returnPending) return;
+  returnPending = false;
+  deeds.mark("return");
+}
 function start() {
+  resumePlay();
   if (!started) dirty = true;
   started = true;
 }
@@ -2141,6 +2154,8 @@ const pub=crookedHorn({mesh,scene,player,camera,ground,audio,combat:raiderAI,pos
  spoils.spawn("iron",2,a);spoils.roll(a,1,false,charms);gainXP(a.rank.xp);
  }
 });
+const restoration = cottageWork({camera,view,showCottage,audio,fx});
+const working = () => forging.active || restoration.active;
 world = environment({
   scene,
   r,
@@ -2162,7 +2177,7 @@ let swordSide = 1,
   swordLanded = false,
   queuedCut = false;
 function strike() {
-  if (paused || pub.drinking || forging.active || sea.state.ride || energy < 13) return;
+  if (paused || pub.drinking || working() || sea.state.ride || energy < 13) return;
   if (cool > 0) {
     // Buffer one deliberate tap before the next cut or the end of recovery.
     const elapsed = attackDuration - cool;
@@ -2430,7 +2445,7 @@ function contact(crate) {
   hud();
 }
 function use(i) {
-  if (paused || pub.drinking || forging.active) return;
+  if (paused || pub.drinking || working()) return;
   if (!i) return strike();
   if (hp >= maxHealth(level)) return note("Already at full health");
   if (i === 1 ? !bread : !tonic) return note("None left");
@@ -2476,7 +2491,7 @@ function privateBed() {
   });
 }
 function rest() {
-  if (paused || forging.active) return;
+  if (paused || working()) return;
   if (bedside()) menu("rest");
   else if (privateBed()) {
     note("This bed belongs to another. You’ll need a hearth of your own.");
@@ -2522,6 +2537,7 @@ function endPortrait() {
   requestPaint();
 }
 function close() {
+  stopProductionClock();
   endPortrait();
   dismissAtlas?.();
   dismissAtlas = null;
@@ -2698,7 +2714,7 @@ const conversationMenus = new Set([
   "repair",
 ]);
 function menu(kind, site) {
-  if ((forging.active||pub.drinking) && kind !== "pause" && kind!=="dead") return;
+  if ((working()||pub.drinking) && kind !== "pause" && kind!=="dead") return;
   endPortrait();
   fillMenu(kind, site);
   if (!paused) return;
@@ -2765,6 +2781,7 @@ function menu(kind, site) {
   requestPaint();
 }
 function fillMenu(kind, site) {
+  stopProductionClock();
   dismissAtlas?.();
   dismissAtlas = null;
   paused = true;
@@ -2804,7 +2821,7 @@ function fillMenu(kind, site) {
    return;
   }
   if (kind === "deeds") {
-    deeds.show(p,icon);
+    deeds.show(p,icon,home);
     resumeButton(p,btn("Back to pause",()=>menu("pause")));
     return;
   }
@@ -2814,13 +2831,24 @@ function fillMenu(kind, site) {
       home,
       carried(),
       max(0, kills - Number(!!sea.state.slain)),
-      (bag) => {
+      (bag, job) => {
+        // Pay and save the completed project together, before the visual reveal.
         commitBag(bag);
-        showCottage(home);
-        requestPaint();
+        if (job !== undefined) {
+          restoration.begin(home, job);
+          close();
+        } else {
+          showCottage(home);
+          requestPaint();
+        }
       },
       close,
       purse,
+      (key) => {
+        if (deeds.has(key)) return false;
+        deeds.mark(key);
+        return true;
+      },
     );
     return;
   }
@@ -3486,13 +3514,13 @@ function fillMenu(kind, site) {
       p.insertAdjacentHTML(
         "beforeend",
         '<p class="welcome">“' +
-          [
+          ((a.id + dawnCount(elapsedDay)) % 3 !== 0 && homeRemark(home.built, a.id) || [
             "Rope-Cutter, there’s a place for you by the fire. Look for blue wool on the cut hemp.",
             "My mother came through that gate. She still sets a bowl for you, Rope-Cutter.",
             "Call out ‘Rope-Cutter’ here and the children will come running to meet you.",
             "The Jarl can keep his silver. You’ll always have a roof here, Rope-Cutter.",
             "There’s a seat by the fire for you, Rope-Cutter.",
-          ][a.town] +
+          ][a.town]) +
           "”</p>",
       );
     if (a.town !== 4)
@@ -3523,7 +3551,7 @@ function fillMenu(kind, site) {
     const actions = document.createElement("div");
     actions.className = "pauseActions";
     body.append(actions);
-    if (!forging.active)
+    if (!working())
       actions.append(
         action(
           btn("Island map", () => menu("atlas")),
@@ -3531,7 +3559,7 @@ function fillMenu(kind, site) {
         ),
       );
     body.insertAdjacentHTML("afterbegin", deeds.title());
-    if (!forging.active) {
+    if (!working()) {
       const book = btn("Deeds", () => menu("deeds"));
       book.insertAdjacentHTML("beforeend", '<span class="deedPercent">' + deeds.percent() + '%</span>');
       actions.append(book);
@@ -3555,7 +3583,7 @@ function fillMenu(kind, site) {
       <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
- <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Gather 4 timber and 1 iron to mend the roof before choosing any other improvement. Look for cut logs, rock piles, bright ore and seed pouches. Tap Gather or press E. Supplies return at dawn. Barley and fishing creels produce food even while the game is closed.</p>
+ <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Gather 4 timber and 1 iron to make a shelter and unlock free rest. Choose the other 15 projects in any order. Set aside materials at the cottage, or take them back before building. Look for cut logs, rock piles, bright ore and seed pouches. Tap Gather or press E. Supplies return at dawn. Barley and fishing creels produce food even while the game is closed.</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
       <p>A villager you hit refuses to help until dawn (06:00). Only their personal trust drops, by 15 for elders and women or 5 for other men.</p>
@@ -3641,8 +3669,9 @@ function passagePrompt() {
   return focus;
 }
 function interact() {
-  if (paused||pub.drinking) return;
+  if (paused || working() || pub.drinking) return;
   const special=pub.focus(yaw,home);
+  if (!$("talk").hidden) resumePlay();
   if(special){
     if(cool>0)return;
     start();
@@ -3705,7 +3734,7 @@ function updateShop(a) {
   }
 }
 function openShop() {
-  if (paused || !hp || forging.active || passagePrompt() || sea.state.ride ||
+  if (paused || !hp || working() || passagePrompt() || sea.state.ride ||
       shopButton.hidden || !near || !merchants[near.id]) return;
   const reason = shopLock(near);
   if (reason) return note(reason);
@@ -3797,7 +3826,7 @@ document.addEventListener("pointerlockchange", () => {
   if (!locked && wasLocked && mouseMode && active && !paused) menu("pause");
 });
 viewCanvas.onmousemove = (e) => {
-  if (paused || forging.active || !active || !mouseMode) return;
+  if (paused || working() || !active || !mouseMode) return;
   yaw += e.movementX * 0.004;
   pitch = clamp(pitch - e.movementY * 0.004, -1.1, 1.1);
 };
@@ -3805,7 +3834,7 @@ viewCanvas.onmousemove = (e) => {
 viewCanvas.onmousedown = (e) => {
   if (
     paused ||
-    forging.active ||
+    working() ||
     !active ||
     !mouseMode ||
     (e.button !== 0 && e.button !== 2)
@@ -3828,7 +3857,7 @@ addEventListener("mouseup", (e) => {
   }
 });
 viewCanvas.onpointerdown = (e) => {
-  if (paused || forging.active || e.pointerType === "mouse") return;
+  if (paused || working() || e.pointerType === "mouse") return;
   r.domElement.setPointerCapture(e.pointerId);
   look = {
     id: e.pointerId,
@@ -3861,7 +3890,7 @@ oncontextmenu = (e) => e.preventDefault();
 onkeydown = (e) => {
   if (!$("landing").hidden) return;
   let k = e.key.toLowerCase();
-  if (e.repeat || (forging.active && k !== "escape")) return;
+  if (e.repeat || (working() && k !== "escape")) return;
   if (k === "m" && hp) {
     if (dismissAtlas) close();
     else if (!paused) menu("atlas");
@@ -3897,6 +3926,7 @@ function background() {
 }
 onblur = background;
 function suspendFrames() {
+  stopProductionClock();
   background();
   if (scheduled !== null) cancelAnimationFrame(scheduled);
   scheduled = null;
@@ -3908,7 +3938,8 @@ function returnToPage() {
     return;
   }
   restartClock();
-  showCottage(home);
+  if (paused) refreshProduction($("panel"), home);
+  if (!restoration.active) showCottage(home);
   requestPaint();
 }
 addEventListener("pagehide", suspendFrames);
@@ -4157,6 +4188,17 @@ function warnOfVikings() {
 }
 function update(dt) {
   t += dt;
+  if (restoration.active) {
+    fx.update(dt);
+    const done = restoration.tick(dt);
+    if (!done) {
+      world.update(t, timeOfDay, dt, charms.necklace === "night");
+      return;
+    }
+    release();
+    hud();
+    dt = 0;
+  }
   if(pub.drinking){holding=guard=queuedCut=hitPending=false;}
   // Pause world simulation during the handoff. The same fixed clock drives
   // the smith, particles and lighting. Only the last frame grants the tier.
@@ -4734,6 +4776,7 @@ function snapshot() {
   };
   deeds.record(state);
   state.deeds=deeds.snapshot();
+  state.deedCount=deedCount;
   return state;
 }
 function persist() {
@@ -4747,7 +4790,10 @@ function persist() {
 function updateBlade() {
   finishSword(steel, blade);
 }
-function enterGame(state) {
+function enterGame(state, continuing = false) {
+  returnPending = continuing && firstEntry;
+  firstEntry = false;
+  restoration.reset();
   endPortrait();
   state = { ...state };
   deeds.restore(state);
@@ -4949,6 +4995,7 @@ function enterGame(state) {
   if (!store.available) note("Autosave unavailable · Back up in Pause");
 }
 function showTitle() {
+  restoration.reset();
   forging.reset();
   active = false;
   paused = true;
@@ -5013,7 +5060,7 @@ function replaceSave(state) {
   $("replaceGame").onclick = () => enterGame(state);
 }
 $("continueGame").onclick = () => {
-  if (store.current) enterGame(store.current);
+  if (store.current) enterGame(store.current, true);
 };
 $("newGame").onclick = () => replaceSave({ ...initial, gifts: freshGifts() });
 $("cancelGame").onclick = showTitle;

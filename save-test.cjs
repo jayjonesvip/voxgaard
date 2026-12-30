@@ -68,6 +68,7 @@ const read = (p) =>
         saved.trust === 3 &&
         saved.kills === 1,
     );
+    assert(!saved.deeds.includes("return"), "new game");
     assert.equal(saved.actors[0].life, 0);
     assert.equal(saved.blade, 1);
     assert.equal(saved.armor, 0);
@@ -83,7 +84,8 @@ const read = (p) =>
     assert.deepEqual(await read(p), saved);
     await p.tap("#continueGame");
     await p.tap("#pause");
-    const after = await read(p);
+    let after = await read(p);
+    assert(!after.deeds.includes("return"), "opening a save alone is not play");
     for (const field of [
       "x",
       "z",
@@ -107,6 +109,17 @@ const read = (p) =>
       after.xp,
       after.blade,
     );
+    await p.getByText("Resume", { exact: true }).tap();
+    await p.tap("#stick");
+    await p.keyboard.press("s");
+    await p.tap("#pause");
+    after = await read(p);
+    assert.equal(after.deeds.filter(k => k === "return").length, 1);
+    await p.getByRole("button", {name: /^Deeds/}).tap();
+    assert.equal(await p.locator("[data-deed=return].earned").count(), 1);
+    await p.getByText("Back to pause").tap();
+    // Opening the pause menu updates the autosave timestamp used in backups.
+    after = await read(p);
     await p.screenshot({ path: "views/pause.png" });
     const done = p.waitForEvent("download");
     await p.getByText("Download backup").tap();
@@ -122,6 +135,9 @@ const read = (p) =>
       () => document.querySelector("#saveStatus").className === "warning",
     );
     assert.deepEqual(await read(p), after);
+    await browser.close();
+    p = await open();
+    assert((await read(p)).deeds.includes("return"), "deed persists across relaunch");
     await p.tap("#newGame");
     await p.tap("#replaceGame");
     const fresh = await read(p);
@@ -132,6 +148,14 @@ const read = (p) =>
         fresh.trust === 0 &&
         fresh.blade === 1,
     );
+    assert(!fresh.deeds.includes("return"), "new game clears return deed");
+    await p.tap("#pause");
+    await p.getByText("Save & quit").tap();
+    await p.tap("#continueGame");
+    await p.keyboard.press("s");
+    await p.tap("#pause");
+    assert(!(await read(p)).deeds.includes("return"), "no same-session credit");
+    console.log("Continue deed, replay, title screen and reset verified");
     await browser.close();
     p = await open(true);
     assert.match(await p.locator("#saveStatus").innerText(), /Storage blocked/);

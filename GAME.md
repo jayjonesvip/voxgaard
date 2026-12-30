@@ -2,7 +2,7 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
-Choose **Pause → Deeds** to see 37 optional milestones. Visits and deeds check off automatically and stay in your save and backups. Older saves get credit where past progress can be verified. The percentage on Pause tracks all 37 deeds. Finished categories get a gold check. A brief banner and chime celebrate crossing 25%, 50%, 75% and 100%. Finishing every deed earns the title **Legend of Voxgaard** in Pause and Deeds. Players who finished the original 26 keep their title. New Game clears the list and title. The townsfolk counter tracks 22 introductions, including Skarvik residents. Overheard names and the pub crew do not count.
+Choose **Pause → Deeds** to see 40 optional milestones. Visits and deeds check off automatically and stay in your save and backups. Older saves get credit where past progress can be verified. The percentage on Pause tracks all 40 deeds. To earn **Reopen Voxgaard and continue playing**, close the game and open it again, choose Continue and resume playing. Pausing or returning to the title screen in the same session does not count. Finished categories get a gold check. A brief banner and chime celebrate crossing 25%, 50%, 75% and 100%. Finishing every deed earns the title **Legend of Voxgaard** in Pause and Deeds. Players who finished the earlier lists of 26, 37 or 39 deeds keep their title. New Game clears the list and title. The townsfolk counter tracks 22 introductions, including Skarvik residents. Overheard names and the pub crew do not count.
 
 Walk with WASD or push the stick about halfway. Hold V while moving or push the stick to the rim to run. The rim lights up while running. Walking covers 2.4 metres per second and running covers 4.8. Guarding limits movement to 2 metres per second.
 
@@ -68,9 +68,23 @@ Run `node face-test.cjs` after building to check the expressions, blink updates 
 
 ## Rope’s End
 
-South of Raven’s Rest, take the overgrown turnoff toward the water where the main road bends west. Inspect the abandoned cottage and spend 4 timber and 1 iron to mend its roof and bed. The old trail stays overgrown until you spend 4 stone and 2 timber to clear it, edge it with timber and hang a lantern.
+South of Raven’s Rest, follow the overgrown turnoff toward the water where the road bends west. Inspect the abandoned cottage. Spend **4 timber and 1 iron** to patch the roof and fill a straw bed. That makes Rope’s End yours and unlocks free rest beside the bed. You can tackle the remaining projects in any order.
 
-Other projects are independent. The chest (3 timber + 1 iron) stores up to 99 of each supply. The hearth (6 stone + 2 timber) brews a tonic from two fish. The barley patch (2 timber + 1 seed pouch) yields a loaf every six real hours up to four. The creel (3 timber + 5 hacksilver) yields a fish every eight real hours up to three. The trophy wall (4 timber + 2 iron) adds painted shields and a victory count in the home panel. Production continues while closed, with no decay. Sleeping does not accelerate it. Use the doorway or the room to manage improvements, and stand beside the bed to rest.
+Use **Projects** or **Finishes** at the cottage. Tap **+** to reserve one item for that job or **Deposit available** to reserve as much as you can. Tap **−** to return one to your pack. Deposits persist across visits. **Build now** spends those supplies first and takes only the balance from your pack. Stored items in the chest stay separate. The repair is saved before the first hammer strike.
+
+| Project | Materials | Result |
+| --- | --- | --- |
+| Clear the old trail | 14 stone, 6 timber | A lantern and a timber-edged path to the road |
+| Storage chest | 8 timber, 2 iron, 10 hacksilver | Room for 99 of each supply |
+| Stone hearth | 16 stone, 6 timber, 2 iron | Brew a tonic from two fish |
+| Barley garden | 6 timber, 4 stone, 4 seed pouches | One loaf every six real hours, up to four |
+| Fishing creel | 8 timber, 2 iron, 20 hacksilver | One fish every eight real hours, up to three |
+| Trophy wall | 10 timber, 4 iron, 2 leather, 25 hacksilver | Painted shields and a victory count |
+| Roof & walls | 16 timber, 10 stone, 4 iron, 40 hacksilver | New roof, plank floor and unboarded windows |
+
+The garden and creel keep producing while the game is closed. Sleeping advances only the island clock. **Pause → Deeds → Rope’s End** shows the wait for your first loaf and first catch. Collect each at the cottage to earn its deed.
+
+The eight finishes add furniture, a fur bed, woven textiles, entrance lanterns, stonework, a garden fence, painted gables and a covered porch. The first repair and every completed project count equally. At 4, 8 and 12 projects the cottage becomes a Weathered Cottage, a Comfortable Homestead and a Fine Norse Residence. Complete all 16 to raise the blue and gold standards of the **Hall of the Rope-Cutter**.
 
 ## Village gifts
 
@@ -86,7 +100,7 @@ The hacksilver icon marks merchants within five metres. Approach and tap Shop or
 
 ## Resting
 
-Restoring the roof and bed makes Rope’s End yours. Only your bed there allows rest. Other beds belong to the residents, even at maximum trust. Stand beside your repaired bed. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
+Making a shelter makes Rope’s End yours. Only your bed there allows rest. Other beds belong to the residents, even at maximum trust. Stand beside your repaired bed. Tap **Rest until dawn** or press **R**, then confirm. You wake in the same spot at the next 06:00 with full health and stamina. No supplies are used. Morning restocks and forgiveness apply as usual. Resting saves your progress and pauses raid timers during the skipped hours.
 
 ## Saving on a phone
 

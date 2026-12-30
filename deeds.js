@@ -1,3 +1,5 @@
+import { refreshProduction } from "./homestead";
+import { fullHome } from "./economy.mjs";
 import { townsfolk } from "./people.js";
 import { towns, campMask } from "./layout.mjs";
 import { forgeX, forgeZ } from "./wilds.mjs";
@@ -24,6 +26,7 @@ const sections = [
     "Life on the island",
     "people",
     [
+      ["return", "Reopen Voxgaard and continue playing"],
       ["rat", "Kill a rat"],
       ["snake", "Kill a snake"],
       ["fish", "Steal a hanging fish"],
@@ -38,7 +41,9 @@ const sections = [
       ["home", "Restore your homestead"],
       ["sleep", "Sleep in your own bed"],
       ["barley", "Plant a barley garden"],
+      ["harvest", "Harvest your first loaf of barley bread"],
       ["creel", "Build a fishing creel"],
+      ["catch", "Collect your first fish from the creel"],
       ["complete", "Finish every home upgrade"],
     ],
   ],
@@ -55,7 +60,11 @@ const sections = [
     ],
   ],
 ];
-const original = sections.flatMap(([, , rows]) => rows.map(([key]) => key));
+const beforeHarvest = (key) =>
+  key !== "harvest" && key !== "catch" && key !== "return";
+const original = sections
+  .flatMap(([, , rows]) => rows.map(([key]) => key))
+  .filter(beforeHarvest);
 sections.push(
   [
     "Warrior’s path",
@@ -88,12 +97,40 @@ export const validDeeds = (rows) =>
     rows.length <= keys.size &&
     new Set(rows).size === rows.length &&
     rows.every((k) => keys.has(k)));
+// Older journals did not track returning. The 37-deed version also lacked harvests.
+export const deedCount = keys.size;
+export function earnedPreviousTitle(state) {
+  if (state.deedCount !== undefined || !Array.isArray(state.deeds))
+    return false;
+  return [...keys].every(
+    (key) =>
+      key === "return" ||
+      (state.homestead?.deposits === undefined && !beforeHarvest(key)) ||
+      state.deeds.includes(key),
+  );
+}
 const legend = "Legend of Voxgaard";
 export function journal(changed) {
   let legacy = false,
     met = 0,
     level = 1;
-  function progress(k) {
+  function progress(k, home) {
+    if (!done.has(k) && (k === "harvest" || k === "catch")) {
+      const field = k === "harvest" ? "garden" : "trap";
+      if (!home?.[field])
+        return (
+          '<div class="deedProgress">' +
+          (field === "garden"
+            ? "6 real hours after planting"
+            : "8 real hours after building") +
+          "</div>"
+        );
+      return (
+        '<div class="deedProgress" data-output="' +
+        field +
+        '"><div class="gauge gold"><i></i></div><span></span></div>'
+      );
+    }
     const target =
       k === "faces"
         ? townsfolk.length
@@ -209,7 +246,7 @@ export function journal(changed) {
     if (built & 1) mark("home");
     if (built & 8) mark("barley");
     if (built & 16) mark("creel");
-    if (built === 127) mark("complete");
+    if (built === fullHome) mark("complete");
     if (
       (passage?.island && !passage.ride) ||
       passage?.back ||
@@ -225,7 +262,7 @@ export function journal(changed) {
     legacy = state.legacyLegend ?? original.every((k) => done.has(k));
     record(state);
   }
-  function show(panel, icon) {
+  function show(panel, icon, home) {
     panel.dataset.sheet = "deeds";
     panel.innerHTML =
       '<h1>Deeds</h1><section class="sheetBody">' +
@@ -265,7 +302,7 @@ export function journal(changed) {
                   '"></i>' +
                   '<div style="flex:1">' +
                   label +
-                  progress(k) +
+                  progress(k, home) +
                   "</div>" +
                   "</li>",
               )
@@ -275,6 +312,7 @@ export function journal(changed) {
         })
         .join("") +
       "</section>";
+    refreshProduction(panel, home);
   }
   return {
     mark,

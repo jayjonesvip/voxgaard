@@ -30,6 +30,20 @@ window.journalTest=()=>{
 };
 window.completeJournal=()=>{
  const keys=Array.from(document.querySelectorAll("[data-deed]"),el=>el.dataset.deed);
+ const prior=structuredClone(initial);
+ prior.deeds=keys.filter(k=>k!=="catch"&&k!=="harvest"&&k!=="return");prior.legacyLegend=false;
+ delete prior.deedCount;
+ delete prior.homestead.deposits;
+ enterGame(store.parse(JSON.stringify(prior)));
+ check(deeds.title()&&!deeds.has("catch")&&!deeds.has("harvest"),"old legend retained without invented collections");
+ enterGame({...initial,deeds:prior.deeds,legacyLegend:false});
+ check(!deeds.title(),"new title needs both collections");
+ const almost={...initial,deeds:keys.filter(k=>k!=="return"),legacyLegend:false};
+ enterGame(store.parse(JSON.stringify(almost)));
+ check(!deeds.title(),"current journal needs a return");
+ delete almost.deedCount;
+ enterGame(store.parse(JSON.stringify(almost)));
+ check(deeds.title()&&!deeds.has("return"),"retain title from local 39-deed build");
  enterGame(initial);start();
  const banner=$("milestone"), bells=[], chime={tone:(...args)=>bells.push(args)};
  for(let i=1;i<=keys.length;i++){
@@ -37,7 +51,7 @@ window.completeJournal=()=>{
    deeds.celebrate(.01,true,banner,chime);
    check(banner.hidden,"reward priority");
    deeds.celebrate(.01,false,banner,chime);
-   const step=[10,19,28,37].indexOf(i)+1;
+   const step=[10,20,30,40].indexOf(i)+1;
    check(banner.hidden===!step,"milestone "+i);
    if(step){
      check(banner.textContent.includes(step*25+"%")&&bells.length===(step===4?3:2),"bell and percentage");
@@ -123,8 +137,8 @@ window.campScene=()=>{
     await p.evaluate(() => journalTest());
     await p.tap("#pause");
     await p.screenshot({ path: "views/deeds-pause.png" });
-    await p.getByRole("button", { name: "Deeds 30%" }).tap();
-    assert.equal(await p.locator("[data-deed]").count(), 37);
+    await p.getByRole("button", { name: "Deeds 28%" }).tap();
+    assert.equal(await p.locator("[data-deed]").count(), 40);
     assert.equal(await p.locator("[data-deed].earned").count(), 11);
     await p.screenshot({ path: "views/deeds-top.png" });
     await p.locator("[data-deed=draugr]").scrollIntoViewIfNeeded();

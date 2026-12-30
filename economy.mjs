@@ -17,21 +17,83 @@ export const label = (k) =>
   k === "fieldstone" ? "stone" : k === "seeds" ? "seed pouch" : k;
 export const plans = [
   { timber: 4, iron: 1 },
-  { timber: 3, iron: 1 },
-  { fieldstone: 6, timber: 2 },
-  { timber: 2, seeds: 1 },
-  { timber: 3, hacksilver: 5 },
-  { timber: 4, iron: 2 },
-  { fieldstone: 4, timber: 2 },
+  { timber: 8, iron: 2, hacksilver: 10 },
+  { fieldstone: 16, timber: 6, iron: 2 },
+  { timber: 6, fieldstone: 4, seeds: 4 },
+  { timber: 8, iron: 2, hacksilver: 20 },
+  { timber: 10, iron: 4, leather: 2, hacksilver: 25 },
+  { fieldstone: 14, timber: 6 },
+  { timber: 16, fieldstone: 10, iron: 4, hacksilver: 40 },
+  { timber: 8, iron: 1, hacksilver: 12 },
+  { timber: 4, leather: 3, hacksilver: 10 },
+  { leather: 2, hacksilver: 22 },
+  { timber: 2, iron: 3, hacksilver: 10 },
+  { fieldstone: 16, timber: 4, iron: 2 },
+  { timber: 8, seeds: 2, iron: 1 },
+  { timber: 4, hacksilver: 24 },
+  { timber: 12, fieldstone: 6, iron: 3, hacksilver: 15 },
 ];
-export const affordable = (h, i, bag) =>
-  !!plans[i] &&
+export const fullHome = (1 << plans.length) - 1;
+const available = (h, i) =>
+  Number.isInteger(i) &&
+  i >= 0 &&
+  i < plans.length &&
   !(h.built & (1 << i)) &&
-  (i === 0 || !!(h.built & 1)) &&
-  Object.entries(plans[i]).every(([k, n]) => bag[k] >= n);
+  (i === 0 || !!(h.built & 1));
+export const reserved = (h, i, k) => h.deposits?.[i]?.[k] ?? 0;
+export const affordable = (h, i, bag) =>
+  available(h, i) &&
+  Object.entries(plans[i]).every(([k, n]) => bag[k] >= n - reserved(h, i, k));
+// Materials remain separate from chest stock. A negative transfer returns them.
+export function contribute(h, i, bag, k, amount) {
+  if (
+    !available(h, i) ||
+    !Object.hasOwn(plans[i], k) ||
+    !Number.isInteger(amount) ||
+    !amount
+  )
+    return false;
+  const next = reserved(h, i, k) + amount;
+  if (
+    next < 0 ||
+    next > plans[i][k] ||
+    !(bag[k] >= amount) ||
+    bag[k] - amount > 1e10
+  )
+    return false;
+  bag[k] -= amount;
+  h.deposits ??= {};
+  const row = (h.deposits[i] ??= {});
+  if (next) row[k] = next;
+  else delete row[k];
+  if (!Object.keys(row).length) delete h.deposits[i];
+  return true;
+}
+export function validDeposits(h) {
+  const plain = (o) => o && typeof o === "object" && !Array.isArray(o);
+  return (
+    plain(h.deposits) &&
+    Object.entries(h.deposits).every(
+      ([id, row]) =>
+        id === String(Number(id)) &&
+        available(h, Number(id)) &&
+        plain(row) &&
+        Object.keys(row).length > 0 &&
+        Object.entries(row).every(
+          ([key, n]) =>
+            Object.hasOwn(plans[id], key) &&
+            Number.isInteger(n) &&
+            n > 0 &&
+            n <= plans[id][key],
+        ),
+    )
+  );
+}
 export function construct(h, i, bag) {
   if (!affordable(h, i, bag)) return false;
-  for (const [k, n] of Object.entries(plans[i])) bag[k] -= n;
+  for (const [k, n] of Object.entries(plans[i]))
+    bag[k] -= n - reserved(h, i, k);
+  if (h.deposits) delete h.deposits[i];
   h.built |= 1 << i;
   if (i === 3) h.garden = Date.now();
   if (i === 4) h.trap = Date.now();
@@ -87,7 +149,7 @@ export function exchange(bag, actor, trust, key, sell) {
   return true;
 }
 export const silverRange = (level, troll) =>
-  troll ? [100,150] : level < 3 ? [1, 3] : level < 8 ? [3, 6] : [5, 10];
+  troll ? [100, 150] : level < 3 ? [1, 3] : level < 8 ? [3, 6] : [5, 10];
 export const rollSilver = ([a, b], random = Math.random) =>
   a + Math.floor(random() * (b - a + 1));
 export const dropLimits = {

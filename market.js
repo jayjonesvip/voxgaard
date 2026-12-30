@@ -9,7 +9,7 @@ import {
   exchange,
   rate,
 } from "./economy.mjs";
-const art = (k) =>
+export const art = (k) =>
   cargo.includes(k) ? miniature(k) : icon(k === "tonic" ? "horn" : k);
 export function purse(bag, keys = cargo) {
   return (

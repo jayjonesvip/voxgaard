@@ -181,8 +181,8 @@ window.sheet=i=>{
         max,
       );
     }
-    for (let i = 1; i <= 6; i++) {
-      const bag = Object.fromEntries(stores.map((k) => [k, 20])),
+    for (let i = 1; i < 16; i++) {
+      const bag = Object.fromEntries(stores.map((k) => [k, 100])),
         h = { built: 0 };
       assert(!construct(h, i, bag));
       assert(construct(h, 0, bag));

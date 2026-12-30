@@ -1,4 +1,4 @@
-import { validDeeds } from "./deeds.js";
+import { validDeeds, earnedPreviousTitle } from "./deeds.js";
 import { validGifts } from "./gifts.mjs";
 import { emptyCargo, validCargo, dropLimits } from "./economy.mjs";
 import { freshGear, validGear, dropIds, recipes } from "./treasures.mjs";
@@ -28,7 +28,7 @@ import {
 } from "./layout.mjs";
 import { ranges } from "./wildlife.js";
 import { dens, pestDelay } from "./pests.js";
-import { emptyHome, validHome, yard } from "./homestead";
+import { emptyHome, validHome, upgradeHome, yard } from "./homestead";
 import { inBarrows, graveX, graveZ } from "./layout.mjs";
 export const layoutVersion = 13;
 export const maxDrops = 64;
@@ -150,6 +150,9 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     if (s.homestead === undefined) s.homestead = emptyHome();
     if (Array.isArray(s.homestead?.stock) && s.homestead.stock.length === 4)
       s.homestead.stock.push(...Object.values(emptyCargo()));
+    if (earnedPreviousTitle(s))
+      s.legacyLegend = true;
+    upgradeHome(s.homestead);
     if (!validHome(s.homestead)) return null;
     if (s.fish === undefined) s.fish = 0;
     if (s.takenFish === undefined) s.takenFish = 0;
