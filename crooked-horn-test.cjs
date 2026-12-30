@@ -22,7 +22,7 @@ window.sceneAt=(kind,lv=3)=>{
  visit(homeX,homeZ-.91,4,Math.PI,.075);home.built=7;showCottage(home);deeds.mark("troll");update(0);interact();
  }
  if(kind==='troll'){
- visit(-35,-14,4,0,.02,19);advance(100);const a=trolls.actor;check(a.life,"spawn");
+ visit(-100,-32,4,0,.02,19);advance(100);const a=trolls.actor;check(a.life,"spawn");
  trolls.hit(780,elapsedDay);
  for(let i=0;i<160&&hypot(a.x-player.x,a.z-player.z)>4.78;i++)advance(1);
  }

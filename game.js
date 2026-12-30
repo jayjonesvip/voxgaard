@@ -2156,9 +2156,6 @@ const trolls = forestTrolls({
   mesh,
   scene,
   grove,
-  roadTiles,
-  towns,
-  idx,
   ground,
   can,
   player,
@@ -3616,7 +3613,7 @@ function fillMenu(kind, site) {
       <p>Blocks wear down your shield. The guard ring turns yellow at 50% and red at 20%. At zero you can’t block. The shield maker in Stone Bay repairs any tier for 1 iron and 1 bread from 06:00 to 19:00.</p>
       <p>At 50 trust, bring iron and bread to the blue shield bench in Stone Bay from 06:00 to 19:00. Reinforced oak saves 20% stamina per block and iron-bound saves 40%.</p>
       <p>Visit the blacksmith at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade.</p><p>Look for the stretched hide in eastern Birch Hollow. The leatherworker stitches leather for 2 iron and hardens it for 3. The smith forges mail rings for 4 iron. Fitting is free.</p>
-      <p>Trolls hunt the woods from 18:00 to 06:00. They outrun you. Head for the nearest road or village.</p>
+      <p>The Last Troll hunts only in the Deepwood north of Ashwick and Crowstone, from 18:00 to 06:00. He stops at the forest edge. His wounds last from night to night.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
  <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Gather 4 timber and 1 iron to make a shelter and unlock free rest. Choose the other 15 projects in any order. Set aside materials at the cottage, or take them back before building. Look for cut logs, rock piles, bright ore and seed pouches. Tap Gather or press E. Supplies return at dawn. Barley and fishing creels produce food even while the game is closed.</p>

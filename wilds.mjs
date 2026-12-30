@@ -33,7 +33,21 @@ export const landmarks = [
   [-159, Math.round(westTrail(-159)), "Crowstone"],
   [Math.round(southTrail(108)), 108, "Southwatch"],
 ];
+// The two pine stands north of the western trail meet in a narrow saddle.
+// Use the same terrain cells for the atlas, location name and troll boundary.
+export const deepwoodName = "The Deepwood";
+export function inDeepwood(x, z) {
+  x = Math.round(x);
+  z = Math.round(z);
+  if (z > -19 || z < -47 || x < -144 || x > -84) return false;
+  return (
+    ((x + 131) / 13) ** 2 + ((z + 33) / 9) ** 2 <= 1 ||
+    ((x + 116) / 12) ** 2 + ((z + 32) / 5) ** 2 <= 1 ||
+    ((x + 99) / 15) ** 2 + ((z + 33) / 14) ** 2 <= 1
+  );
+}
 export function wildName(x, z) {
+  if (inDeepwood(x, z)) return deepwoodName;
   return x < -123 ? "Crowstone" : z > 77 ? "Southwatch" : null;
 }
 // Join the former beaches from below. All old dry cells keep their heights.

@@ -18,6 +18,7 @@ window.speakGrave=()=>{interact();portrait.paint(r,performance.now()+710)};
 
 window.auditBarrows=()=>{
  placeGrave(.55,2.6,.14,-.19);
+ check(deeds.has("stones") && !trolls.inside(player.x,player.z),"cemetery visit before speaking");
  flood(0,0);check(steps[idx(-125,17)]>0,"reachable");
  for(let x=-132;x<=-118;x++)for(let z=7;z<=21;z++){
   if(inBarrows(x,z))check(!roadTiles[idx(x,z)]&&road(x,z)>4&&trailDistance(x,z)>4,"no trails");

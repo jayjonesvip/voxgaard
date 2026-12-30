@@ -39,7 +39,7 @@ window.auditGear=()=>{
    yaw=0;pitch=0;contact(null);
    test(hunter.life<=0&&spoils.snapshot().some(d=>d.kind==="king")&&spoils.snapshot().some(d=>d.kind==="iron"&&d.count===2),"Viking bonus");
    save();test(spoils.snapshot().length===3,"rare save");
-   enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=125;timeOfDay=18;started=true;
+   enterGame(initial);Object.assign(player,{x:-100,z:-32});elapsedDay=125;timeOfDay=18;started=true;
    for(let i=0;i<100;i++)trolls.tick(1/60,t,elapsedDay,18,level,false);
    test(trolls.actor.life,"troll spawn");trolls.hit(10000,elapsedDay);
    test(!charms.viking&&spoils.snapshot().some(d=>d.kind==="deep"),"troll bonus");

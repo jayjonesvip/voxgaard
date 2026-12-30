@@ -1,6 +1,6 @@
 import * as T from "three";
 const { sin, cos, hypot, max, min, round, atan2, floor } = Math;
-import { forgeX, forgeZ } from "./wilds.mjs";
+import { inDeepwood } from "./wilds.mjs";
 export const trollNight = (h) => h >= 18 || h < 6;
 export const trollHealth = () => 2500;
 export const lastTrollLevel = 20;
@@ -8,22 +8,22 @@ export const lastTrollLevel = 20;
 export function woodWarning(id, h, health = 2500) {
   if (!health)
     return id % 3 === 1
-      ? "The woods have gone quiet since you slew the last troll. Even the deer have come back."
+      ? "The Deepwood’s gone quiet since you slew the last troll. Even the deer have come back."
       : "";
   if (health <= 625)
-    return "The last troll limps now. Mind that second swing when it roars.";
+    return "The last troll limps through the Deepwood now. Mind that second swing when it roars.";
   if (health < 2500)
-    return "Something wounded the great troll. We heard it howling all night.";
+    return "We heard the wounded troll howling in the Deepwood, north of Ashwick.";
   if (h < 16 && h >= 6) return "";
   return [
-    "When the sun goes down, keep to the road. The last troll won’t follow you onto it.",
-    "I heard a troll break a pine last night. Keep to the village until dawn.",
-    "Those two lights between the trees? A troll’s eyes. Run for the road before it gets your scent.",
-    "I’ve seen a troll outrun a deer. If you hear it in the woods, get back to the village.",
+    "North of Ashwick and Crowstone lies the Deepwood. The last troll hunts there after dusk.",
+    "Heard a pine snap north of Crowstone last night. That troll keeps to the Deepwood.",
+    "Two lights in the Deepwood north of Ashwick? Troll eyes. Get past the tree line and he’ll turn back.",
+    "The troll can outrun a deer, but he won’t leave the Deepwood. Go by daylight.",
   ][id % 4];
 }
 
-// A single articulated rig is reused for encounters across the mainland.
+// The same rig returns with its wounds until the Last Troll falls.
 function forestGiant(mesh, scene) {
   const root = new T.Group(),
     chest = new T.Group();
@@ -189,15 +189,10 @@ function forestGiant(mesh, scene) {
   };
 }
 
-// Count nearby trunks once. Paths, villages, bridges and the starting beach
-// retain a clear margin even when the canopy overhangs them.
 export function forestTrolls({
   mesh,
   scene,
   grove,
-  roadTiles,
-  towns,
-  idx,
   ground,
   can,
   player,
@@ -212,30 +207,17 @@ export function forestTrolls({
   loot,
   gainXP,
 }) {
-  const woods = new Uint8Array(roadTiles.length);
-  for (const tree of grove) {
-    for (let dx = -8; dx <= 8; dx++)
-      for (let dz = -8; dz <= 8; dz++) {
-        if (dx * dx + dz * dz <= 64)
-          woods[idx(round(tree.x) + dx, round(tree.z) + dz)]++;
-      }
-  }
-  const refuges = [...towns, [0, 0], [46, -92], [-88, 0], [forgeX, forgeZ]];
-  function inside(x, z) {
-    const i = idx(round(x), round(z));
-    return woods[i] >= 5;
-  }
-  for (let i = 0; i < woods.length; i++)
-    if (roadTiles[i]) {
-      for (let dx = -1; dx <= 1; dx++)
-        for (let dz = -1; dz <= 1; dz++) woods[i + idx(dx, dz) - idx(0, 0)] = 0;
+  // Follow through clearings within the forest, but emerge only in dense
+  // stands. This small list is checked during placement, never while walking.
+  const pines = grove.filter(({ x, z }) => inDeepwood(x, z));
+  function underCover(x, z) {
+    if (ground(x, z) < 1) return false;
+    let trunks = 0;
+    for (const tree of pines) {
+      if ((tree.x - x) ** 2 + (tree.z - z) ** 2 > 9 * 9) continue;
+      if (++trunks >= 8) return true;
     }
-  for (const [x, z] of refuges) {
-    const radius = x === -88 ? 9 : 16;
-    for (let dx = -radius; dx <= radius; dx++)
-      for (let dz = -radius; dz <= radius; dz++)
-        if (dx * dx + dz * dz <= radius * radius)
-          woods[idx(x + dx, z + dz)] = 0;
+    return false;
   }
   const rig = forestGiant(mesh, scene),
     tag = document.createElement("div"),
@@ -245,7 +227,7 @@ export function forestTrolls({
   tag.hidden = true;
   tag.innerHTML = "<span></span><div></div><em></em>";
   document.getElementById("labels").append(tag);
-  const a = { life: 0, fall: 0, size: 0.7, allowed: inside, awake: false };
+  const a = { life: 0, fall: 0, size: 0.7, allowed: inDeepwood, awake: false };
   let health = trollHealth(),
     roar = 0,
     checkIn = 0;
@@ -303,6 +285,7 @@ export function forestTrolls({
         r >= 81 &&
         r <= 196 &&
         can(x, z, 0.68) &&
+        underCover(x, z) &&
         !actors.some((b) => b.life > 0 && hypot(b.x - x, b.z - z) < 2)
       ) {
         const score =
@@ -319,7 +302,7 @@ export function forestTrolls({
         if (visited[n]) continue;
         const u = px + (n % span) - 15,
           v = pz + floor(n / span) - 15;
-        if (!inside(u, v) || !can(u, v, 0.44)) {
+        if (!inDeepwood(u, v) || !can(u, v, 0.44)) {
           visited[n] = 1;
           continue;
         }
@@ -336,7 +319,7 @@ export function forestTrolls({
     place(bx, bz);
     audio.brush(440, 64, 0.86, 0.32);
     audio.tone(103, 39, 0.74, 0.27);
-    note("A troll is hunting you · Find a road");
+    note("The Last Troll hunts you · Leave the Deepwood");
   }
   function tick(dt, t, elapsed, h, level, away) {
     if (!trollNight(h) || away) {
@@ -344,7 +327,7 @@ export function forestTrolls({
       checkIn = 0;
       return;
     }
-    const wild = inside(player.x, player.z);
+    const wild = inDeepwood(player.x, player.z);
     if (!a.life) {
       if (a.fall > 0) {
         a.fall = max(0, a.fall - dt * 1.25);
@@ -476,7 +459,7 @@ export function forestTrolls({
             : 2500));
     roar = 0;
     checkIn = 0;
-    if (!retreat && health && s?.life && inside(s.x, s.z)) {
+    if (!retreat && health && s?.life && inDeepwood(s.x, s.z) && inDeepwood(player.x, player.z)) {
       place(s.x, s.z);
       Object.assign(a, {
         life: health,
@@ -495,7 +478,7 @@ export function forestTrolls({
     label,
     snapshot,
     restore,
-    inside,
+    inside: inDeepwood,
     actor: a,
   };
 }

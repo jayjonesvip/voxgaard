@@ -1,4 +1,4 @@
-import { southHomes, landmarks, forgeX, forgeZ } from "./wilds.mjs";
+import { southHomes, landmarks, forgeX, forgeZ, inDeepwood, deepwoodName } from "./wilds.mjs";
 import { towns, camps, halls } from "./layout.mjs";
 import { ashwick } from "./cut-rope";
 import { midZ, span } from "./fjord";
@@ -345,6 +345,12 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   // Plot actual road cells and individual trees from this island's seed.
   for (let x = data.x0; x < data.x0 + data.size; x++)
     for (let z = data.z0; z < data.z0 + data.depth; z++) {
+      if (inDeepwood(x, z)) {
+        // Fade the wash near the tree line so contours remain legible.
+        const interior = inDeepwood(x - 3, z) && inDeepwood(x + 3, z) &&
+          inDeepwood(x, z - 3) && inDeepwood(x, z + 3);
+        box(x - 0.5, z - 0.5, 1, 1, interior ? "#103e3487" : "#103e344f");
+      }
       const road = roadTiles[idx(x, z)];
       if (road && land(x, z) >= 0)
         box(
@@ -358,7 +364,8 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   for (const tree of grove) {
     const { x, z } = tree;
     if (land(round(x), round(z)) < 0) continue;
-    const s = 0.49 + tree.h * 0.049;
+    const deep = inDeepwood(x, z);
+    const s = (0.49 + tree.h * 0.049) * (deep ? 1.45 : 1);
     if (tree.birch) {
       circle(x, z, s * 0.71, "#325533a8");
       circle(x - 0.16, z - 0.24, s * 0.45, "#abc27fa1");
@@ -369,7 +376,7 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
           [x + s * 0.65, z + s * 0.48],
           [x - s * 0.65, z + s * 0.48],
         ],
-        "#142f2db0",
+        deep ? "#092920" : "#142f2db0",
         0,
         true,
       );
@@ -379,7 +386,7 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
           [x, z + s * 0.29],
           [x - s * 0.59, z + s * 0.4],
         ],
-        "#568366cc",
+        deep ? "#82a56e" : "#568366cc",
         0,
         true,
       );
@@ -477,6 +484,7 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   word("Stone Bay", -72, -66.3, 5.4, foam, "Cinzel", "center", true);
   word("Birch Hollow", -63, 46.6, 5.3, foam, "Cinzel", "center", true);
   word("Raven’s Rest", 1.6, -26, 5.37, foam, "Cinzel", "center", true);
+  word(deepwoodName, -117, -34, 4.5, "#e0efd1", "Cinzel", "center", true);
   word("Ashwick", -94, -10.7, 5.1, "#ffdda1", "Cinzel", "center", true);
   word("RAVEN FJORD", -20, -63, 4.2, "#bddfdc", "Barlow", "center", true);
   word("Rope bridge", 18.4, -63, 3.8, "#ecd99e");
@@ -543,7 +551,7 @@ export function drawAtlas(data, ppm = 6, player = null, stats = survey(data)) {
   for (const [x, z, name] of landmarks) {
     circle(x, z, 1.48, gold, 0.3);
     word("×", x, z + 0.1, 3.56, gold);
-    word(name, x + 5, z - 6, 4.75, foam, "Cinzel");
+    word(name, x + 5, z - 6, 4.75, foam, "Cinzel", "center", true);
   }
   const bx = 19,
     bz = 98;

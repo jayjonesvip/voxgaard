@@ -151,9 +151,35 @@ window.checkWilds=()=>{
  }
  visit();check(!order(),"finished mail");close();
  check(!store.parse(JSON.stringify({...initial,armorWork:"leather",armor:2,forging:1,x:leatherX-1,z:leatherZ-1})),"no fitting without rings");
- enterGame(initial);near=actors.find(a=>a.friend&&!a.elder&&a!==smith);timeOfDay=17;menu("talk");check(/troll/i.test($("panel").innerText),"warning");close();
- enterGame(initial);Object.assign(player,{x:-35,z:-14});elapsedDay=125;timeOfDay=18;started=true;update(0);
+ enterGame(initial);near=actors.find(a=>a.friend&&!a.elder&&a!==smith);timeOfDay=17;menu("talk");check(/troll/i.test($("panel").innerText)&&$("panel").innerText.includes("Deepwood"),"warning");close();
+ enterGame(initial);
  const a=trolls.actor,run=(h,n)=>{for(let j=0;j<n;j++)trolls.tick(1/60,t,elapsedDay,h,level,false)};
+ // All hunt cells must be wooded, on land and off every island road.
+ const pines=grove.filter(tree=>trolls.inside(tree.x,tree.z));
+ check(pines.length>=45,"Deepwood tree cover");
+ for(let x=x0;x<x0+size;x++)for(let z=z0;z<z0+depth;z++){
+   if(!trolls.inside(x,z))continue;
+   check(x>=-145&&x<=-83&&z>=-48&&z<=-18&&ground(x,z)>=0&&!roadTiles[idx(x,z)],"outside northern forest "+[x,z]);
+   check(grove.filter(tree=>hypot(tree.x-x,tree.z-z)<=11).length>=8,"isolated grove "+[x,z]);
+ }
+ for(const [x,z] of [[-35,-14],[-88,0],[-159,2],[pubX,pubZ-6],[-125,14],[46,-92],[homeX,homeZ],...camps,...towns]){
+   Object.assign(player,{x,z});run(0,140);
+   check(!trolls.inside(x,z)&&!a.life,"unexpected night encounter at "+[x,z]);
+ }
+ // Reload an old hunt in a previously eligible grove. Keep the wounds alone.
+ const oldHunt={...initial,x:-35,z:-14,started:true,elapsedDay:125,
+   troll:{x:-35,z:-14,health:1740,life:1740,level:20,wind:.02,wait:0,facing:0}};
+ const older=store.parse(JSON.stringify(oldHunt));
+ check(older,"previous encounter save");enterGame(older);run(21,150);
+ check(!a.life&&trolls.health===1740&&hp===100,"old hunt retreated");
+ for(const [x,z] of [[-136,-32],[-116,-32],[-100,-32]]){
+   Object.assign(player,{x,z});update(0);
+   check(can(x,z)&&$("place").textContent==="The Deepwood","forest location "+[x,z]);
+   run(21,89);check(!a.life,"entry grace");run(21,2);
+   check(a.life===1740&&a.allowed(a.x,a.z)&&pines.filter(tree=>hypot(tree.x-Math.round(a.x),tree.z-Math.round(a.z))<=9).length>=8,"dense spawn "+[x,z]);
+   run(6,1);
+ }
+ enterGame(initial);Object.assign(player,{x:-100,z:-32});elapsedDay=125;timeOfDay=18;started=true;update(0);
  run(17.99,120);check(!a.life,"daytime");run(18,100);check(a.life&&a.level===20&&a.life===2500,"dusk");
  const health=a.life;trolls.hit(1,elapsedDay);load();check(a.life===health-1,"troll restore");
  run(5.99,1);check(a.life,"before dawn");run(6,1);check(!a.life,"dawn");
@@ -164,7 +190,13 @@ window.checkWilds=()=>{
  guard=true;run(21,41);check(hp===100&&energy===71,"shield");
  guard=false;run(21,105);check(hp<60,"heavy strike");
  const before=a.life;contact(null);check(a.life<before,"sword hit");
- Object.assign(player,{x:-63,z:0});run(21,200);check(!a.life,"escape");
+ // Cross the boundary within arm’s reach during the attack wind-up.
+ Object.assign(player,{x:-99,z:-19});
+ trolls.restore({...trolls.snapshot(),x:-99,z:-20,wind:.01,facing:0});
+ check(a.life&&a.awake&&can(a.x,a.z)&&a.allowed(-99,-19)&&!a.allowed(-99,-18),"tree line");
+ player.z=-18;const safeHealth=hp;run(21,2);
+ check(!a.awake&&!a.wind&&hp===safeHealth&&a.z===-20,"strike cancelled at edge");
+ run(21,200);check(!a.life&&trolls.health<before,"escape with wounds retained");
  return {stats,reachable};
 };
 `;
