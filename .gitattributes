@@ -1,1 +1,7 @@
-docs/index.html -text
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary
+game/voxgaard.bundle.json -text -diff linguist-generated=true
+docs/index.html -text -diff linguist-generated=true
+docs/** linguist-generated=true

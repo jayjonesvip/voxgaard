@@ -1,4 +1,4 @@
-# This checkout is for static website releases only.
+# Allow only the website, build tooling and its single compiled game input.
 /*
 !/.gitignore
 !/.gitattributes
@@ -6,3 +6,14 @@
 !/LICENSE.md
 !/licenses/
 !/docs/
+!/site/
+!/game/
+/game/*
+!/game/voxgaard.bundle.json
+!/package.json
+!/package-lock.json
+!/site.cjs
+!/preview.cjs
+!/site-test.cjs
+!/build-test.cjs
+!/install-test.cjs

@@ -1,0 +1,6 @@
+<svg viewBox="0 0 250 54" fill="none" stroke="#ffd791" stroke-width="2">
+<defs><g id="hemp"><path d="M3 27h26l8-5h53l10 5h9m-106 0h26l8 5h53l10-5" stroke-width="2.4"/><path d="M36 32l7-10m3 10 7-10m3 10 7-10m3 10 7-10m3 10 7-10m3 10 6-9"/><path d="M96 24l8-5 10 2 4-4m-18 10 12 1 5-3m-21 6 7 4 8-1 5 4" stroke-width="3"/><path d="M86 20v14m5-14v14" stroke="#7adbd0" stroke-width="3"/></g></defs>
+<use href="#hemp"/><use href="#hemp" transform="translate(250) scale(-1 1)"/>
+<path fill="#fff1bf" stroke="none" d="M136 1l-7 24-17 28 9-27z"/>
+<path d="M104 15l21-13 5 3m16 10-8-5m-34 29 7 4m9 6 5 3 21-13"/>
+</svg>

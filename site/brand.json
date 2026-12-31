@@ -1,0 +1,12 @@
+{
+  "name": "Voxgaard",
+  "subtitle": "The Legend of the Cut Rope",
+  "themeColor": "#0a1c23",
+  "backgroundColor": "#0a1c23",
+  "icon": "icon.svg",
+  "images": {
+    "village.jpg": "A Viking longship moored beside the timber halls of Raven’s Rest",
+    "ridge.jpg": "A torchlit path from Eagle’s Peak to the rope bridge"
+  },
+  "description": "Explore Voxgaard, defend its villages and discover the legend of the cut rope."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "voxgaard-site",
+  "version": "1.0.0",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0"
+  },
+  "private": true,
+  "scripts": {
+    "build": "node site.cjs",
+    "pretest": "npm run build",
+    "test": "node build-test.cjs && node site-test.cjs && node install-test.cjs",
+    "preview": "node preview.cjs"
+  }
+}

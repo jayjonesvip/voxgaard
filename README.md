@@ -12,4 +12,28 @@ Choose **Creator packs** on the title screen to play a compatible local JSON pac
 
 ## Website
 
-GitHub Pages serves `docs/` on the main branch. VoxCore builds the game, guide, About page, install assets and update worker together. Make source changes in VoxCore. Keep the game and service worker in the same release and preserve the custom domain in `docs/CNAME`.
+GitHub Pages serves `docs/` on the main branch. The website builds independently using Node.js 22 or newer. No engine checkout, credentials, package installation or network access is required to build it.
+
+| To change | Edit |
+|---|---|
+| Name, subtitle, colors, install description and social image descriptions | `site/brand.json` |
+| Page titles, descriptions, headings, link text and social images | `site/pages.cjs` |
+| Domain, canonical URLs, robots and sitemap host | `site/CNAME` |
+| Title screen, navigation, logo, favicon and styling | `site/home.html`, `site/landing.css`, `site/rope.svg`, `site/icon.svg` |
+| About and How to Play articles | `site/about.html` and `site/guide.html` |
+| Shared article layout, colors, fonts and screenshots | `site/page.html`, `site/style.css` and local assets in `site/` |
+| Installation icons, manifest settings and update behavior | `site/*.png`, `site/manifest.webmanifest`, `site/sw.js` |
+| Structured data, social tags, sitemap generation and assembly | `site.cjs` |
+
+### Preview and release
+
+1. Edit the source files. Keep `{{name}}` and `{{subtitle}}` where you want the brand settings to flow through the copy.
+2. Run `npm run build` to regenerate the Pages folder. Run `npm run preview` to also produce a clickable offline copy in `views/preview/index.html`. Installation is available on HTTPS or localhost.
+3. For browser tests, install Chrome and run `npm ci` once, then `npm test`. The tests rebuild the website in isolation, change a temporary brand and domain, check SEO and navigation at three screen widths, start the game and exercise offline installation and updates.
+4. Review the source and matching `docs/` changes together. Commit both for a website release. A site-only change should leave `game/` untouched.
+
+### Update the game
+
+The only engine input is `game/voxgaard.bundle.json`, a trusted compiled release artifact. Keep it in the repository so website edits and rollbacks can use the same game. Never load third-party creator packs through this build input. The site embeds the game once into the homepage for offline play. A user pack goes through the in-game importer.
+
+After replacing the bundle with an approved release, rebuild and test here. Review the bundle, homepage and service worker together. Roll back by reverting the complete release. Preserve `docs/CNAME`, `docs/.nojekyll` and the licensing notices.
