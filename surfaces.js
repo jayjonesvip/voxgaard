@@ -15,6 +15,7 @@ const iron = new Set([
   0x65717a, 0xb57021, 0xffc668,
 ]);
 const timber = new Set([
+  0x6b3e27,0x583427,0x96613b,0x7e4a2e,0x835139,0x996340,
   0x855139, 0x744228, 0x7c492f, 0x925737, 0x975d33, 0xa96c40, 0xb77b46,
   0x895333, 0xba8050, 0xab7145, 0x683b21, 0x593b26, 0xa56e42, 0x9a5a31,
   0x482f20, 0xd49b62, 0x563322, 0x804825, 0x64361e, 0x93532d, 0x683b21,
@@ -26,6 +27,7 @@ const reeds = new Set([
   0xc28536, 0xb17331, 0x99602a, 0xd09442, 0xd29c35, 0xf9c451,
 ]);
 const rocks = new Set([
+  0x414953,0x757881,0x666870,0x838181,0x696e76,0x525b62,0x63646b,0x505762,
   0x464c52, 0x6d7881, 0x858677, 0x575e65, 0x464953, 0x555453, 0x55504b,
   0x616477, 0x606471, 0x777b7a, 0x52525e, 0x867e70, 0x625f57, 0x505b68,
   0x65707b, 0x788089, 0x535d65, 0x696b60, 0x4a5260, 0x697581, 0x353e48,
@@ -165,7 +167,7 @@ export function decorate(material, uniforms, csm, hand = false) {
     vec3 center=instanceMatrix[3].xyz;
     vec3 N=inverseTransformDirection(transformedNormal,viewMatrix);
     float top=clamp(N.y,0.,1.);
-    float facing=.927+.11*top-.057*max(0.,-N.y)+.026*N.z-.024*N.x;
+    float facing=.91+.125*top-.118*max(0.,-N.y)+.034*N.z-.037*N.x;
     float ao=1.;
     float edge=1.;
     ${
@@ -205,7 +207,7 @@ export function decorate(material, uniforms, csm, hand = false) {
       ao*=.91+.09*top+.12*(position.y+.5);
     }
     if(finish.x==10.||finish.x==13.){
-      ao*=.75+.41*(position.y+.5);
+      ao*=.61+.58*(position.y+.5);
       facing+=.09*top;
     }
     edge=abs(normal.y)>.51?1.:(1.-uv.y)*scaleV.y;
@@ -278,8 +280,15 @@ export function decorate(material, uniforms, csm, hand = false) {
      float relief=0.;
      float wet=1.-smoothstep(-1.28,-.92,vPoint.y+.09*uneven);
      float gloss=0.;
-     vec2 bump=(grainA.rg-.5)*(.31-.22*metal)*strength;
-     float tone=1.+uneven*(.57+rock*.5)+.14*lip*nearV;
+     vec2 bump=(grainA.rg-.5)*(.225-.145*metal)*strength;
+     float tone=1.+uneven*(.32+rock*.38)+.095*lip*nearV;
+     // Broad changes in hue bind adjacent blocks into patches. Keep
+     // undersides cool and add brush-gold to the sun-facing foliage.
+     if(id==5.||id==10.||id==13.){
+       float patchLight=smoothstep(.32,.7,grainB.b*.78+.22*grainA.b);
+       vec3 honey=mix(vec3(.82,.96,1.09),vec3(1.19,1.06,.87),patchLight);
+       diffuseColor.rgb*=mix(honey,vec3(1.13,1.085,.91),vShade.z*.41);
+     }
      if(id>=2.&&nearV>.001){
       bool flip=vFace.z>vFace.w;
       vec2 along=flip?tile.yx:tile;
@@ -301,7 +310,7 @@ export function decorate(material, uniforms, csm, hand = false) {
        if(flip)slope=slope.yx;
        float alongEdge=min(faceMargin.x,faceMargin.y);
        float join=1.-smoothstep(.001,.016,alongEdge);
-       tone+=nearV*(.235+.11*lip-.25*join+.12*grainB.b);
+       tone+=nearV*(.195+.09*lip-.235*join+.12*grainB.b);
        diffuseColor.rgb*=vec3(1.04,1.01,.98);
        if(id==14.)relief=.17*sin(along.y*117.+along.x*63.)+.5*relief;
       }else if(id==16.){
@@ -314,7 +323,7 @@ export function decorate(material, uniforms, csm, hand = false) {
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.21,.062),.36*lichen);
       }else if(id==4.){
        float moss=smoothstep(.605,.77,grainB.b+.15*grainA.b)*nearV*(1.-smoothstep(8.,15.,vPoint.y));
-       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.123,.168,.071),moss*.59);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.18,.089),moss*.40);
        tone+=nearV*(.19*vShade.z-.145*accent+.13*lip+.13*grainB.b);
       }else if(id==5.||id==10.||id==13.){
        float tuft=accent*nearV*(id==5.?.68:1.);
@@ -329,15 +338,22 @@ export function decorate(material, uniforms, csm, hand = false) {
       }else{
        float gravel=nearV*accent;
        if(id==6.||id==9.)relief*=.42;
-       if(id==8.||id==7.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.285,.216,.139),.57*gravel);
+       if(id==8.||id==7.){
+         float clay=smoothstep(.42,.59,grainB.b+.11*(grainA.b-.5));
+         diffuseColor.rgb*=mix(vec3(.94,.92,.91),vec3(1.028,1.036,1.07),clay);
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.285,.216,.139),.57*gravel);
+       }
        tone+=nearV*(.46*uneven-.13*accent);
       }
-      tone+=nearV*relief*(1.08+.49*rock+.24*foliage-.25*sod);
-      bump+=nearV*(slope*.34+bevel*sign(vFace.xy)*.14);
+      tone+=nearV*relief*(.78+.31*rock+.16*foliage-.27*sod);
+      bump+=nearV*(slope*.253+bevel*sign(vFace.xy)*.12);
      }
      float rimEdge=(1.-smoothstep(.0,.027,vShade.y))*nearV;
      diffuseColor.rgb*=max(.36,tone)*vShade.x*(1.+rimEdge*(.13+.1*rock+.16*metal))*(1.-.28*wet);
-     if(foliage>.5)totalEmissiveRadiance+=diffuseColor.rgb*vec3(.18,.215,.114)*(.15+daylight);
+     if(foliage>.5){
+       float fleck=smoothstep(.1,.72,vShade.x);
+       totalEmissiveRadiance+=diffuseColor.rgb*vec3(.142,.177,.098)*(.13+daylight)*fleck;
+     }
      gloss=wet*.31+.09*timber+.08*rock+.045*foliage;
      if(vMaterial.y>.5){
        float phase=dot(floor(vPoint.xz),vec2(2.3,1.7));
@@ -379,7 +395,7 @@ export function decorate(material, uniforms, csm, hand = false) {
        character
          ? figureLight
          : `float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),5.);
-     reflectedLight.indirectSpecular+=lightProbe*(mix(.016+.048*wet,.45,metal)+(.078+.1*metal+.045*wet)*rim)*mix(vec3(1.),diffuseColor.rgb,metal);`
+     reflectedLight.indirectSpecular+=lightProbe*(mix(.009+.06*wet,.45,metal)+(.034+.154*metal+.061*wet)*rim)*mix(vec3(1.),diffuseColor.rgb,metal);`
      }
    `,
         )
@@ -389,11 +405,11 @@ export function decorate(material, uniforms, csm, hand = false) {
             ? ""
             : `
      #ifdef USE_FOG
-     float distanceFog=max(vFogDepth-4.,0.)*fogDensity;
-     float mist=1.-exp(-distanceFog*distanceFog*clamp(1.21-vPoint.y*.021,.54,1.25));
+     float distanceFog=max(vFogDepth-6.,0.)*fogDensity;
+     float mist=1.-exp(-distanceFog*distanceFog*clamp(1.11-vPoint.y*.024,.51,1.21));
      float valley=1.-smoothstep(1.,10.,vPoint.y);
      mist+=morning*valley*.205*smoothstep(9.,58.,vFogDepth)*(1.-mist);
-     vec3 haze=mix(fogColor,zenith,.18*smoothstep(5.,43.,vPoint.y));
+     vec3 haze=mix(fogColor,zenith,(.30+.19*smoothstep(3.,43.,vPoint.y))*(1.-mist*.64));
      gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,mist);
      #endif
    `,

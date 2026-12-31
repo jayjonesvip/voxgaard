@@ -177,9 +177,33 @@ function mesh(items, parent = scene, cast = true, material = mat, rig = null) {
       m.setColorAt(i, color.set(c).multiplyScalar(shade));
     },
   );
-  m.castShadow = cast;
+  // Tiny animated facial features are below a shadow texel at normal
+  // play distances. Keep their full detail in the main camera only.
+  const fine = material.userData.character && items.length > 0 &&
+    items.every(b => max(b[3], b[4], b[5]) < 0.21);
+  if (fine) m.layers.set(1);
+  m.castShadow = cast && !fine;
   m.receiveShadow = true;
   parent.add(m);
+  return m;
+}
+// Static scenery uses a single instance buffer per chunk. Put the small
+// decoration last so secondary views can submit just the silhouette.
+function scenery(batch, cast, material) {
+  if (!cast) return mesh(batch, scene, false, material);
+  const outline = [], trim = [];
+  for (const b of batch) {
+    const span = max(b[3], b[4], b[5]);
+    const small = span < 0.48 && (b[10] ?? 0) >= 0 && b[6] !== 0xffa52d && b[6] !== 0xef5920;
+    (small ? trim : outline).push(b);
+  }
+  const count = outline.length;
+  const m = mesh(outline.concat(trim), scene, count > 0, material);
+  if (trim.length) {
+    m.onBeforeShadow = () => { m.count = count; };
+    m.onAfterShadow = () => { m.count = m.userData.visibleCount ?? m.instanceMatrix.count; };
+    m.userData.silhouette = count;
+  }
   return m;
 }
 let blocks = [],
@@ -194,18 +218,19 @@ let blocks = [],
     box(x, y, z, w, h, d, c, rz, ry, 1, w >= 0.093 && h < 0.28 ? 2 : 1),
   flush = (cast = true, m = mat, detail = false) => {
     if (!detail && blocks.length < 2500) {
-      mesh(blocks, scene, cast, m);
+      scenery(blocks, cast, m);
       blocks = [];
       return;
     }
     let chunks = new Map();
     for (let b of blocks) {
-      let id = floor(b[0] / 24) + floor(b[2] / 24) * 100;
+      const span = detail ? 16 : 24;
+      let id = floor(b[0] / span) + floor(b[2] / span) * 100;
       if (!chunks.has(id)) chunks.set(id, []);
       chunks.get(id).push(b);
     }
     for (let batch of chunks.values()) {
-      const chunk = mesh(batch, scene, cast, m);
+      const chunk = detail ? mesh(batch, scene, cast, m) : scenery(batch, cast, m);
       if (detail) {
         chunk.userData.detail = true;
         chunk.computeBoundingSphere();
@@ -387,16 +412,16 @@ for (let x = x0 + 1; x < x0 + size - 1; x++)
     for (let i = 0; i < (p || road(x, z) < 6 ? 3 : 1); i++) {
       let a = x + rand() - 0.5,
         b = z + rand() - 0.5,
-        w = 0.055 + rand() * 0.22;
+        w = 0.045 + rand() * (p ? 0.135 : 0.19);
       if (p || rand() < 0.42)
         box(
           a,
-          y + 0.009,
+          y + 0.005,
           b,
           w,
           0.02,
           w * 0.66,
-          p ? pick([0xe2bb82, 0x96724c, 0xc0955f]) : pick(grass),
+          p ? pick([0xd7b17a, 0xa9855a, 0xc49f70]) : pick(grass),
         );
       else {
         let t = 0.07 + rand() * 0.24;
@@ -425,7 +450,7 @@ for (let x = x0 + 1; x < x0 + size - 1; x++)
     // Consume the same random numbers, but keep weeds and turf off the road.
     if (
       !s &&
-      (p || scatter(x, z, 39) < 0.46) &&
+      (p ? scatter(x,z,39)<.21 : scatter(x, z, 39) < 0.28) &&
       (!fjord || y < 10) &&
       (lane === null || p === paved) &&
       !hallFloors.some(([a, b]) => abs(x - a) <= 3 && abs(z - b) <= 4.5)
@@ -1416,8 +1441,57 @@ blocks = blocks.filter(
 blocks.push(...reliefs);
 reliefs.length = 0;
 flush(false, mat, true);
+// Lash the pennants to the first lantern pair. Keep the cartway clear.
+// The embroidery shares the cloth's suspension height and wind deformation.
+function villageTrim(x, z) {
+  const span = lamps[1][0], row = z + lamps[1][1] + 0.29;
+  const colors = z === summit[1] ? [0x344572, 0xe2b873] :
+    x === 0 ? [0xa93230, 0x176267] :
+    z > 0 ? [0x28604b, 0xc28335] : [0x285878, 0x902e36];
+  const height = u => 3.93 + 0.082 * u * u;
+  for (const side of [-1, 1]) {
+    const a = x + side * span;
+    box(a, 2.36, row, 0.15, 4.72, 0.15, wood);
+    for (const h of [0.22, 1.51, 4.38, 4.71])
+      box(a, h, row, 0.21, 0.103, 0.21, h > 4 ? 0xbf8441 : 0x583427);
+    box(a, 4.86, row, 0.14, 0.22, 0.14, 0x975d33, pi / 4);
+    for (const v of [10.2, 2.1, -6.5, -10.24]) {
+      const b = z + v + 0.37 * side;
+      for (let k = -3; k <= 3; k++) {
+        const dx = a + 0.16 * cos(k * 2 + v);
+        const dz = b + 0.157 * k;
+        const h = 0.27 + 0.114 * sin(7.8 * k + v + side);
+        plant(dx,h * 0.44,dz,0.095,h,0.128,k % 2 ? 0x749037 : 0x49703d,0.45 * sin(k + v),k);
+        if (k % 2) {
+          plant(dx, h * 0.65, dz, 0.038, h * 1.33, 0.036, 0x567633);
+          plant(dx, h * 1.36, dz, 0.136, 0.105, 0.13, v > 0 ? 0xf5c05c : 0xe6dacc);
+        }
+      }
+    }
+  }
+  for (let k = -7; k < 7; k++) {
+    const u = span * k / 7, w = span / 7, slope = height(u+w) - height(u);
+    box(x+u+w/2, height(u)+slope/2, row, hypot(slope,w)+0.01,0.047,0.045,0x744228,Math.atan2(slope,w));
+  }
+  for (let k = -3; k <= 3; k++) {
+    const u = k * 0.757, top = height(u);
+    const dye = colors[abs(k) % 2], hem = 0xeaba62;
+    const h = k === 0 ? 0.84 : k % 2 ? 0.59 : 0.7;
+    const motion = 5 + (top + ground(x,z)) / 100;
+    function stitch(drop, w, length, d, color, angle = 0) {
+      box(x+u,top-drop,row,w,length,d,color,angle,0,1,motion);
+    }
+    stitch(h/2,0.485,h,0.048,dye);
+    stitch(h+0.06,0.32,0.12,0.048,dye);
+    stitch(h+0.175,0.16,0.11,0.048,hem);
+    stitch(0.076,0.49,0.05,0.068,hem);
+    stitch(h*0.57,0.206,0.206,0.073,hem,pi/4);
+    stitch(h*0.57,0.112,0.112,0.087,dye,pi/4);
+  }
+}
 for (const [x, z] of towns) {
   const startYard = blocks.length;
+  villageTrim(x,z);
   // Low stones separate the packed travel lane from the work yards. Leave
   // gaps at the cross street, hall thresholds and the entrance to the pier.
   for (const s of [-1, 1])
@@ -2050,6 +2124,12 @@ wild = wildlife({
 const pests = vermin({ mesh, scene, ground, can, player, clear, audio, fx });
 sea = passage({
   people,
+  deeds,
+  alive: () => hp > 0,
+  tonic() {
+    tonic++;
+    hud();
+  },
   bedPair,
   mesh,
   scene,
@@ -2057,7 +2137,6 @@ sea = passage({
   fire: (x, y, z, kind) => islandFires.push({ x, y, z, kind }),
   hearths: allHearths,
   coasts,
-  ship,
   player,
   camera,
   $,
@@ -2094,8 +2173,8 @@ sea = passage({
     if (metal) {
       spoils.spawn("iron", metal, source);
       if (source.name === "Hunter") {
-        deeds.stats.kill(0,level);
-        spoils.roll(source, level, false, charms);
+        deeds.stats.kill(source.rank?.level??0,level);
+        spoils.roll(source, source.rank.level, false, charms);
       }
       kills++;
     }
@@ -2180,7 +2259,7 @@ const pub=crookedHorn({mesh,scene,player,camera,ground,audio,combat:raiderAI,pos
  }
 });
 const restoration = cottageWork({camera,view,showCottage,audio,fx});
-const working = () => forging.active || restoration.active;
+const working = () => forging.active || restoration.active || sea.reuniting;
 world = environment({
   scene,
   r,
@@ -2536,7 +2615,7 @@ function wake() {
   memorial.dawn();
   refreshGifts(gifts, dawnCount(elapsedDay));
   activeGrace = 0;
-  if (sea.state.raid) sea.state.raid += skipped;
+
   nextPatrolCheck = elapsedDay + 2;
   hp = maxHealth(level);
   energy = 100;
@@ -3458,6 +3537,7 @@ function fillMenu(kind, site) {
         "beforeend",
         `<p>${sea.resident(0)} · ${sea.state.trust[0]} trust<br>${sea.resident(1)} · ${sea.state.trust[1]} trust</p>`,
       );
+    if(sea.state.key===true)body.insertAdjacentHTML("beforeend","<p>Heavy brass key · Skarvik</p>");
     if (sea.state.taken & 4)
       body.insertAdjacentHTML(
         "beforeend",
@@ -4175,7 +4255,7 @@ function warnOfVikings() {
     for (const a of island ? sea.actors : pub.hostile&&pub.crowd?[...patrol,...pub.crowd]:patrol) {
       if (
         island
-          ? a.name !== "Hunter" || !a.active || a.hp <= 0 || a.drop > 0
+          ? a.name !== "Hunter" || !a.alert || !a.active || a.hp <= 0 || a.drop > 0
           : !a.awake || a.life <= 0 || a.withdraw || a.boarding || a.siege
       )
         continue;
@@ -4222,6 +4302,16 @@ function warnOfVikings() {
 }
 function update(dt) {
   t += dt;
+  if(sea.reuniting){
+    if(!sea.reunion(dt,t)){
+      world.update(t,timeOfDay,dt,charms.necklace==="night");
+      return;
+    }
+    view.visible=true;
+    release();
+    hud();
+    dt=0;
+  }
   if (restoration.active) {
     fx.update(dt);
     const done = restoration.tick(dt);
@@ -4390,7 +4480,7 @@ function update(dt) {
         0.09,
       );
   }
-  eye += (ground(x, z) + 1.65 - eye) * min(1, dt * 13);
+  eye += (ground(x, z) + sea.height + 1.65 - eye) * min(1, dt * 13);
   camera.position.set(x, eye + 0.045 * sin(bob), z);
   const kick = impact * impact;
   const elapsed = attackDuration - cool;
@@ -4414,6 +4504,13 @@ function update(dt) {
   trolls.tick(started ? dt : 0, t, elapsedDay, timeOfDay, level, !!away);
   if (!hp && paused) return;
   sea.tick(dt, t, elapsedDay, timeOfDay, level, yaw, pitch);
+  if(sea.reuniting){
+    release();holding=guard=queuedCut=hitPending=false;
+    view.visible=false;
+    sea.reunion(0,t);
+    world.update(t,timeOfDay,dt,charms.necklace==="night");
+    return;
+  }
   rig.root.visible = !sea.state.ride&&pub.stow<1;
  rig.root.position.y=-1.5*pub.stow;
   $("hud").classList.toggle("rowing", !!sea.state.ride);
@@ -4428,7 +4525,7 @@ function update(dt) {
     $("place").textContent = sea.state.ride
       ? "The Crossing"
       : sea.state.island
-        ? "Skarvik"
+        ? sea.location
         : "Raven’s Rest";
     $("rep").textContent = sea.state.island ? sea.trustLabel() : trust;
     if (sea.state.ride) $("quarry").hidden = true;
@@ -4969,12 +5066,13 @@ function enterGame(state, continuing = false) {
   deeds.resetCelebrations($("milestone"));
   trolls.restore(state.troll,deeds.has("troll"),!hp);
   pub.restore(state.pub);
+  view.visible=true;
   sea.restore(state.passage, elapsedDay);
   memorial.restore(state.mourner);
   spoils.restore(state.drops);
   if (!hp) {
     sea.state.island = false;
-    sea.state.ride = 0;
+    sea.state.ride = sea.state.climb = 0;
   }
   if (!hp) {
     const safe = [
@@ -4997,7 +5095,7 @@ function enterGame(state, continuing = false) {
     pitch = -0.085;
     note("Back at Raven’s Rest · Progress kept");
   }
-  eye = ground(player.x, player.z) + 1.65;
+  eye = ground(player.x, player.z) + sea.height + 1.65;
   if (world.level !== state.quality) world.setLevel(state.quality);
   if (world.lens !== state.lens) world.toggleLens();
   if (audio.muted !== state.muted) audio.toggle();

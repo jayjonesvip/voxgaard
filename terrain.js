@@ -19,13 +19,13 @@ export const stone = 4,
   earth = 7,
   track = 8,
   snow = 9;
-const rock = [0x646876, 0x657481, 0x5b6876, 0x727b83, 0x707576];
-const soil = [0x83533b, 0x835e43, 0x906749, 0x926244, 0x815840];
+const rock = [0x687481, 0x6f7d83, 0x617182, 0x78858a, 0x707b82];
+const soil = [0x815940, 0x795846, 0x8c694c, 0x8d6548, 0x795743];
 const beach = [0xbd9b70, 0xcba978, 0xd8bc8c, 0xceb28a, 0xdabf92];
 const drifts = [0xc0d4e3, 0xd5e2ea, 0xd9e5e9, 0xe6edec, 0xcddfe6];
 const grass = [
-  0xabb15b, 0x9ba953, 0x8ca64f, 0x809f51, 0x70954e, 0x638d4d, 0x588352,
-  0x527e53, 0x477554,
+  0xc0ae66, 0xaeb060, 0x94a953, 0x7ba450, 0x68a050, 0x569557, 0x488956,
+  0x42805b, 0x397560,
 ];
 export function moisture(x, z, y) {
   return (
@@ -56,6 +56,9 @@ export function terrain({
 }) {
   const material = mat.clone();
   material.userData.terrain = true;
+  // Only the downhill cliff needs to cast onto the next terrace.
+  // Drawing its back face keeps horizontal surfaces out of their own shadow.
+  material.shadowSide = T.BackSide;
   const span = 32,
     chunks = new Map(),
     styles = new Uint8Array(size * depth),
@@ -72,7 +75,7 @@ export function terrain({
     const a = land(x + s, z) > y ? 1 : 0,
       b = land(x, z + t) > y ? 1 : 0,
       c = land(x + s, z + t) > y ? 1 : 0;
-    return a && b ? 141 : 255 - 47 * (a + b) - 29 * c;
+    return a && b ? 116 : 255 - 62 * (a + b) - 37 * c;
   }
   for (let x = x0 + 1; x < x0 + size - 1; x++)
     for (let z = z0 + 1; z < z0 + depth - 1; z++) {
@@ -83,7 +86,15 @@ export function terrain({
         v = floor(r * 5);
       let c = topColors[i],
         k = turf;
-      if (roadTiles[i]) k = track;
+      if (roadTiles[i]) {
+        k = track;
+        // Packed clay breaks into ochre gravel at the verge. These tints
+        // are independent of the terrain heights and traversal masks.
+        const verge = cardinal.some(([dx, dz]) => !roadTiles[idx(x + dx, z + dz)]);
+        const light = roadTiles[i] === 2;
+        c = (verge ? [0xb78f61,0xbf9a67,0xb99260] :
+             light ? [0xc59f6d,0xcaa773,0xc9a575] : [0xac885a,0xb18b5c,0xb18f62])[floor(r*3)];
+      }
       else if (y < 0) {
         k = sand;
         c = beach[v];
@@ -103,7 +114,7 @@ export function terrain({
         } else if (wet + 0.08 * r < 0.035 && y > 2.5) {
           k = earth;
           c = soil[v];
-        } else c = grass[min(8, max(0, floor(wet * 8 + 1.7 * r)))];
+        } else c = grass[min(8, max(0, floor(wet * 8 + .94 * r + .26)))];
       }
       if (k === turf && inDeepwood(x,z)) {
         // Cold moss under the boughs, with patches of fallen needles.
@@ -179,8 +190,8 @@ export function terrain({
           r = land(x + a + b, z + b - a);
         const edge = (h, v) => (h > v + 0.01 ? 201 : 250);
         const bottom = pack(
-          l > below ? 143 : 183,
-          r > below ? 143 : 183,
+          l > below ? 126 : 165,
+          r > below ? 126 : 165,
           edge(l, y - 0.25),
           edge(r, y - 0.25),
         );
@@ -228,6 +239,15 @@ export function terrain({
     c = new T.Color();
   const meshes = [];
   for (const batch of chunks.values()) {
+    // Keep the vertical faces first. The light is always above the land,
+    // so the back-facing shadow pass can skip every horizontal tile.
+    let walls = 0;
+    for (let j = 0; j < batch.length; j++) {
+      const side = batch[j];
+      if (!(side[3] || side[4])) continue;
+      batch[j] = batch[walls];
+      batch[walls++] = side;
+    }
     faces += batch.length;
     const geo = new T.PlaneGeometry(),
       N = batch.length;
@@ -247,6 +267,9 @@ export function terrain({
     geo.setAttribute("finish", new T.InstancedBufferAttribute(finish, 3));
     geo.setAttribute("corners", new T.InstancedBufferAttribute(ao, 4, true));
     mesh.receiveShadow = true;
+    mesh.castShadow = walls > 0;
+    mesh.onBeforeShadow = () => { mesh.count = walls; };
+    mesh.onAfterShadow = () => { mesh.count = N; };
     mesh.computeBoundingSphere();
     mesh.userData.land = true;
     scene.add(mesh);

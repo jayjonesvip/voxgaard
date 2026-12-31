@@ -1,3 +1,14 @@
+import { camps, muster, drill, endDrill } from "./training";
+import { family, captive, waiting, returned, reunited } from "./rescue";
+import {
+  watch,
+  stair,
+  altitude,
+  towerDistance,
+  towerX,
+  towerZ,
+  steps,
+} from "./watch";
 import { dawnCount } from "./calendar.mjs";
 import { keeper } from "./cove";
 import * as T from "three";
@@ -43,14 +54,16 @@ const fresh = () => ({
   taken: 0,
   slain: false,
   boss: 0,
-  raid: 0,
-  raiders: 0,
-  crew: 0,
+  climb: 0,
+  unlocked: false,
+  key: null,
+  liv: captive,
+  herbs: -1,
   respawn: [0, 0, 0, 0, 0],
   food: false,
 });
 export function passage(ctx) {
-  const { mesh, scene, player, camera, note, audio, ship, fx, $ } = ctx;
+  const { mesh, scene, player, camera, note, audio, fx, $ } = ctx;
   const { people } = ctx;
   const elder = keeper(ctx);
   const elderTitle = () =>
@@ -68,9 +81,24 @@ export function passage(ctx) {
   const actors = [],
     items = [],
     birds = [];
-  const landing = Array.from({ length: 28 }, (_, i) => 149 + i).find(
-    (x) => ground(x, 1) >= 0,
+  const bars = watch(ctx, group),
+    rescue = family(ctx, elder, boat);
+  const gold = 0xffbe35;
+  const token = mesh(
+    [
+      [0, 0, 0, 0.082, 0.55, 0.082, gold],
+      [0.072, -0.22, 0, 0.18, 0.07, 0.082, gold],
+      [0.067, -0.09, 0, 0.16, 0.052, 0.082, gold],
+      ...[-1, 1].flatMap((k) => [
+        [0.115 * k, 0.32, 0, 0.06, 0.23, 0.08, gold],
+        [0, 0.32 + 0.112 * k, 0, 0.28, 0.06, 0.08, gold],
+      ]),
+    ],
+    group,
+    false,
+    new T.MeshBasicMaterial(),
   );
+  token.visible = false;
   let s = fresh(),
     focus = null,
     clock = 0,
@@ -80,10 +108,10 @@ export function passage(ctx) {
     call = 0,
     lastStroke = -1;
   const distance = (a, b = player) => hypot(a.x - b.x, a.z - b.z);
-  function add(name, x, z, hp = 0) {
+  function add(name, x, z, hp = 0, kit) {
     const id = actors.length,
       person = id < 2 || name === "Draugr" || name === "Hunter";
-    const m = person ? human(mesh, group, name) : beast(mesh, group, name);
+    const m = person ? human(mesh, group, name, kit) : beast(mesh, group, name);
     const a = {
       ...m,
       id,
@@ -122,15 +150,63 @@ export function passage(ctx) {
   add("Boar", 194, 31);
   add("Boar", 232, -38);
   add("White stag", 232, -18);
-  const crew = Array.from({ length: 5 }, (_, i) =>
-    add("Hunter", 168 + i * 1.6, 1, 113),
-  );
-  const vessel = new T.Group();
-  group.add(vessel);
-  const hull = [];
-  ship(0, 0, (...b) => hull.push(b));
-  mesh(hull, vessel);
-  vessel.visible = false;
+  const crew = muster(add, mesh, group);
+  function alarm(a) {
+    for (const b of crew) {
+      if (
+        b.hp &&
+        b.yard === a.yard &&
+        distance(a, b) < (a.master ? 5.6 : 3.6)
+      ) {
+        if (!b.alert) {
+          endDrill(b);
+          b.next = 0;
+          b.wait = 0.4;
+        }
+        b.alert = 6;
+      }
+    }
+  }
+  function drills(dt, t) {
+    bars.visible = !s.unlocked;
+    if (s.climb === steps) ctx.deeds.mark("above");
+    if (
+      !ctx.deeds.has("waters") &&
+      camps.some(([x, z]) => hypot(x - player.x, z - player.z) < 7)
+    )
+      ctx.deeds.mark("waters");
+    for (const a of crew) {
+      if (!a.hp) continue;
+      const d = distance(a);
+      if (d > 22 || s.climb > 5) {
+        a.alert = 0;
+        a.wind = 0;
+        continue;
+      }
+      if (a.alert) {
+        a.alert = d < 12 ? 6 : max(0, a.alert - dt);
+        if (!a.alert) a.wind = 0;
+      } else if (d < (a.master ? 6 : 4.7) && visible(a)) {
+        const dot =
+          (player.x - a.x) * sin(a.g.rotation.y) +
+          (player.z - a.z) * cos(a.g.rotation.y);
+        if (d < 2.9 || dot > 0.18 * d) alarm(a);
+      }
+    }
+    token.visible = Array.isArray(s.key);
+    if (token.visible) {
+      const [x, z] = s.key;
+      token.position.set(x, ground(x, z) + 0.67 + 0.11 * sin(t * 3), z);
+      token.rotation.y = t * 2;
+      if (!s.climb && hypot(player.x - x, player.z - z) < 1.65) {
+        s.key = true;
+        token.visible = false;
+        audio.tone(810, 1230, 0.42, 0.115);
+        ctx.dirty();
+        note("A heavy brass key");
+      }
+    }
+  }
   for (let i = 0; i < 4; i++)
     birds.push(
       mesh(
@@ -210,27 +286,39 @@ export function passage(ctx) {
   function move(a, dx, dz) {
     const ox = a.x,
       oz = a.z,
-      valid = (x, z) =>
-        open(x, z) &&
-        abs(ground(x, z) - ground(a.x, a.z)) <= 0.51 &&
-        !actors.some(
-          (b) =>
-            b !== a &&
-            b.active &&
-            b.drop <= 0 &&
-            hypot(b.x - x, b.z - z) < (b.person ? 0.86 : 0.47) &&
-            distance(b, a) > hypot(b.x - x, b.z - z),
-        );
+      valid = (x, z) => {
+        const climb =
+          a === player ? stair(s, x, z) : towerDistance(x, z) < 6.35 ? null : 0;
+        if (climb === null) return false;
+        const clear =
+          open(x, z) &&
+          abs(ground(x, z) - ground(a.x, a.z)) <= 0.51 &&
+          !actors.some(
+            (b) =>
+              b !== a &&
+              b.active &&
+              b.drop <= 0 &&
+              hypot(b.x - x, b.z - z) < (b.person ? 0.86 : 0.47) &&
+              distance(b, a) > hypot(b.x - x, b.z - z),
+          );
+        if (clear && a === player) s.climb = climb;
+        return clear;
+      };
     if (valid(ox + dx, oz)) a.x += dx;
     if (valid(a.x, oz + dz)) a.z += dz;
     return hypot(a.x - ox, a.z - oz);
   }
   function visible(a) {
+    if (s.climb > 5) return false;
     const n = Math.ceil(distance(a) * 3);
     for (let i = 1; i < n - 1; i++) {
       const x = player.x + ((a.x - player.x) * i) / n,
         z = player.z + ((a.z - player.z) * i) / n;
-      if (!can(x, z, 0.05) || ground(x, z) > ground(player.x, player.z) + 1.55)
+      if (
+        towerDistance(x, z) < 5.8 ||
+        !can(x, z, 0.05) ||
+        ground(x, z) > ground(player.x, player.z) + 1.55
+      )
         return false;
     }
     return true;
@@ -317,6 +405,7 @@ export function passage(ctx) {
   }
   function hostile(a, dt, t, d, level) {
     const boss = a === dead,
+      delay = a.rank?.wait ?? (boss ? 1.03 : 1.43),
       animal = !a.person,
       range = animal ? 1.46 : 2.36;
     const dir = Math.atan2(player.x - a.x, player.z - a.z);
@@ -326,8 +415,8 @@ export function passage(ctx) {
       a.wind = max(0, a.wind - dt);
       if (!a.wind) {
         if (d < range + 0.36 && visible(a) && cos(dir - a.g.rotation.y) > 0.48)
-          ctx.harm(a, boss ? 34 : animal ? 12 : 21);
-        a.wait = boss ? 1.03 : 1.43;
+          ctx.harm(a, a.rank?.damage ?? (boss ? 34 : animal ? 12 : 21));
+        a.wait = delay;
       }
     } else if (d < (boss ? 23 : a.name === "Hunter" ? 48 : 9) || a.hit > 0) {
       a.g.rotation.y = dir;
@@ -336,18 +425,15 @@ export function passage(ctx) {
           a,
           player.x,
           player.z,
-          boss ? 2.56 : animal ? 3.14 : 2.22,
+          a.rank?.speed ?? (boss ? 2.56 : animal ? 3.14 : 2.22),
           dt,
         );
       else if (!a.wait) {
-        a.wind = boss ? 1.02 : 0.74;
+        a.wind = a.rank?.wind ?? (boss ? 1.02 : 0.74);
         audio.brush(260, 730, 0.32, 0.11);
       }
     } else
-      walking =
-        a.name === "Hunter"
-          ? walk(a, 193, -15, 1.75, dt)
-          : walk(a, a.homeX + sin(t * 0.25 + a.id) * 3, a.homeZ, 1, dt);
+      walking = walk(a, a.homeX + sin(t * 0.25 + a.id) * 3, a.homeZ, 1, dt);
     a.pose(
       t,
       walking,
@@ -358,9 +444,13 @@ export function passage(ctx) {
       a.parts.arm.rotation.z = -0.35 * u;
       a.parts.arm.rotation.x = -(a.wind
         ? 1.22 + 1.24 * u
-        : 1.22 *
-          smooth(a.wait, (boss ? 1.03 : 1.43) - 0.35, boss ? 1.03 : 1.43));
+        : 1.22 * smooth(a.wait, delay - 0.35, delay));
       a.parts.arm.rotation.y = (1 - u) * 0.43;
+      if (a.rank) {
+        const strike = a.wind ? 1 - u : smooth(a.wait, delay - 0.35, delay);
+        a.parts.axe.rotation.set(1.92 * u + 2.06 * strike, 0, -0.84 * strike);
+        a.parts.arm.rotation.z = -0.31 * u;
+      }
     }
     if (animal && a.wind) a.g.rotation.x = -0.34;
   }
@@ -383,30 +473,13 @@ export function passage(ctx) {
       audio.tone(120, 36, 1.4, 0.22);
       ctx.dirty();
     }
-    if (!s.raid) {
-      s.raid = clock + 56;
-      s.crew = 3 + (day % 3);
-      s.raiders = (1 << s.crew) - 1;
-    }
-    const age = clock - s.raid;
-    if (age > 135) {
-      s.raid = 0;
-      s.raiders = 0;
-    }
-    vessel.visible = age > 0 && age < 44;
-    vessel.position.set(
-      landing - 5.7 - 46 * (1 - smooth(age, 0, 10) + smooth(age, 34, 44)),
-      0.06 * sin(t * 2),
-      1,
-    );
-    if (age > 0 && age <= dt) note("Oars off the western shore");
+    drills(dt, t);
     let closest = Infinity,
       enemy = null;
     for (const a of actors) {
       const { id, name, g } = a,
         d = distance(a),
-        rat = name === "Rat",
-        raider = crew.indexOf(a);
+        soldier = !!a.rank;
       a.active =
         id < 2 ||
         (a === dead && s.boss > 0) ||
@@ -414,22 +487,7 @@ export function passage(ctx) {
         (id >= 8 &&
           id <= 12 &&
           (id !== 12 || (day % 3 === 1 && hour >= 5 && hour < 10))) ||
-        (raider >= 0 &&
-          age >= 10 &&
-          age < 135 &&
-          !!(s.raiders & (1 << raider)));
-      if (
-        raider >= 0 &&
-        age > 0 &&
-        age < 10 &&
-        raider < s.crew &&
-        s.raiders & (1 << raider)
-      ) {
-        g.visible = true;
-        g.position.set(vessel.position.x + (raider - 2) * 1.42, -0.26, 1);
-        g.rotation.set(0, PI / 2, 0);
-        continue;
-      }
+        (soldier && a.hp > 0 && d < 36);
       if (!a.active) {
         a.drop = max(0, a.drop - dt);
         g.visible = a.drop > 0;
@@ -438,25 +496,17 @@ export function passage(ctx) {
           a.x = a.homeX;
           a.z = a.homeZ;
           a.next = 0;
-          a.hp = a.full;
+          if (!a.rank) a.hp = a.full;
+          else {
+            a.alert = 0;
+            if (a.throwing) a.throwing.visible = false;
+          }
           a.wind = 0;
         }
         continue;
       }
       if (a === dead) a.hp = s.boss;
-      if (raider < 0 && id >= 3 && a.hp <= 0) a.hp = a.full;
-      if (raider >= 0 && a.hp === a.full && a.next === 0) {
-        a.hp = a.full = 110 + level * 9;
-        for (let j = 0; j < 8; j++) {
-          const x = landing + raider + j * 0.5;
-          if (open(x, 1, 0.46)) {
-            a.x = x;
-            a.z = 1;
-            break;
-          }
-        }
-        a.next = -1;
-      }
+      if (!soldier && id >= 3 && a.hp <= 0) a.hp = a.full;
       a.drop = max(0, a.drop - dt);
       a.anger = max(0, a.anger - dt);
       a.hit = max(0, a.hit - dt);
@@ -470,7 +520,8 @@ export function passage(ctx) {
         continue;
       }
 
-      if (id < 2 && !a.anger) updateResident(a, dt, t, d);
+      if (a.rank && !a.alert) drill(a, t, dt, walk, audio, d);
+      else if (id < 2 && !a.anger) updateResident(a, dt, t, d);
       else if (a.person || name === "Wolf") {
         hostile(a, dt, t, d, level);
         if (d < closest && d < 9 && visible(a)) {
@@ -520,7 +571,11 @@ export function passage(ctx) {
     $("quarry").hidden = !enemy;
     if (enemy)
       $("quarry").textContent =
-        (enemy.id < 2 ? resident(enemy.id) : enemy.name) +
+        (enemy.rank
+          ? "Lv " + enemy.rank.level + " " + enemy.role
+          : enemy.id < 2
+            ? resident(enemy.id)
+            : enemy.name) +
         " · " +
         (enemy.wind
           ? "Block!"
@@ -569,6 +624,7 @@ export function passage(ctx) {
       note(resident(a.id) + " · " + (a.id ? "−5" : "−15") + " personal trust");
       return true;
     }
+    if (a.rank) alarm(a);
     a.hp = max(0, a.hp - power);
     if (a === dead) s.boss = a.hp;
     if (a.hp > 0) {
@@ -586,24 +642,29 @@ export function passage(ctx) {
       ctx.reward(210, 6, a);
       note("Draugr laid to rest · Both trust you");
     } else {
-      const raider = crew.indexOf(a),
-        rat = a.name === "Rat";
-      if (raider >= 0) s.raiders &= ~(1 << raider);
-      else s.respawn[a.id - 3] = clock + 85;
-      const value = raider >= 0 ? 8 : rat ? 2 : 4;
+      const rat = a.name === "Rat";
+      if (a.rank) {
+        if (a.master && a.yard === 4 && a.col === 0 && !s.unlocked && !s.key)
+          s.key = [a.x, a.z];
+        ctx.deeds.ranks(crew);
+        ctx.dirty();
+      } else s.respawn[a.id - 3] = clock + 85;
+      const value = a.rank ? 8 : rat ? 2 : 4;
       let earned = false;
       for (const b of [widow, stenvox])
         if (
-          raider >= 0 ||
+          a.rank ||
           distance(a, b) < 18 ||
           hypot(a.x - b.homeX, a.z - b.homeZ) < 17
         ) {
           change(b.id, value);
           earned = true;
         }
-      ctx.reward(raider >= 0 ? 60 : rat ? 5 : 18, raider >= 0 ? 2 : 0, a);
+      ctx.reward(a.rank?.xp ?? (rat ? 5 : 18), a.rank ? 2 : 0, a);
       note(
-        a.name + " defeated" + (earned ? " · +" + value + " local trust" : ""),
+        (a.role ?? a.name) +
+          " defeated" +
+          (earned ? " · +" + value + " local trust" : ""),
       );
     }
     return true;
@@ -659,6 +720,8 @@ export function passage(ctx) {
     moored = s.island || (!absent && at) || call > 0;
     focus = null;
     const byFire = elder.tick(t, s, dt, yaw);
+    const greeting = rescue.tick(s, t, h, yaw, dt);
+    if (rescue.playing) return;
     if (!s.island && !s.introduced && !s.ride) {
       boat.visible = false;
       group.visible = false;
@@ -679,6 +742,8 @@ export function passage(ctx) {
         call = 12;
         player.x = s.island ? dock : home - 1;
         player.z = -14;
+        s.climb = 0;
+        if (s.back && s.liv === waiting) s.liv = returned;
         ctx.arrive(s.island);
         return;
       }
@@ -705,9 +770,13 @@ export function passage(ctx) {
         if (stroke === 3)
           note(
             s.back
-              ? "Jayvox · Two knocks. Just like old times."
+              ? s.liv === waiting
+                ? "Livvox · I can almost smell his pipe."
+                : "Jayvox · Two knocks. Just like old times."
               : "Jayvox · Water carries a man away.",
           );
+        if (stroke === 7 && s.back && s.liv === waiting)
+          note("Livvox · I’ll meet you at his fire in Ember Cove.");
         if (stroke === 5 && !s.back)
           note("Jayvox · Never washes his deeds away.");
         lastStroke = stroke;
@@ -740,7 +809,16 @@ export function passage(ctx) {
     )
       audio.brush(560, 90, 0.38, 0.08);
     if (s.island) simulate(dt, t, level, yaw);
-    if (byFire)
+    if (greeting) focus = greeting;
+    else if (
+      s.island &&
+      s.climb === steps &&
+      !s.unlocked &&
+      abs(player.x - towerX) < 1.75 &&
+      cos(yaw) > 0
+    )
+      focus = { gate: true, label: "Inspect iron gate" };
+    else if (byFire)
       focus = {
         label: "Talk to " + people.label("Torvox", "Pipe-smoking elder"),
         keeper: true,
@@ -792,7 +870,48 @@ export function passage(ctx) {
         msg +
         "”</p>";
     };
-    if (focus.locked) {
+    if (focus.gate) {
+      if (s.key === true) {
+        s.unlocked = true;
+        s.key = null;
+        bars.visible = false;
+        ctx.dirty();
+        audio.brush(860, 95, 0.58, 0.13);
+        close();
+        note("The bolts slide free");
+        return;
+      }
+      say(
+        "High Keep",
+        "The iron bars hold fast. Beyond them, a young woman lifts her head.",
+      );
+    } else if (focus.liv) {
+      say(
+        "Livvox",
+        s.liv === captive
+          ? "Grandfather still keeps that fire burning? I know the path to the pier. I’ll meet you by the boat."
+          : s.liv === waiting
+            ? "Two knocks on the gunwale. That’s how Uncle Jayvox knows it’s me."
+            : "I pick my herbs near the fire these days. He tells me he’s too old to worry. He lies.",
+        "",
+        "Livvox",
+        "Young woman",
+      );
+      if (s.liv === captive)
+        btn("Leave together", () => {
+          s.liv = waiting;
+          rescue.leave();
+          ctx.dirty();
+          close();
+        });
+      if (s.liv === reunited && s.herbs !== day)
+        btn("Accept a tonic", () => {
+          s.herbs = day;
+          ctx.tonic();
+          ctx.dirty();
+          close();
+        });
+    } else if (focus.locked) {
       say(
         "The mooring",
         "Blue wool, knotted around a pipe stem. The wood is carved with two words. Ember Cove.",
@@ -804,6 +923,12 @@ export function passage(ctx) {
           elderTitle(),
           "Leave me be until dawn.",
           "Personal trust · " + (100 - s.resent) + "/100",
+        );
+      } else if (s.liv === reunited) {
+        elder.respond("sea");
+        say(
+          "Elder Torvox",
+          "You carried the promise of Vox better than any warrior I have ever known. Tonight I can let the fire go out.",
         );
       } else if (level < 5 || trust < 85) {
         const response = trust >= 85 ? "puff" : level >= 5 ? "study" : "shake";
@@ -832,6 +957,11 @@ export function passage(ctx) {
           `<p>“My brother${people.has("Jayvox") ? " Jayvox" : ""} used to say you could tell what Vox meant to a man by who he’d let into his boat. After the fire he took a widow and the man who brought her husband’s axe home. He rowed them both to Skarvik, beyond the mist.”</p>` +
             "<p>“Tell the ferryman I still have his pipe. He’ll know I sent you. He fishes by the pier at Raven’s Rest at midday and dusk.”</p>",
         );
+        if (s.liv === captive)
+          panel.insertAdjacentHTML(
+            "beforeend",
+            "<p>“They took my granddaughter Livvox while she gathered herbs. Vikings train their young on Skarvik now. My brother heard her singing high above their shields. I keep this fire for her.”</p>",
+          );
         s.introduced = true;
         ctx.dirty();
       }
@@ -847,7 +977,9 @@ export function passage(ctx) {
         say(
           "Jayvox",
           s.island
-            ? "Two knocks on the gunwale. I remember. Ready to go home?"
+            ? s.liv === waiting
+              ? "Livvox! Your grandfather hasn’t slept a night. Come, both of you. We’ll make for Raven’s Rest."
+              : "Two knocks on the gunwale. I remember. Ready to go home?"
             : trust < 50
               ? "Find yourself another boat."
               : trust < 70
@@ -856,7 +988,11 @@ export function passage(ctx) {
                   ? "I know what you did at Ashwick. Give me time."
                   : ctx.coin()
                     ? "I know that coin. For you I’ll row even on my day off. Keep it."
-                    : "Get in. And keep that sword sheathed.",
+                    : s.liv === captive
+                      ? "My brother still waits for Livvox. Watch the men teaching those boys. I’ll keep the boat ready."
+                      : s.liv === waiting
+                        ? "Livvox is waiting for us on the other shore. Let’s bring her back."
+                        : "There’s always room in this boat for you.",
           s.island
             ? "Passage to Raven’s Rest"
             : "Skarvik · " + trust + " village trust (85 needed)",
@@ -899,6 +1035,13 @@ export function passage(ctx) {
         grudge ? null : a.name,
         resident(i),
       );
+      if (!grudge && s.liv === captive)
+        panel.insertAdjacentHTML(
+          "beforeend",
+          i
+            ? "<p>“Those boys are still learning. The men teaching them burned Ashwick.”</p>"
+            : "<p>“They carry supper up those winding stairs each night. Just enough for one.”</p>",
+        );
       if (!grudge && !s.slain)
         panel.insertAdjacentHTML(
           "beforeend",
@@ -927,7 +1070,25 @@ export function passage(ctx) {
     resident,
     trustLabel,
     elder,
+    get location() {
+      if (towerDistance(player.x, player.z) < 8) return "High Keep";
+      return (
+        camps.find(([x, z]) => hypot(x - player.x, z - player.z) < 7)?.[2] ??
+        "Skarvik"
+      );
+    },
+    get height() {
+      return altitude(s);
+    },
+    get reuniting() {
+      return rescue.playing;
+    },
+    reunion(dt, t) {
+      return rescue.animate(s, dt, t);
+    },
     speaker(trust) {
+      if (focus?.liv)
+        return [rescue.liv, s.liv === captive ? 54 : 100, false, true];
       if (focus?.ferry && moored) return [ferryman, trust, false, true];
       const a = focus?.a;
       if (a && (a === widow || a === stenvox)) {
@@ -967,8 +1128,15 @@ export function passage(ctx) {
     },
     restore(data, elapsed) {
       elder.finish();
+      rescue.reset();
+      token.visible = false;
       clock = elapsed;
       s = { ...fresh(), ...structuredClone(data ?? {}) };
+      delete s.raid;
+      delete s.raiders;
+      delete s.crew;
+      bars.visible = !s.unlocked;
+      if (!s.island || data?.climb === undefined) s.climb = 0;
       // Pre-introduction saves may resume on the far shore or on the way home.
       if (!s.introduced && s.ride && !s.back) {
         s.ride = 0;
@@ -984,27 +1152,37 @@ export function passage(ctx) {
         a.z = a.homeZ;
         a.drop = a.hit = a.wind = a.anger = a.next = 0;
         a.hp = a.full;
+        if (a.rank) {
+          a.alert = 0;
+          endDrill(a);
+        }
         a.active = a.g.visible = false;
       }
       if (s.people)
         actors.forEach((a, i) => {
+          if (a.rank && s.people.length !== actors.length) return;
           const [x, z, hp, anger, drop] = s.people[i];
-          if (open(x, z)) {
+          if (open(x, z) && towerDistance(x, z) >= 6.35) {
             a.x = x;
             a.z = z;
           }
           a.hp = hp;
           a.anger = anger;
           a.drop = drop;
-          if (crew.includes(a) && hp > 0 && s.raid && s.raid + 10 <= clock)
-            a.next = -1;
         });
+      ctx.deeds.ranks(crew);
       if (s.island) {
-        player.x = open(s.x, s.z) ? s.x : dock;
-        player.z = open(s.x, s.z) ? s.z : -14;
+        const valid =
+          open(s.x, s.z) &&
+          stair(s, s.x, s.z) !== null &&
+          (data?.climb !== undefined || towerDistance(s.x, s.z) >= 6.35);
+        player.x = valid ? s.x : dock;
+        player.z = valid ? s.z : -14;
+        if (!valid) s.climb = 0;
       }
     },
     hide() {
+      rescue.reset();
       elder.g.visible = group.visible = boat.visible = false;
     },
   };

@@ -96,7 +96,7 @@ export function environment({
   const hemi = new T.HemisphereLight();
   scene.add(sky, hemi);
   const morningGlow = col(0xffcca4),
-    moonSky = col(0x83a4eb),
+    moonSky = col(0x95b9ea),
     moonShade = col(0x736693);
   const lamp = col(0xffeed1),
     updateLeaves = litter(scene, grove, ground);
@@ -123,10 +123,21 @@ export function environment({
     hands = new Set(),
     grounded = [],
     detail = [],
+    scenery = [],
     animals = scene.children.filter((g) => g.userData.footprint);
   scene.traverse((m) => {
+    if (m.userData.silhouette != null) {
+      if (!m.userData.silhouette) m.layers.set(1);
+      else {
+        m.computeBoundingSphere();
+        scenery.push(m);
+      }
+    }
     if (m.userData.grounded) grounded.push(m);
-    if (m.userData.detail) detail.push(m);
+    if (m.userData.detail) {
+      detail.push(m);
+      m.layers.set(1);
+    }
   });
   scene.traverse((m) => {
     if (m.material?.isMeshStandardMaterial) materials.add(m.material);
@@ -134,12 +145,14 @@ export function environment({
   view.traverse((m) => {
     if (m.material?.isMeshStandardMaterial) hands.add(m.material);
   });
+  camera.layers.enable(1);
+  vc.layers.enable(1);
   // An instanced contact patch supplements the directional shadows at the feet.
   const shade = new T.MeshBasicMaterial({
     transparent: true,
     depthWrite: false,
-    opacity: 0.44,
-    color: 0x1f1411,
+    opacity: 0.56,
+    color: 0x161922,
   });
   const mask = new Uint8Array(32 * 32 * 4);
   for (let i = 0; i < 32 * 32; i++) {
@@ -164,6 +177,7 @@ export function environment({
     104,
   );
   motes.frustumCulled = false;
+  motes.layers.set(1);
   scene.add(motes);
   const smoke = new T.InstancedMesh(
     new T.BoxGeometry(),
@@ -205,11 +219,11 @@ export function environment({
       lightFar: 240,
       lightMargin: 66,
       lightNear: 0.1,
-      shadowBias: -0.000075,
+      shadowBias: -0.000095,
     });
     csm.fade = true;
     for (const l of csm.lights) {
-      l.shadow.normalBias = 0.011;
+      l.shadow.normalBias = 0.018;
       l.shadow.radius = 1.8;
     }
     for (const m of materials) decorate(m, uniforms, csm);
@@ -221,7 +235,7 @@ export function environment({
       h = innerHeight,
       limit = [600000, 1200000, 2100000, 3400000][level];
     const ratio = min(
-      devicePixelRatio,
+      max(devicePixelRatio, level >= 2 ? 1.18 : 1),
       [1, 1.45, 1.75, 2][level],
       Math.sqrt(limit / (w * h)),
     );
@@ -244,6 +258,13 @@ export function environment({
       m.visible =
         m.boundingSphere.center.distanceTo(camera.position) <
         m.boundingSphere.radius + 24 + 12 * level;
+    // Beyond the shader's fade radius these instances have zero area.
+    for (const m of scenery) {
+      const sphere = m.boundingSphere;
+      const far = sphere.center.distanceTo(camera.position) > sphere.radius + 24 + 12 * level;
+      m.count = far ? m.userData.silhouette : m.instanceMatrix.count;
+      m.userData.visibleCount = m.count;
+    }
     const { daylight, warm, alt, dir } = weather(uniforms, t, h, lamp);
     const horizon = uniforms.horizon.value,
       wind = uniforms.wind.value;
@@ -252,29 +273,29 @@ export function environment({
       (0.54 + 0.42 * (1 - daylight) + 0.15 * uniforms.morning.value);
     scene.fog.color.copy(horizon);
     scene.fog.density =
-      [0.016, 0.0122, 0.0114, 0.0106][level] +
+      [0.0144, 0.0119, 0.0109, 0.0102][level] +
       0.00145 * warm +
-      0.0028 * smoothstep(x, 82, 165);
+      0.00145 * smoothstep(x, 82, 165);
     sky.position.copy(camera.position);
     driftClouds(clouds, wind, horizon, daylight, warm, dir, lamp);
     updateLeaves(t, wind, x, z, level);
     hemi.color
-      .setHex(0xb5d6fa)
-      .lerp(morningGlow, 0.55 * warm)
+      .setHex(0xabcff5)
+      .lerp(morningGlow, 0.29 * warm)
       .lerp(moonSky, 1 - daylight);
-    hemi.groundColor.setHex(0xb69a7c).lerp(moonShade, 1 - daylight);
+    hemi.groundColor.setHex(0xc39f80).lerp(moonShade, 1 - daylight);
     let inside = false;
     for (let [a, b] of hearths)
       if (Math.abs(x - a) < 2.6 && Math.abs(z - b) < 4) inside = true;
     indoor = T.MathUtils.damp(indoor, inside ? 1 : 0, 4, dt);
-    hemi.intensity = (0.81 + daylight * 1.01) * (1 - 0.49 * indoor);
+    hemi.intensity = (0.94 + daylight * 0.93) * (1 - 0.42 * indoor);
     if (nightstone) hemi.intensity += 0.62 * (1 - daylight);
-    uniforms.exposure.value = 0.86 + indoor * 0.29 + 0.25 * (1 - daylight);
+    uniforms.exposure.value = 0.84 + indoor * 0.22 + 0.22 * (1 - daylight);
     uniforms.lens.value = +lens;
     csm.lightDirection.copy(dir).negate();
     for (let l of csm.lights) {
       l.color.copy(lamp);
-      l.intensity = (0.99 + daylight * (2.26 + 0.95 * alt)) * (1 - 0.74 * warm);
+      l.intensity = (0.96 + daylight * (2.51 + 0.83 * alt)) * (1 - 0.56 * warm);
     }
     csm.update();
     updateFire(t, daylight);
@@ -348,6 +369,13 @@ export function environment({
           a.userData.footprint,
           a.userData.footprint,
         );
+    // Ground the trunks with the existing contact batch, including low quality.
+    for (const tree of grove) {
+      const dx = tree.x-x, dz = tree.z-z;
+      if (dx*dx+dz*dz>196 || tree.y<0) continue;
+      const w = (tree.birch ? 1.54 : 2.05)*(1-smoothstep(dx*dx+dz*dz,100,196));
+      shadow(tree.x,tree.z,w,w);
+    }
     for (let [a, b] of hearths) shadow(a, b, 7.9, 10.8);
     blobs.count = count;
     blobs.instanceMatrix.needsUpdate = true;
@@ -412,13 +440,19 @@ export function environment({
   }
   function render() {
     // The water surface is composited from depth, so the reflection camera never sees itself.
+    const rotation = uniforms.orientation.value.elements;
+    const half = uniforms.tanHalf.value;
+    // The lowest camera ray must point below the horizon to see the sea.
     const useMirror =
       level >= 2 &&
+      -rotation[7] < Math.abs(rotation[1]) * half.x + Math.abs(rotation[4]) * half.y &&
       (camera.position.x > -19 ||
         hypot(camera.position.x + 45, camera.position.z + 4) > 50);
     uniforms.hasMirror.value = +useMirror;
     if (useMirror) {
       mirror.copy(camera);
+      // Subpixel ground clutter and floating dust have no readable reflection.
+      mirror.layers.disable(1);
       mirror.position.y = -2.56 - camera.position.y;
       mirror.rotation.x = -camera.rotation.x;
       mirror.rotation.z = -camera.rotation.z;
@@ -426,7 +460,9 @@ export function environment({
       r.shadowMap.autoUpdate = false;
       r.setRenderTarget(reflected);
       r.clear();
+      for (const m of scenery) m.count = m.userData.silhouette;
       r.render(scene, mirror);
+      for (const m of scenery) m.count = m.userData.visibleCount;
       sky.position.copy(camera.position);
       r.shadowMap.autoUpdate = true;
     }

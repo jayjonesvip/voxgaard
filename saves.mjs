@@ -85,11 +85,14 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
     )
       return null;
     const p = s.passage;
+    // Livvox used to be the mourner's name. Carry her introduction over.
+    if(p?.liv===undefined&&s.met?.includes("Livvox"))
+      s.met=[...new Set(s.met.map(n=>n==="Livvox"?"Eirvox":n))];
     if (p !== undefined) {
       if (
         p?.people !== undefined &&
         (!Array.isArray(p.people) ||
-          p.people.length !== 18 ||
+          ![18,43].includes(p.people.length) ||
           p.people.some(
             (a) =>
               !Array.isArray(a) ||
@@ -120,9 +123,9 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         !list(p.gift, 2, -1, 1e10) ||
         !int(p.taken, 0, 31) ||
         !int(p.boss, 0, 1e6) ||
-        !num(p.raid) ||
-        !int(p.raiders, 0, 31) ||
-        !int(p.crew, 0, 5) ||
+        (p.liv!==undefined&&(!int(p.liv,0,3)||!int(p.herbs,-1,1e10)||
+         !num(p.climb,0,104)||typeof p.unlocked!=="boolean"||
+         (p.key!==null&&p.key!==true&&(!Array.isArray(p.key)||p.key.length!==2||!num(p.key[0],146,302)||!num(p.key[1],-84,84))))) ||
         !Array.isArray(p.respawn) ||
         p.respawn.length !== 5 ||
         !p.respawn.every((v) => num(v))

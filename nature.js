@@ -3,9 +3,9 @@ import { inDeepwood } from "./wilds.mjs";
 import { firShades, oldPine } from "./deepwood.js";
 const { sin, cos, PI, max, min, abs, floor, round } = Math;
 const conifers = [
-  [0x193f39, 0x214f42, 0x2d6048, 0x3a704f, 0x4a8054, 0x59895a],
-  [0x1b4142, 0x21534f, 0x28615b, 0x366e64, 0x447d6b, 0x548977],
-  [0x273f32, 0x345640, 0x416944, 0x4c7649, 0x608750, 0x759554],
+  [0x204742, 0x205745, 0x2e694e, 0x437c55, 0x5b9059, 0x86a657],
+  [0x183d41, 0x21534e, 0x2b685e, 0x398172, 0x539477, 0x78ab83],
+  [0x2d4834, 0x3b613d, 0x487846, 0x628e46, 0x7ba04b, 0x9cb357],
 ];
 const crowns = [
   [0x5b7b38, 0x729542, 0x95af4f, 0xafbc58],
@@ -68,7 +68,7 @@ export function trees({ ground, solid, box, rand, hallFloors = [] }) {
       grove.push({ x, y, z, h: bole, height: bole, seed, birch, cold, broken, color: colors[2] });
       return;
     }
-    const tilt = (seed - 0.5) * 0.45;
+    const tilt = (seed - 0.5) * 0.72;
     let height;
     if (birch) {
       height = h * 0.58;
@@ -99,16 +99,17 @@ export function trees({ ground, solid, box, rand, hallFloors = [] }) {
       leaf(x + tilt, y + h * 0.976, z, 1.41, 0.74, 1.25, colors[3]);
     } else {
       // Overlapping broad and narrow boughs, with shorter leeward tips.
-      const broad = (deep ? 0.39 : 0.31) + variety * 0.154;
+      const broad = (deep ? 0.39 : 0.354) + variety * 0.147;
+      const layered = !deep && variety > .28;
       height = deep ? max(3.46, h * 0.33) : max(2.51, h * (0.32 + seed * 0.095));
       const step = (h - height) / 5.25;
       for (let i = 0; i < 6; i++) {
         const a = i * 2.4 + variety * 6.28,
-          w = h * broad * (1 - i * 0.164) * (1 + 0.066 * sin(a));
+          w = h * broad * (1 - i * 0.16) * (1 + 0.066 * sin(a)) * (layered && i%2 ? .68 : 1);
         const v = y + height + step * i,
           c = colors[i],
           u = x + (tilt * i) / 5;
-        const thick = max(0.51, step * 1.21);
+        const thick = max(0.46,step*(layered ? 1.02 : 1.14));
         leaf(u, v, z, w, thick, w * 0.615, c);
         leaf(
           u,
@@ -119,9 +120,10 @@ export function trees({ ground, solid, box, rand, hallFloors = [] }) {
           w,
           colors[min(5, i + (i % 2))],
         );
-        if (i < 4) {
-          const dx = cos(a) * w * 0.397,
-            dz = sin(a) * w * 0.397;
+        if (i < 4 && (!layered || i%2===0)) {
+          const dx = cos(a) * w * 0.445,
+            dz = sin(a) * w * 0.445;
+          if(layered)leaf(u-dx,v-.15*thick,z-dz,w*.33,thick*.66,w*.32,colors[i+1]);
           leaf(
             u + dx,
             v - thick * 0.21,
@@ -192,8 +194,8 @@ export function groundCover({
   size,
   depth,
 }) {
-  const flower = [0xe8aa30, 0xe8ab63, 0xf4e5be, 0xc95841, 0x8975be, 0xceb3dd];
-  const sward = [0x6b8c47, 0x597e49, 0x849d42, 0x9ea850, 0x99ac57];
+  const flower = [0xecaa32,0xffb557,0xfff0cd,0xcb513d,0x786cb0,0xb4a2d4];
+  const sward = [0x62914a,0x487953,0x85a749,0xb1b95f,0x92b354];
   const rocks = [0x75777a, 0x858880, 0x77766d, 0x928979];
   const wild = (x, z) =>
     styles[idx(round(x), round(z))] === turf && can(x, z, 0.14);
@@ -201,11 +203,12 @@ export function groundCover({
     !hallFloors.some(([a, b]) => abs(x - a) < 3.6 && abs(z - b) < 4.88) &&
     !(x > 4 && abs(z + 14) < 1.55);
   function blade(x, y, z, h, color, tilt = 0) {
-    box(x, y + h * 0.44, z, 0.05, h, 0.066, color, tilt, 0, 1, 1);
+    box(x, y + h * 0.44, z, 0.075, h, 0.057, color, tilt, tilt*1.7, 1, 1);
   }
   function floret(x, y, z, h, c) {
     blade(x, y, z, h, 0x52743a);
-    box(x, y + h, z, 0.14, 0.107, 0.148, c, 0, 0, 1, 2);
+    box(x,y+h,z,.18,.086,.105,c,0,0,1,2);
+    box(x,y+h+.013,z,.096,.084,.186,c,0,0,1,2);
     box(x, y + h + 0.051, z, 0.075, 0.056, 0.075, 0xf4c450, 0, 0, 1, 2);
   }
   function mushroom(x, y, z, h, c) {
@@ -224,7 +227,7 @@ export function groundCover({
       const patch = scatter(floor(x / 4), floor(z / 4), 81);
       const shore = style === sand;
       if (
-        seed > (shore ? 0.34 : 0.092 + patch * patch * 0.319) ||
+        seed > (shore ? 0.34 : 0.055 + patch * patch * 0.407) ||
         !spare(x, z) ||
         (!shore && !can(x, z, 0.24))
       )
@@ -287,13 +290,13 @@ export function groundCover({
           const u = x + sin(a) * r,
             v = z + cos(a) * r;
           if (inDeepwood(x,z)) blade(u, y, v, h * 0.82, i % 2 ? 0x536339 : 0x787442, sin(a) * 0.53);
-          else if (i < 2 && n < 0.177) floret(u, y, v, h + 0.08, species);
+          else if (i < 3 && n < 0.20) floret(u, y, v, h + 0.08, species);
           else blade(u, y, v, h, sward[i], sin(a) * 0.38);
         }
       } else if (n < 0.63 && !yard) {
         for (let i = 0; i < 4; i++) {
-          const u = x + 0.22 * i - 0.31,
-            v = z + 0.169 * sin(i * 2.4),
+          const u = x + .258 * cos(i*2+m*6),
+            v = z + 0.232 * sin(i * 2.4+m*6),
             s = 0.385 - 0.071 * i;
           box(u, y + 0.24 * s, v, s, 0.56 * s, s * 0.95, rocks[i]);
           if (wet > 0.25 && i < 2)
@@ -309,7 +312,7 @@ export function groundCover({
             s,
             s * 0.98,
             s * 0.91,
-            [0x638644, 0x557949, 0x466545, 0x719349, 0x86a850][i],
+            [0x729543, 0x54834b, 0x336548, 0x628848, 0x8fae59][i],
             0,
             0,
             1,

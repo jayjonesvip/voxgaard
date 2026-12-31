@@ -2,7 +2,7 @@ import { figure } from "./models.mjs";
 import { human } from "./skarvik-models";
 const { sin, cos, abs, hypot, atan2, min, max } = Math;
 import { graveX as cx, graveZ as cz } from "./layout.mjs";
-const name = "Livvox",
+const name = "Eirvox",
   description = "Woman in black";
 
 function mourningDress() {

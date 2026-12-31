@@ -94,7 +94,18 @@ sections.push(
 );
 const ids = (list) => list.flatMap(([, , rows]) => rows.map(([k]) => k));
 const earlier = ids(sections);
-const keys = new Set([...earlier, ...ids(sagas)]);
+sections.push([
+  "Skarvik",
+  "blade",
+  [
+    ["waters", "Into Enemy Waters · Enter a training yard"],
+    ["ranks", "Breaking Ranks · Defeat five instructors"],
+    ["silence", "Silence the Yard · Defeat the garrison"],
+    ["above", "Above the Mist · Climb High Keep"],
+    ["kin", "Blood of Vox · Bring Livvox home"],
+  ],
+]);
+const keys = new Set([...ids(sections), ...ids(sagas)]);
 export const validDeeds = (rows) =>
   rows === undefined ||
   (Array.isArray(rows) &&
@@ -117,8 +128,19 @@ export function earnedPreviousTitle(state) {
       state.deeds.includes(key),
   );
 }
-const milestones = [10, 15, 20, 30, 40, 45, 50, 60];
+const quarters = [1, 2, 3, 4].map((i) => Math.ceil((keys.size * i) / 4));
+const milestones = [
+  ...new Set([...quarters, ...playerTitles.map((_, i) => (i + 1) * 10)]),
+].sort((a, b) => a - b);
 export function journal(changed) {
+  let instructors = 0,
+    fallen = 0;
+  function ranks(crew) {
+    instructors = crew.filter((a) => a.master && !a.hp).length;
+    fallen = crew.filter((a) => !a.hp).length;
+    if (instructors >= 5) mark("ranks");
+    if (fallen === 30) mark("silence");
+  }
   let legacy = false,
     met = 0,
     level = 1;
@@ -140,9 +162,13 @@ export function journal(changed) {
       );
     }
     const saga =
-      k === "complete" && home
-        ? [statusOf(home.built).count, projects.length]
-        : stats.progress(k);
+      k === "ranks"
+        ? [Math.min(instructors, 5), 5]
+        : k === "silence"
+          ? [fallen, 30]
+          : k === "complete" && home
+            ? [statusOf(home.built).count, projects.length]
+            : stats.progress(k);
     const target = saga
       ? saga[1]
       : k === "faces"
@@ -197,13 +223,13 @@ export function journal(changed) {
     const newTitle =
       !legacy && count % 10 === 0 ? playerTitles[count / 10 - 1] : "";
     const final = count === keys.size;
-    if (!newTitle && count % 15) return;
+    if (!newTitle && !quarters.includes(count)) return;
     remaining = final ? 4 : 2.7;
     banner.innerHTML =
       "<strong>" +
       (newTitle || "Deeds") +
       "</strong><span>" +
-      (count % 15 === 0
+      (quarters.includes(count)
         ? Math.round((100 * count) / keys.size) + "% complete"
         : count + " deeds") +
       (newTitle ? " · Title earned" : "") +
@@ -308,6 +334,7 @@ export function journal(changed) {
   }
   return {
     stats,
+    ranks,
     mark,
     has: (k) => done.has(k),
     get legacy() {

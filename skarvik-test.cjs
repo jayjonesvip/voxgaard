@@ -63,11 +63,78 @@ window.extra=()=>{
  sea.tick(.1,t+j/10,at,hourAt(at),level,yaw,pitch);
  if(j%250===0)audit.push(sea.actors.slice(0,2).map(a=>[a.job,Math.round(a.x),Math.round(a.z)]));
  if(j===676){
- const party=sea.actors.slice(13).filter(a=>a.active);check(party.length>=3&&party.length<=5,"crew");
+ const party=sea.actors.slice(13);check(party.length===30&&[1,10].every(l=>party.filter(a=>a.rank.level===l).length===15),"garrison");
  check(party.every(a=>sea.open(a.x,a.z)),"landing on obstacle")
  }
  }
  enterGame(base);return audit;
+};
+window.rescueTest=()=>{
+ const base=snapshot();
+ const roster=sea.actors.slice(13);
+ const legacy=structuredClone(base);
+ legacy.passage.people.length=18;delete legacy.passage.liv;
+ legacy.met.push("Livvox");
+ enterGame(store.parse(JSON.stringify(legacy)));
+ check(people.has("Eirvox")&&!people.has("Livvox")&&roster.every(a=>a.hp===a.full),"old names and garrison");
+ enterGame(base);
+ const cleared=structuredClone(base);
+ cleared.passage.people.slice(13).forEach(a=>{a[2]=0});
+ cleared.passage.unlocked=true;
+ enterGame(store.parse(JSON.stringify(cleared)));
+ stage(179,-4,0,15);advance(3);reload();
+ check(deeds.has("ranks")&&deeds.has("silence")&&roster.every(a=>!a.active&&!a.hp),"garrison and deeds stay cleared");
+ enterGame(base);
+ const guard=roster.find(a=>a.yard===4&&a.master&&a.col===0);
+ stage(guard.x,guard.z-2,Math.PI,11);
+ check(deeds.has("waters")&&guard.alert&&!roster.some(a=>a.alert&&a.yard!==4),"local alert");
+ check(sea.hit(yaw,43,pitch)&&guard.hp===guard.full-43,"wound");
+ const injury=guard.hp;reload();check(guard.hp===injury,"wound after reload");
+ const death=snapshot();death.hp=0;
+ enterGame(store.parse(JSON.stringify(death)));
+ check(!sea.state.island&&guard.hp===injury,"injury after death");
+ sea.state.island=true;
+ stage(guard.x,guard.z-2,Math.PI,11);
+ check(sea.hit(yaw,500,pitch)&&!guard.hp&&Array.isArray(sea.state.key),"guaranteed drop");
+ reload();check(!guard.hp&&Array.isArray(sea.state.key),"drop persisted");
+ const dropped=[...sea.state.key];
+ const bad=snapshot();bad.passage.key=[999,0];check(!store.parse(JSON.stringify(bad)),"invalid drop");
+ bad.passage.key=null;bad.passage.climb=105;check(!store.parse(JSON.stringify(bad)),"invalid floor");
+ const go=(x,z)=>{
+   const n=Math.ceil(Math.hypot(player.x-x,player.z-z)/.07);
+   for(let i=n;i>0;i--)sea.move(player,(x-player.x)/i,(z-player.z)/i);
+   check(Math.hypot(player.x-x,player.z-z)<.001,"blocked at "+[player.x,player.z,sea.state.climb,x,z]);
+ };
+ stage(250,-33,0,11);
+ const arc=i=>go(250+3.45*Math.sin(i*Math.PI/16),-41+3.45*Math.cos(i*Math.PI/16));
+ for(let i=0;i<=104;i++){
+  arc(i);
+  if(i===57){reload();check(Math.abs(sea.height-57*.18)<.01,"stairs reload")}
+ }
+ go(253.44,-41.9);go(250,-41.9);update(0);
+ check(deeds.has("above")&&sea.focus?.gate,"summit");
+ interact();check(!sea.state.unlocked&&$("panel").textContent.includes("hold fast"),"locked");close();
+ for(let i=0;i<20;i++)sea.move(player,0,-.07);
+ check(player.z>-42.5,"bars block entry");
+ const locked=snapshot();
+ go(250,-41.9);go(253.44,-41.9);
+ for(let i=104;i>=0;i--)arc(i);
+ go(250,-33);check(!sea.height,"descended");
+ stage(...dropped,0,11);
+ check(sea.state.key===true,"pickup");reload();check(sea.state.key===true,"held");
+ // Revisit the same landing with the collected item.
+ Object.assign(player,{x:locked.passage.x,z:locked.passage.z});sea.state.climb=104;yaw=0;update(0);
+ interact();check(sea.state.unlocked&&!sea.state.key,"opened");reload();
+ go(250,-43.38);update(0);
+ check(sea.focus?.liv&&sea.speaker(85),"first meeting");
+ interact();check($("panel").textContent.includes("I’m Livvox"),"introduction");$("panel").querySelector("button").click();
+ check(sea.state.liv===1,"freed");reload();
+ stage(152,-14,0,15);interact();$("panel").querySelector("button").click();advance(160);reload();advance(248);
+ check(!sea.state.island&&sea.state.liv===2,"passenger");
+ stage(48,-88,0,17);check(sea.reuniting&&!view.visible,"reunion started");advance(73);reload();advance(155);
+ check(!sea.reuniting&&view.visible&&sea.state.liv===3&&deeds.has("kin"),"reunion finished");reload();
+ check(sea.state.liv===3&&!sea.reuniting&&!guard.hp,"permanent reunion and kills");
+ enterGame(base);
 };
 window.sceneAt=stage;
 window.liveElder=()=>{
@@ -105,7 +172,7 @@ window.walkable=()=>{
  const seen=new Set(["152,-14"]),queue=[[152,-14]];
  for(const [x,z] of queue)for(const [u,v] of [[x+1,z],[x-1,z],[x,z+1],[x,z-1]]){
  const id=u+","+v;if(!seen.has(id)&&sea.open(u,v)&&Math.abs(ground(u,v)-ground(x,z))<=.5){queue.push([u,v]);seen.add(id)}}
- return [seen.size,[[195,-18],[240,25],[213,40],[233,-58],[260,-21],[192,27],[219,4]].map(q=>seen.has(q.join(",")))]
+ return [seen.size,[[195,-18],[240,25],[213,40],[233,-58],[260,-21],[192,27],[219,4],[250,-34],[179,-4],[193,7],[224,19],[260,-10],[249,-25]].map(q=>seen.has(q.join(",")))]
 };
 `;
 (async () => {
@@ -201,6 +268,7 @@ window.walkable=()=>{
     const route = await p.evaluate(() => walkable());
     console.log(route);
     console.log(await p.evaluate(() => extra()));
+    await p.evaluate(()=>rescueTest());
     await p.evaluate(() => visit());
     await shot("croft");
     await p.evaluate(() => sceneAt(219, 4, 0, 14));
@@ -222,7 +290,7 @@ window.walkable=()=>{
     assert(route[1].every(Boolean));
     assert(east.every((a) => a[3] && a[4] >= 0));
     console.log(
-      "Crossing, trust, saves, island, Draugr, gratitude and return passed",
+      "Crossing, trust, saves, island, Draugr, garrison and rescue passed",
     );
   } finally {
     await b.close();

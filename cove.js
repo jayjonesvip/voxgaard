@@ -367,7 +367,7 @@ export function keeper({ scene, mesh, player }) {
   }
   return {
     tick,
-    g,
+    g, parts, neck, pipe, smoke, face:man.face,
     respond,
     finish,
     paint,

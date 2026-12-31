@@ -5,20 +5,20 @@ const { smoothstep } = T.MathUtils;
 // Sky, horizon and direct light sampled from the existing 24-hour clock.
 // The first and last samples match, including at midnight on a saved game.
 const stops = [
-  [0, 0x08142e, 0x334967, 0xa5bcf2],
+  [0, 0x091531, 0x416182, 0xa9c6ee],
   [4.4, 0x101e3e, 0x455578, 0x9ebce6],
   [5.45, 0x343f77, 0xb17480, 0xd6a0a2],
   [6.12, 0x6876ae, 0xffb077, 0xff9252],
   [7.25, 0x4a8bba, 0xf6ca96, 0xffc286],
-  [9, 0x297bb3, 0xb2d4df, 0xffe3bc],
-  [12.7, 0x186ba9, 0xa5cfdf, 0xfff0d6],
-  [15.45, 0x297ab3, 0xc1d3d5, 0xffdeae],
-  [17.1, 0x586ba6, 0xffbf81, 0xffac63],
-  [17.96, 0x574888, 0xff8353, 0xff884c],
-  [18.54, 0x343670, 0xbf6374, 0xcc90a3],
+  [9, 0x1c6096, 0xa8dbdf, 0xffdfad],
+  [12.7, 0x11558f, 0x91d5df, 0xffefcf],
+  [15.45, 0x23598b, 0xb3d8e0, 0xffdfae],
+  [17.1, 0x465f91, 0xffbe84, 0xffad60],
+  [17.96, 0x43497d, 0xff915a, 0xff914d],
+  [18.54, 0x303c6d, 0xbe7963, 0xb3a2bc],
   [19.36, 0x172657, 0x635e91, 0x99b9f8],
   [20.92, 0x0a1739, 0x385679, 0x96b4f0],
-  [24, 0x08142e, 0x334967, 0xa5bcf2],
+  [24, 0x091531, 0x416182, 0xa9c6ee],
 ].map(([hour, ...colors]) => [hour, ...colors.map((c) => new T.Color(c))]);
 export function weather(uniforms, t, h, lamp) {
   let k = 1;
@@ -147,22 +147,31 @@ export function litter(scene, grove, ground) {
 // Reuse the seeded cloud clusters, divided by height and lifted above the pass.
 export function cloudBanks(clusters, mesh, scene) {
   const groups = [[], []];
-  for (const [i, b] of clusters.entries()) {
-    const layer = floor(i / 6) % 2;
-    b[0] = b[0] * 1.44 - 32;
-    b[1] = 35 + (b[1] - 16) * 0.62 + layer * 13;
-    b[2] = b[2] * 1.52 - 15;
-    const n = scatter(floor(i / 6), 9),
-      k = i % 6;
-    // Break up the straight banks into overlapping shelves and sunlit tops.
-    b[0] += 5 * sin(k * 1.8 + n * 4);
-    b[2] += 4.5 * cos(k * 0.95 + n * 6);
-    b[1] += k === 2 || k === 4 ? 1.35 + n : 0;
-    b[3] *= (layer ? 1.36 : 1) * (0.55 + n * 0.74);
-    b[5] *= layer ? 1.24 : 1;
-    b[4] *= 0.7 + 0.36 * n;
-    b[9] = 0.74 + 0.29 * (k === 2 || k === 4 ? 1 : n * 0.56);
-    groups[layer].push(b);
+  // Build each cloud around a broad shaded shelf. The brighter stepped
+  // lobes share its drift, so the silhouette stays intact as the wind turns.
+  for (let i = 0; i < clusters.length; i += 6) {
+    const [x, y, z] = clusters[i];
+    const id = i / 6, layer = id % 2, seed = scatter(id, 9);
+    const size = (0.76 + seed * 0.64) * (layer ? 0.76 : 1);
+    const height = 23 + (y - 16) * 0.81 + layer * 15;
+    const cx = x * 1.68 - 25, cz = z * 1.73 - 3;
+    const flip = scatter(id, 4) > 0.5 ? -1 : 1;
+    const lift = size * (layer ? 0.48 : 0.84 + scatter(id, 7) * 0.76);
+    const add = (dx, dy, dz, w, h, d, shade) => groups[layer].push([
+      cx + dx * size * flip, height + dy * lift, cz + dz * size,
+      w * size, h * lift, d * size, 0xfffbf1, 0, 0, shade,
+    ]);
+    add(0, 0, 0, 20 + seed * 6, 1.57, 8, 0.83);
+    add(1, 1.3, -0.8, 13.4, 2.9, 10.24, 0.91);
+    add(-5, 1.96, 1.56, 8.19, 3.7, 7.7, 0.98);
+    if (seed > 0.3) {
+      add(2, 3.63, -0.28, 9.54, 4.13, 8.2, 1.03);
+      add(3.8, 5.47, -0.84, 5.9, 1.4 + seed * 3, 6.53, 1.11);
+      add(7, 2.55, 1.79, 5.27, 3.84, 6.1, 1.01);
+    }
+    add(10, 0.76, 0.88, 9.61, 2.4, 5.68, 0.94);
+    if (seed > 0.54) add(-13, -0.21, 2, 6.7, 1.02, 3.88, 0.88);
+    if (layer) add(19, -0.25, 3, 8.3, 0.94, 4.6, 0.86);
   }
   // These banks never cast shadows. Shade per vertex and wrap at a
   // distance where each shelf has completely faded into the sky.
@@ -185,9 +194,12 @@ export function cloudBanks(clusters, mesh, scene) {
         vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
         vec2 delta=mod(center.xz+offset-cameraPosition.xz+160.,320.)-160.;
         p.xz+=delta+cameraPosition.xz-center.xz;
-        float bright=.32+.46*max(0.,dot(normal,direction))+.47*position.y;
-        vec3 c=(base+light*bright)*instanceColor;
-        cloud=vec4(c,1.-smoothstep(92.,148.,length(delta)));
+        float lit=max(0.,dot(normal,direction));
+        float bright=.35+.64*lit+.41*position.y+.16*normal.y;
+        float rim=pow(max(0.,dot(normalize(p-cameraPosition),direction)),6.);
+        vec3 c=(base*(vec3(.76,.9,1.04)+.14*normal.y)+light*(bright+.58*rim))*instanceColor;
+        float fade=1.-smoothstep(84.,146.,length(delta));
+        cloud=vec4(mix(base,c,fade),smoothstep(0.,.34,fade));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
       fragmentShader: `varying vec4 cloud;void main(){if(cloud.a<.001)discard;gl_FragColor=cloud;}`,
@@ -207,9 +219,9 @@ export function driftClouds(clouds, wind, horizon, daylight, warm, dir, lamp) {
     u.direction.value.copy(dir);
     u.base.value
       .copy(horizon)
-      .multiplyScalar(0.56 + 0.23 * warm + 0.13 * daylight);
+      .multiplyScalar(0.52 + 0.2 * warm + 0.16 * daylight);
     u.light.value
       .copy(lamp)
-      .multiplyScalar(0.044 + daylight * 0.81 + warm * 0.26);
+      .multiplyScalar(0.039 + daylight * 1.24 + warm * 0.42);
   }
 }

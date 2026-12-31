@@ -87,7 +87,7 @@ window.completeJournal=()=>{
  check(deeds.title()&&!deeds.has("catch")&&!deeds.has("harvest"),"old legend retained without invented collections");
  enterGame({...initial,deeds:prior.deeds,legacyLegend:false});
  check(!deeds.title().includes("Legend of Voxgaard"),"new title needs both collections");
- const almost={...initial,deeds:keys.filter(k=>k!=="return"),legacyLegend:false};
+ const almost={...initial,deeds:oldKeys.filter(k=>k!=="return"),legacyLegend:false};
  enterGame(store.parse(JSON.stringify(almost)));
  check(!deeds.title().includes("Legend of Voxgaard"),"current journal needs a return");
  almost.deeds=oldKeys.filter(k=>k!=="return");
@@ -104,14 +104,14 @@ window.completeJournal=()=>{
    deeds.celebrate(.01,true,banner,chime);
    check(banner.hidden,"reward priority");
    deeds.celebrate(.01,false,banner,chime);
-   const step=[10,15,20,30,40,45,50,60].includes(i);
+   const step=[10,17,20,30,33,40,49,50,60,65].includes(i);
    check(banner.hidden===!step,"milestone "+i);
    if(step){
-     if(i%15===0)check(banner.textContent.includes(i*100/60+"%"),"percentage");
+     if([17,33,49,65].includes(i))check(banner.textContent.includes(Math.round(i*100/65)+"%"),"percentage");
      if(i%10===0)check(banner.textContent.includes(titles[i/10-1])&&deeds.title().includes(titles[i/10-1]),"title "+i);
-     check(bells.length===(i===60?3:2),"bell "+i);
+     check(bells.length===(i===65?3:2),"bell "+i);
      bells.length=0;
-     if(i===60)break;
+     if(i===65)break;
      deeds.celebrate(5,false,banner,chime);
      deeds.mark(keys[i-1]);
      deeds.celebrate(.01,false,banner,chime);
@@ -193,8 +193,8 @@ window.campScene=()=>{
     await p.evaluate(() => journalTest());
     await p.tap("#pause");
     await p.screenshot({ path: "views/deeds-pause.png" });
-    await p.getByRole("button", { name: "Deeds 18%" }).tap();
-    assert.equal(await p.locator("[data-deed]").count(), 60);
+    await p.getByRole("button", { name: "Deeds 17%" }).tap();
+    assert.equal(await p.locator("[data-deed]").count(), 65);
     assert.equal(await p.locator("[data-deed].earned").count(), 11);
     await p.screenshot({ path: "views/deeds-top.png" });
     await p.locator("[data-deed=draugr]").scrollIntoViewIfNeeded();
@@ -215,7 +215,7 @@ window.campScene=()=>{
     );
     await p.screenshot({ path: "views/deeds-legend-pause.png" });
     await p.getByRole("button", { name: "Deeds 100%" }).tap();
-    assert.equal(await p.locator(".finished").count(), 11);
+    assert.equal(await p.locator(".finished").count(), 12);
     assert.equal(await p.locator(".legendTitle").count(), 1);
     await p.screenshot({ path: "views/deeds-legend.png" });
     await p.getByText("Back to pause").tap();

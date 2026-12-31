@@ -1,3 +1,5 @@
+import { camps, yards } from "./training";
+import { towerDistance, towerX, towerZ } from "./watch";
 import { addPlayerPin } from "./atlas";
 import * as T from "three";
 import { terrain, scatter } from "./terrain";
@@ -10,6 +12,8 @@ const size = 156,
   z0 = -84,
   idx = (x, z) => x - x0 + (z - z0) * size;
 const sites = [
+  ...camps.map(([x, z]) => [x, z, 8]),
+  [towerX, towerZ, 14],
   [195, -20, 12],
   [240, 24, 11],
   [213, 45, 12],
@@ -19,6 +23,10 @@ const sites = [
   [174, -14, 9],
 ];
 const paths = [
+  [249, -25, towerX, towerZ],
+  [179, -14, 179, -4],
+  [193, 7, 224, 19],
+  [224, 19, 240, 24],
   [160, -14, 195, -14],
   [195, -14, 192, 30],
   [192, 30, 213, 45],
@@ -103,6 +111,8 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
           max(0, 14 - hypot(x - 251, z + 48) * 0.6),
       );
       if (lake < 0) y = lake * 0.8;
+      const radius = towerDistance(x, z);
+      if (radius < 14 && edge >= 0) y = min(3, max(0, (14 - radius) * 0.48));
       if (x < 182 && abs(z + 14) < 3) y = x < 163 ? -2 : 0;
       h[i] = max(-16, floor(y * 2));
       if (h[i] >= 0) area++;
@@ -146,6 +156,7 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
     log = 0x94603a,
     dark = 0x4b3126,
     stone = 0x535d65;
+  yards(box, wall, fire);
   for (let i = 0; i < 26; i++) {
     const x = 151 + i * 0.5;
     box(x, -0.06, -14, 0.48, 0.22, 2.7, i % 3 ? log : wood);
@@ -401,6 +412,7 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
         y < 0 ||
         y > 1 ||
         path(x, z) < 1.6 ||
+        camps.some(([u, v]) => hypot(x - u, z - v) < 5.6) ||
         !can(x, z, 0.19) ||
         r > 0.23 ||
         (abs(z + 14) < 1.8 && x < 174)
@@ -460,19 +472,19 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
             const H = 4 + scatter(x, z, 11) * 6;
             wall(x, y + H * 0.31, z, 0.5, H * 0.65, 0.5, dark);
             for (let i = 0; i < 4; i++) {
-              const w = H * (0.44 - 0.092 * i);
+              const w = H * (0.43 - 0.094 * i) * (0.91 + scatter(x, z, 47) * 0.25);
               box(
-                x,
+                x + w * 0.071 * cos(z + i * 2),
                 y + H * (0.45 + 0.169 * i),
-                z,
+                z + w * 0.075 * sin(x + i * 2),
                 w,
                 H * 0.23,
-                w,
-                i % 2 ? 0x235148 : 0x306052,
+                w * (0.89 + 0.16 * scatter(x, z, 15)),
+                [0x244f47, 0x2d6250, 0x407451, 0x618441][i],
                 0,
                 0,
-                1,
-                2,
+                0.93 + 0.14 * scatter(x, z, 20),
+                3,
               );
             }
           } else if (r > 0.68) {
@@ -503,12 +515,16 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
   for (let k = 0; k < h.length; k++) {
     const x = (k % size) + x0,
       z = floor(k / size) + z0;
-    if (!can(x, z, 0.36)) continue;
+    if (!can(x, z, 0.36) || towerDistance(x, z) < 6.35) continue;
     for (let i = 0; i < 4; i++) {
       const n = k + offsets[i],
         u = (n % size) + x0,
         v = floor(n / size) + z0;
-      if (can(u, v, 0.36) && abs(ground(x, z) - ground(u, v)) <= 0.5)
+      if (
+        towerDistance(u, v) >= 6.35 &&
+        can(u, v, 0.36) &&
+        abs(ground(x, z) - ground(u, v)) <= 0.5
+      )
         links[k] |= 1 << i;
     }
   }
@@ -588,6 +604,14 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
     c.font = "16px Barlow";
     c.fillText("20 m", 375, 480);
     c.fillRect(371, 486, 60, 2);
+    // Tint the five fenced clearings without adding objectives to the map.
+    for (const [x, z] of camps) {
+      const [u, v] = at(x, z);
+      c.fillStyle = "#7c352fa8";
+      c.fillRect(u - 14, v - 10, 28, 20);
+      c.strokeStyle = "#cc9967";
+      c.strokeRect(u - 14, v - 10, 28, 20);
+    }
     c.font = "bold 20px Barlow";
     c.textAlign = "center";
     c.lineWidth = 4;
@@ -595,13 +619,22 @@ export function highland({ bedPair, scene, mesh, mat, fire, hearths, coasts }) {
     c.fillStyle = "#fff1c8";
     for (const [x, z, s] of [
       [166, -17, "Pier"],
+      [towerX, towerZ, "High Keep"],
+      ...camps.map(([x, z, name], i) => [
+        x + (i === 4 ? -6 : 0),
+        z + (i === 3 ? -2 : i === 4 ? -1 : 2),
+        name,
+      ]),
       [195, -20, "Croft"],
-      [240, 24, "Watchtower"],
+      [242, 27, "Watchtower"],
       [213, 45, "Barrows"],
       [192, 26, "Ruins"],
-      [260, -22, "Hall"],
-      [233, -47, "Sea cave"],
+      [264, -19, "Hall"],
+      [230, -50, "Sea cave"],
     ]) {
+      c.fillStyle = camps.some(([, , name]) => name === s)
+        ? "#ffcd89"
+        : "#fff1c8";
       c.strokeText(s, ...at(x, z));
       c.fillText(s, ...at(x, z));
     }

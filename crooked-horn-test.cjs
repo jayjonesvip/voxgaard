@@ -89,7 +89,7 @@ window.exercise=()=>{
  // Freeze the original IDs. New deeds can be inserted anywhere in the journal.
  const oldJournal=["town0","town1","town2","town3","town4","viking","raid","troll","wolf","bear","rat","snake","fish","crate","trust","home","sleep","barley","creel","complete","sword","shield","armor","stones","island","draugr"];
  enterGame({...oldSave,deeds:oldJournal});check(deeds.title(),"legacy title");load();check(deeds.title(),"title retained");
- visit(0,0,10);people.meet("Livvox");people.meet("Voxulf");menu("deeds");
+ visit(0,0,10);people.meet("Eirvox");people.meet("Voxulf");menu("deeds");
  const row=document.querySelector("[data-deed=faces]");
  check(row.textContent.includes("1 / 22")&&deeds.has("lv10")&&!deeds.has("lv20"),"friendly introductions");
  row.scrollIntoView({block:"center"});

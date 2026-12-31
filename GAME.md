@@ -2,7 +2,7 @@
 
 Open Voxgaard.html or index.html in a browser with WebGL 2. All game assets are embedded. Choose New Game the first time. The clock starts when you move, strike or guard. Use Pause to mute the sound or adjust graphics.
 
-Choose **Pause → Deeds** for 60 optional deeds. **Island** holds the original 40, **Sagas** holds the 20 new ones, and **Titles** shows the badges you have earned. Every deed is open from the start. Use the chevrons on Old Wisdom, The Long Road and Keeper of the Cut Rope to see what remains. Your progress travels with saves and backups. New Game clears it.
+Choose **Pause → Deeds** for 65 optional deeds. **Island** holds the original 40 and five Skarvik deeds, **Sagas** holds 20 challenges, and **Titles** shows the badges you have earned. Every deed is open from the start. Use the chevrons on Old Wisdom, The Long Road and Keeper of the Cut Rope to see what remains. Your progress travels with saves and backups. New Game clears it.
 
 Every 10 deeds unlocks a title. Your highest title appears in Pause and Deeds. Banners and chimes celebrate new titles and 25%, 50%, 75% and 100% completion. A title and percentage earned together share one banner. Existing Legends keep their title when the journal grows.
 
@@ -59,7 +59,11 @@ The pier east of Raven’s Rest is Jayvox’s mooring. He fishes while waiting a
 
 Skarvik has 12,795 square metres of land. Open Island map from Pause for a local relief map. The map has no objectives. Until introductions, the island trust display uses W for the widow and crossed swords for the warrior. It then uses R for Ragnavox and S for Stenvox. Inventory shows both names, scores and mainland trust. The widow and the warrior remember Ashwick differently. They have daily routines and may leave food, retreat from danger or refuse company.
 
-Protecting the croft and tower from wolves and rats, sharing bread and fighting the Jarl’s landing parties earn personal trust. Stealing fish, smashing crates, striking the residents or searching graves costs trust. The residents forgive a blow at dawn but remember changes to their scores. A barrow vambrace adds five percentage points of damage reduction. A white stag sometimes appears at first light.
+Skarvik’s five training grounds hold fifteen level 10 instructors and fifteen level 1 recruits. They drill, eat, spar and stand guard. Watch from a distance before moving in. Each yard responds locally, and defeated Vikings stay down. Surviving Vikings keep their wounds across crossings, deaths and saved games. The ferry is always available for a retreat.
+
+Torvox’s granddaughter Livvox disappeared while gathering herbs. Listen to what the people of Skarvik have heard near High Keep. You can bring her home without clearing the entire garrison. After a rescue, travel back with Jayvox and visit the fire in Ember Cove.
+
+Protecting the croft and tower from wolves and rats, sharing bread and fighting the garrison earn personal trust. Stealing fish, smashing crates, striking the residents or searching graves costs trust. The residents forgive a blow at dawn but remember changes to their scores. A barrow vambrace adds five percentage points of damage reduction. A white stag sometimes appears at first light.
 
 The Draugr stirs near the southern stones between midnight and 03:00. Its defeat permanently quiets the barrows, clears grudges and gives both residents 100 trust. They’ll talk and offer supplies. They still react to later mistreatment. The encounter is optional.
 

@@ -28,10 +28,10 @@ window.auditBarrows=()=>{
  delete old.mourner;
  const fixed=store.parse(JSON.stringify(old));
  check(fixed&&can(fixed.x,fixed.z)&&can(fixed.drops[0].x,fixed.drops[0].z,.05),"migrate");
- check(!$("talk").hidden&&!$("talk").textContent.includes("Livvox")&&$("shop").hidden,"stranger");
- trust=12;interact();check($("panel").innerText.includes("Livvox")&&!$("panel").innerText.includes("Ashwick"),"introduction");close();
+ check(!$("talk").hidden&&!$("talk").textContent.includes("Eirvox")&&$("shop").hidden,"stranger");
+ trust=12;interact();check($("panel").innerText.includes("Eirvox")&&!$("panel").innerText.includes("Ashwick"),"introduction");close();
  const saved=store.parse(JSON.stringify(snapshot()));enterGame(saved);update(0);
- check($("talk").textContent.includes("Livvox"),"remember");
+ check($("talk").textContent.includes("Eirvox"),"remember");
  trust=80;interact();check($("panel").innerText.includes("Ashwick"),"high trust");close();
  contact(null);check(memorial.angry&&trust===80,"personal trust");
  const hurt=store.parse(JSON.stringify(snapshot()));check(hurt&&hurt.mourner.resentment===15,"hurt save");
