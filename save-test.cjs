@@ -56,7 +56,7 @@ const read = (p) =>
     const bag=await p.locator("#panel").innerText();
     assert.match(bag,/Leatherworker/);
     assert.doesNotMatch(bag,/Freyvox|Voxjar|Ketvox/);
-    await p.getByText("Resume", { exact: true }).tap();
+    await p.getByText("Close", { exact: true }).tap();
     await p.keyboard.down("s");
     await p.waitForTimeout(450);
     await p.keyboard.up("s");
@@ -167,7 +167,7 @@ const read = (p) =>
     await p.waitForSelector("#pause");
     await p.tap("#bag");
     assert.match(await p.locator("#panel").innerText(), /30 XP total/);
-    await p.getByText("Resume").tap();
+    await p.getByText("Close", { exact: true }).tap();
     await p.tap("#pause");
     assert.match(await p.locator("#panel").innerText(), /Autosave unavailable/);
     assert.deepEqual(errors, []);

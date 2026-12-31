@@ -27,7 +27,7 @@ Walk with WASD or push the stick about halfway. Hold V while moving or push the 
 
 ## Whispers of Voxgaard
 
-Linger near pairs of villagers, outside the Crooked Horn, or within earshot of a quiet camp. You’ll hear short exchanges as you explore. Some are spoken in English and others use the island’s familiar murmurs. Both have subtitles, even with sound off. Trust and what you’ve done change what people say.
+Linger near pairs of villagers, outside the Crooked Horn, or within earshot of a quiet camp. You’ll hear short exchanges as you explore. Some are spoken in English and others use the island’s familiar murmurs. Voices fade with distance and sound muffled behind obstacles. Both kinds of conversation have subtitles, even with sound off. Trust and what you’ve done change what people say.
 
 Under Pause → Whispers, each completed rumor has a place and day. Tap the play icon to hear a recorded exchange again with sound on. A discovery plays once per save, even if another pair knows a different telling. Later news about the same subject replaces the earlier account. An interrupted exchange can be heard again. The seven older camp stories also play once per save, then the Vikings keep talking and laughing around their fires.
 
@@ -63,13 +63,15 @@ Run `node pacing-test.cjs` for deterministic browser gameplay with controlled ca
 
 Follow the cross street east from Eagle’s Peak down to Ember Cove. Talk with Elder Torvox beside the shore fire at level 5 or higher with at least 85 village trust. Before you qualify, he shakes his head if you need both, takes a long puff if you need experience, or studies your sword if you need trust. Once you qualify he lowers his pipe and turns toward the sea. Hearing his story unlocks Jayvox. High trust alone never opens the crossing, including for older saves. Anyone already on Skarvik can still return home.
 
-The pier east of Raven’s Rest is Jayvox’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. Approach the end of the pier and talk to him at 85 village trust. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available. Saves also work in the boat.
+The pier east of Raven’s Rest is Jayvox’s mooring. He fishes while waiting at either pier. He fishes offshore in the morning. On most days he ties up between 11:00 and 14:00 and again between 17:00 and 20:00. Every fourth day he stays away. After Torvox introduces you, Jayvox charges for the round trip at Raven’s Rest. The fare is 8 hacksilver at 50–69 village trust, 6 at 70–84, 4 at 85–99 and 2 at 100. Below 50 he declines the outward crossing. Bringing Livvox home earns free passage for life, regardless of later trust changes. The Ferryman’s Coin still changes his schedule.
+
+Tip Jayvox 2 hacksilver at either pier for 1 village trust, up to 100. He accepts one tip between dawns. Paying or tipping saves the transaction before the handoff animation. Look around freely during the 20-second ride. The return from Skarvik’s western pier is always available, even with no silver or trust. While you explore, Jayvox adds a fish to his tray every 30 seconds of active play, up to six. He unloads the catch on the mainland.
 
 Skarvik has 12,795 square metres of land. Open Island map from Pause for a local relief map. The map has no objectives. Until introductions, the island trust display uses W for the widow and crossed swords for the warrior. It then uses R for Ragnavox and S for Stenvox. Inventory shows both names, scores and mainland trust. The widow and the warrior remember Ashwick differently. They have daily routines and may leave food, retreat from danger or refuse company.
 
 Skarvik’s five training grounds hold fifteen level 10 instructors and fifteen level 1 recruits. They drill, eat, spar and stand guard. Watch from a distance before moving in. Each yard responds locally, and defeated Vikings stay down. Surviving Vikings keep their wounds across crossings, deaths and saved games. The ferry is always available for a retreat.
 
-Torvox’s granddaughter Livvox disappeared while gathering herbs. Listen to what the people of Skarvik have heard near High Keep. You can bring her home without clearing the entire garrison. After a rescue, travel back with Jayvox and visit the fire in Ember Cove.
+Torvox’s granddaughter Livvox disappeared while gathering herbs. Listen to what the people of Skarvik have heard near High Keep. Speak to her through the iron bars at the top of the tower. Talking leaves the gate locked until you choose to open it. Step inside and speak to her again when you’re ready for her to head to the boat. You can bring her home without clearing the entire garrison. After a rescue, travel back with Jayvox and visit the fire in Ember Cove.
 
 Protecting the croft and tower from wolves and rats, sharing bread and fighting the garrison earn personal trust. Stealing fish, smashing crates, striking the residents or searching graves costs trust. The residents forgive a blow at dawn but remember changes to their scores. A barrow vambrace adds five percentage points of damage reduction. A white stag sometimes appears at first light.
 

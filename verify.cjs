@@ -21,7 +21,7 @@ const { chromium } = require("playwright-core"),
     await page.waitForSelector(".enemy", { state: "attached" });
     await page.tap("#newGame");
     await page.tap("#bag");
-    await page.getByText("Resume").tap();
+    await page.getByText("Close", {exact:true}).tap();
     let client = await page.context().newCDPSession(page);
     async function touch(x, y, n) {
       await client.send("Input.dispatchTouchEvent", {

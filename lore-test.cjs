@@ -123,8 +123,7 @@ window.checkAlerts=()=>{
 
     p.setDefaultTimeout(4500);
     fs.mkdirSync("views", { recursive: true });
-    const resume = () =>
-      p.getByRole("button", { name: "Resume", exact: true }).tap();
+    const dismiss = name => p.getByRole("button", {name, exact: true}).tap();
     for (const [id, title] of [
       "Odin’s ravens",
       "Freyr’s golden boar",
@@ -139,7 +138,7 @@ window.checkAlerts=()=>{
       else await p.keyboard.press("e");
       assert.equal(await p.innerText(".saga h1"), title);
       await p.screenshot({ path: "views/lore-tale" + id + ".png" });
-      await resume();
+      await dismiss("Close");
       assert.deepEqual(await p.evaluate(() => window.noChange()), before);
       assert.equal(
         (await p.evaluate((id) => window.storiesView(id, true), id))[2],
@@ -165,14 +164,14 @@ window.checkAlerts=()=>{
     await p.screenshot({ path: "views/lore-small.png" });
     await p.getByText("Back to Voxinga").tap();
     assert.equal(await p.locator("#panel h1").innerText(), "Voxinga");
-    await resume();
+    await dismiss("Farewell");
     await p.evaluate(() => window.tell(10));
     assert.match(await p.innerText("#talk"),/Voxinga/);
     await p.screenshot({path:"views/known-farmer.png"});
     await p.tap("#talk");
     assert.doesNotMatch(await p.innerText("#panel"),/I’m Voxinga/);
     assert.equal(await p.getByText("Tell me a tale").count(), 0);
-    await resume();
+    await dismiss("I understand");
     const rows = await p.evaluate(() => window.trustBoundary());
     for (const score of [0, 25, 26, 29, 30]) {
       assert.deepEqual(rows.shift(), [

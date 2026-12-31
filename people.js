@@ -2,7 +2,7 @@
 // trade, finding a workbench or reading a story doesn't count as a meeting.
 const greetings = {
   Eirvox: "I’m Eirvox. This is my brother’s stone.",
-  Livvox: "I’m Livvox. Do you know my grandfather?",
+  Livvox: "I’m Livvox! Did my grandfather send you?",
   Astravox: "I’m Astravox. Mind the threads.",
   Leifvox: "Leifvox, if you’re looking for the man with the nets.",
   Voxyrsa: "I’m Voxyrsa. Shut the gate behind you, will you?",

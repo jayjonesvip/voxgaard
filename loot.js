@@ -6,7 +6,7 @@ import { icon } from "./icons";
 import { maxDrops } from "./saves.mjs";
 
 // Dimensions are in small voxel units. Local +Z faces the player.
-import { supplyModels } from "./supplies";
+import { fishModel, supplyModels } from "./supplies";
 import { label, rollSilver, silverRange } from "./economy.mjs";
 const models = {
   ...supplyModels,
@@ -57,17 +57,7 @@ const models = {
     [1.5, 3.4, 4.84, 0.85, 0.85, 0.2, 0xff967a],
     [-0.5, 0.25, 3.45, 1, 1.9, 0.3, 0xfff6d9],
   ],
-  fish: [
-    [1, 0, 0, 11, 4, 3, 0x6da9bb],
-    [1, 2, 0, 8, 1.5, 2.6, 0x365679],
-    [1, -1.8, 0, 8, 1.65, 2.8, 0xe1ebe1],
-    [-1, 0.4, 1.5, 4, 1, 0.3, 0xb6e7ef],
-    [-1, -0.6, 1.5, 2, 1, 0.3, 0x4b7887],
-    [4, 1, 1.6, 1, 1, 0.35, 0x172536],
-    [6, 0, 0, 2, 2, 2.5, 0x94c8ce],
-    [-5, 0, 0, 3, 2, 2, 0x477687],
-    [-7, 0, 0, 2, 5, 2, 0x6497a5],
-  ],
+  fish: fishModel,
 };
 const runeForms = [
   [

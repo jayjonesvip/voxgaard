@@ -1,7 +1,9 @@
 import { validSagaStats } from "./sagas.js";
 import { validDeeds, earnedPreviousTitle } from "./deeds.js";
 import { validGifts } from "./gifts.mjs";
-import { emptyCargo, validCargo, dropLimits } from "./economy.mjs";
+import {
+  emptyCargo, validCargo, dropLimits, paymentSeconds, catchInterval, maxCatch,
+} from "./economy.mjs";
 import { freshGear, validGear, dropIds, recipes } from "./treasures.mjs";
 import { dayAt, savedOffset, daySeconds } from "./calendar.mjs";
 import {
@@ -116,6 +118,9 @@ export function readSave(raw, actors, can, canRestore = can, originalActors) {
         (p.resent !== undefined && !int(p.resent, 0, 100)) ||
         (p.flight !== undefined && !num(p.flight, 0, 6)) ||
         !num(p.ride, 0, 20) ||
+        (p.payment !== undefined && !num(p.payment, 0, paymentSeconds)) ||
+        (p.tipped !== undefined && !int(p.tipped, -1, 1e10)) ||
+        (p.fished !== undefined && !num(p.fished, 0, catchInterval * maxCatch)) ||
         !num(p.x, 146, 302) ||
         !num(p.z, -84, 84) ||
         !list(p.trust, 2, 0, 100) ||

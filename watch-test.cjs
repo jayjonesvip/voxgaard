@@ -160,7 +160,7 @@ window.reactions=()=>{
           await tap("Tell me a tale");
           assert.ok(await p.locator(".saga h1").count());
         }
-        await tap("Resume");
+        await tap(score >= 75 ? "Until we meet again" : "I understand");
       }
     }
     console.log("All four elders at 74 and 75 trust passed");

@@ -193,7 +193,7 @@ window.repeatPatrols=()=>{
           /150 XP to level 3/,
         );
         await snap("level-inventory");
-        await page.getByText("Resume").tap();
+        await page.getByText("Close", {exact:true}).tap();
       }
       if (i !== 8) await page.evaluate(() => window.recover());
     }

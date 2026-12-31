@@ -295,7 +295,7 @@ export function cemetery({
         "<p>“" +
         line +
         "”</p>";
-      button("Resume", close);
+      button(resentment ? "I understand" : "Peace be with you", close);
     },
   };
 }

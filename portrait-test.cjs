@@ -48,6 +48,14 @@ window.checkMenus=()=>{
  initial.gifts.seed=10;showNPC(0,55);const find=label=>[...$("panel").querySelectorAll("button")].find(b=>b.textContent.includes(label));
  find("Tell me a tale").click();check(portrait&&find("Back to"),"tale");find("Back to").click();
  find("Accept bread").click();check(!paused&&!portrait&&!$("hud").hidden,"gift");
+ showNPC(0,90);const a=portrait.actor,off=a.parts.off;
+ check(find("Farewell"),"villager farewell");close();
+ const pose=off.rotation.clone();goodbye.tick(.46,t);check(off.rotation.z>pose.z+1,"friendly wave");
+ goodbye.restore();check(off.rotation.equals(pose),"restored arm");
+ showNPC(0,90,true);const body=portrait.actor.parts.body;
+ find("I understand").click();const heading=body.rotation.y;
+ goodbye.tick(.38,t);check(body.rotation.y>heading+.3,"turn away");
+ goodbye.restore();check(body.rotation.y===heading,"restored heading");
  showNPC(ketvox.id,85);find("Upgrade shield").click();check(portrait&&find("Back to"),"upgrade");
  menu("bag");check(!portrait&&!$("hud").hidden,"inventory");close();
 };
@@ -134,7 +142,7 @@ window.checkMenus=()=>{
     await p.waitForFunction(
       () => document.querySelector(".conversationLines").scrollTop > 5,
     );
-    await p.getByRole("button", { name: "Resume", exact: true }).tap();
+    await p.getByRole("button", { name: "Until we meet again", exact: true }).tap();
     assert(await p.isVisible("#hud"));
     assert.deepEqual(errors, []);
     console.log(

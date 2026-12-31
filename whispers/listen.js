@@ -204,11 +204,18 @@ export function listening({
     }
     return best;
   }
+  // Use the existing terrain and building checks, only for the active speaker.
+  // A wall muffles the voice without interrupting subtitles or discovery.
+  function checkPath(c) {
+    c.obstructed = !(sea.state.island ? sea.visible(c.who) : clear(c.who));
+    c.checkIn = 0.24;
+  }
   function turn(yaw) {
     const c = current,
       line = c.story.turns[c.index];
     const who = c.index % 2 ? c.b : c.a;
     c.who = who;
+    checkPath(c);
     c.length =
       (line.duration ?? min(5.2, 2.1 + line.text.length * 0.038)) + 0.19;
     c.left = c.length;
@@ -223,7 +230,7 @@ export function listening({
     const x = who.x - player.x,
       z = who.z - player.z;
     if (line.sample) {
-      audio.speak(line, x, z, yaw);
+      audio.speak(line, x, z, yaw, "whisper", null, c.obstructed);
       const next = c.story.turns[c.index + 1];
       if (next) audio.warm(next);
     } else {
@@ -233,7 +240,7 @@ export function listening({
         : laughing
           ? 3
           : c.index % 2;
-      audio.murmur(clip, who.friend ? who.id : -1, x, z, yaw, "whisper");
+      audio.murmur(clip, who.friend ? who.id : -1, x, z, yaw, "whisper", c.obstructed);
     }
   }
   function tick(dt, yaw, busy, night) {
@@ -264,8 +271,11 @@ export function listening({
         stop();
         return;
       }
-      if (audio.speaker === "whisper")
-        audio.locateVoice(c.who.x - player.x, c.who.z - player.z, yaw);
+      if (audio.speaker === "whisper") {
+        c.checkIn -= dt;
+        if (c.checkIn <= 0) checkPath(c);
+        audio.locateVoice(c.who.x - player.x, c.who.z - player.z, yaw, c.obstructed);
+      }
       c.left -= dt;
       if (c.left <= 0) {
         if (++c.index < c.story.turns.length) turn(yaw);

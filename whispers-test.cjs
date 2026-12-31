@@ -51,6 +51,25 @@ window.testListening=(trust,walkAway=false,grudge=false)=>{
  }
  return log.snapshot().entries;
 };
+window.testMuffling=()=>{
+ const listener={x:0,z:0}, friends=[0,1].map(id=>({id,x:4+id,z:0,life:42,friend:true,personalTrust:100,town:0}));
+ let wall=false,checks=0;
+ const changes=[];
+ const record=blocked=>{if(changes.at(-1)!==blocked)changes.push(blocked)};
+ const channel={warm(){},hush(){},speak(...args){this.speaker="whisper";record(args.at(-1))},
+   locateVoice(x,z,yaw,blocked){record(blocked)}};
+ const log=listening({player:listener,friends,women:new Set([0,1]),patrol:[],pub:{},sea:{state:{island:false}},
+   clear(){checks++;return !wall},label:()=>"",change:()=>{},audio:channel,
+   context:()=>({day:1,trust:0,armor:0,has:()=>false,troll:2500,liv:0})});
+ log.restore({wait:0});log.tick(1/60,0,false,false);
+ checks=0;
+ for(let i=0;i<60;i++){
+   wall=i<30;
+   log.tick(1/60,0,false,false);
+ }
+ log.stop();
+ return {changes,checks,heard:log.snapshot().entries.length};
+};
 window.repetition=()=>{
  const friends=[0,1].map(id=>({id,x:4+id,z:0,life:42,friend:true,personalTrust:100,town:0}));
  const state={day:1,hour:17,trust:0,armor:0,has:()=>false,troll:2500,liv:0};
@@ -129,6 +148,10 @@ window.resave=()=>{enterGame(store.parse(JSON.stringify(snapshot())));return whi
         });
     };
     assert.ok(await p.evaluate(() => validateLines()));
+    const muffling = await p.evaluate(() => testMuffling());
+    assert.deepEqual(muffling.changes, [false,true,false]);
+    assert.ok(muffling.checks >= 3 && muffling.checks <= 5);
+    assert.equal(muffling.heard,0);
     assert.deepEqual(await p.evaluate(() => testListening(50)), [
       { id: "gold0", place: "B", day: 4 },
     ]);

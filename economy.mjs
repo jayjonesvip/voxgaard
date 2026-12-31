@@ -1,3 +1,10 @@
+// Jayvox collects the full round trip on the mainland.
+export const paymentSeconds = 1.9, tipCost = 2, catchInterval = 30, maxCatch = 6;
+export function fare(trust) {
+  if (trust < 50) return null;
+  return trust >= 100 ? 2 : trust >= 85 ? 4 : trust >= 70 ? 6 : 8;
+}
+
 // Fieldstone is building stone. "stone" and "silver" are saved relic IDs.
 export const cargo = ["hacksilver", "timber", "fieldstone", "seeds", "leather"];
 export const stores = ["iron", "bread", "tonic", "fish", ...cargo];

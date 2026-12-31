@@ -1,3 +1,4 @@
+import { ferryProps } from "./ferry";
 import { expression } from "./expressions.js";
 import * as T from "three";
 import { figure, elderFigure, joints } from "./models.mjs";
@@ -13,7 +14,7 @@ export function islandFigure(kind) {
       : elder
         ? elderFigure(11)
         : row
-          ? elderFigure(10)
+          ? elderFigure(10, false)
           : figure(
               false,
               stenvox ? 0x402517 : 0x754020,
@@ -254,6 +255,7 @@ export function skiff({ mesh, scene }) {
   );
   return {
     boat,
+    props: ferryProps(mesh, boat, man),
     ferryman: { ...man, fishingGear: [rod, line, float, ...oars] },
     pose(t, row, fishing = false) {
       rod.visible = float.visible = line.visible = fishing;

@@ -114,11 +114,12 @@ export function soundscape(coast, hearths) {
     if (!owner || pending?.owner === owner) pending = null;
     if (!voice || (owner && owner !== voice.owner)) return;
     const now = ctx.currentTime;
-    voice.level.gain.setTargetAtTime(0, now, 0.014);
-    voice.src.stop(now + 0.07);
+    const fade = voice.owner === "whisper" ? 0.032 : 0.014;
+    voice.level.gain.setTargetAtTime(0, now, fade);
+    voice.src.stop(now + 5 * fade);
     voice = null;
   }
-  function locateVoice(dx, dz, yaw) {
+  function locateVoice(dx, dz, yaw, obstructed = false) {
     if (!voice) return;
     const d = Math.hypot(dx, dz),
       now = ctx.currentTime;
@@ -128,12 +129,27 @@ export function soundscape(coast, hearths) {
     }
     if (now < voice.next) return;
     voice.next = now + 0.06;
+    const right = (dx * Math.cos(yaw) + dz * Math.sin(yaw)) / Math.max(1, d);
+    if (voice.owner === "whisper") {
+      // Bystander perspective. Keep the speakers in the scene even at arm's
+      // length, with a softer top end behind the listener or across a wall.
+      const near = 1 - d / 19;
+      const behind = Math.max(0, (dz * Math.cos(yaw) - dx * Math.sin(yaw)) / Math.max(1, d));
+      const volume = (voice.spoken ? 0.48 : 0.36) * near ** 1.4 *
+        (1 - 0.15 * behind) * (obstructed ? 0.56 : 1);
+      const cutoff = 880 + (voice.spoken ? 3900 : 1700) * near ** 1.6 *
+        (1 - 0.38 * behind) * (obstructed ? 0.22 : 1);
+      voice.level.gain.setTargetAtTime(volume, now, 0.09);
+      voice.filter.frequency.setTargetAtTime(cutoff, now, 0.1);
+      voice.pan?.pan.setTargetAtTime(right * (0.35 + 0.29 * near), now, 0.085);
+      return;
+    }
     const near = Math.min(1, (19 - d) / 15);
     voice.level.gain.setTargetAtTime(voice.volume * near ** 1.45, now, 0.035);
     voice.filter.frequency.setTargetAtTime(720 + (voice.spoken ? 7200 : 1680) * near, now, 0.06);
     if (voice.pan)
       voice.pan.pan.setTargetAtTime(
-        (0.84 * (dx * Math.cos(yaw) + dz * Math.sin(yaw))) / Math.max(1, d),
+        0.84 * right,
         now,
         0.04,
       );
@@ -147,24 +163,24 @@ export function soundscape(coast, hearths) {
     }
     return spoken.get(line);
   }
-  async function speak(line, dx, dz, yaw, owner = "whisper", done) {
+  async function speak(line, dx, dz, yaw, owner = "whisper", done, obstructed = false) {
     hush();
     if (muted || !ctx || document.hidden) return done?.();
     const ticket = pending = { owner };
     const sample = await warm(line);
     if (pending !== ticket) return;
     pending = null;
-    if (!play(sample, 0, 0, dx, dz, yaw, owner, true, done)) done?.();
+    if (!play(sample, 0, 0, dx, dz, yaw, owner, true, done, obstructed)) done?.();
   }
-  function murmur(index, number, dx, dz, yaw, owner = "camp") {
+  function murmur(index, number, dx, dz, yaw, owner = "camp", obstructed = false) {
     if ((voice?.owner === "whisper" || pending?.owner === "whisper") &&
         owner !== "whisper" && !(owner === "town" && index >= 6)) return false;
     const sample = owner === "camp" || owner === "pub" ||
       (owner === "whisper" && number < 0) ? camp : town;
     hush();
-    return play(sample, index, Math.abs(number), dx, dz, yaw, owner, false);
+    return play(sample, index, Math.abs(number), dx, dz, yaw, owner, false, null, obstructed);
   }
-  function play(sample, index, number, dx, dz, yaw, owner, english, done) {
+  function play(sample, index, number, dx, dz, yaw, owner, english, done, obstructed) {
     if (
       !sample ||
       muted ||
@@ -181,7 +197,20 @@ export function soundscape(coast, hearths) {
     src.playbackRate.value = english ? 1 : 0.92 + ((number * 7) % 11) * 0.017;
     filter.type = "lowpass";
     filter.Q.value = -3;
-    src.connect(filter);
+    if (owner === "whisper") {
+      // Trim close-mic bass and add a single quiet, diffuse early reflection.
+      // Both paths share the same distance and interruption fades.
+      const lowCut = ctx.createBiquadFilter();
+      lowCut.type = "highpass";
+      lowCut.frequency.value = 155;
+      lowCut.Q.value = -3;
+      src.connect(lowCut);
+      lowCut.connect(filter);
+      const reflection = ctx.createDelay(0.05);
+      reflection.delayTime.value = 0.031;
+      filter.connect(reflection);
+      reflection.connect(gain(0.105, level));
+    } else src.connect(filter);
     if (pan) {
       filter.connect(pan);
       pan.connect(level);
@@ -196,7 +225,7 @@ export function soundscape(coast, hearths) {
       spoken: english,
       volume: english ? 0.97 : owner === "town" ? 0.43 : 0.57,
     };
-    locateVoice(dx, dz, yaw);
+    locateVoice(dx, dz, yaw, obstructed);
     src.onended = () => {
       if (voice?.src === src) {
         voice = null;

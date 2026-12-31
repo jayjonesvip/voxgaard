@@ -79,6 +79,6 @@ export function toggle(button, on) {
 export function resumeButton(panel, button) {
   button.className = "resume";
   const footer = document.createElement("footer");
-  footer.append(action(button, "play"));
+  footer.append(button.textContent === "Resume" ? action(button, "play") : button);
   panel.append(footer);
 }

@@ -40,7 +40,8 @@ export function conversation(
   const start = performance.now();
   const camera = new T.PerspectiveCamera(55, 1, 0.06, 216);
   const origin = root.getWorldPosition(new T.Vector3());
-  const angle = Math.atan2(player.x - origin.x, player.z - origin.z);
+  // Frame the gap between the bars even when the player stands to one side.
+  const angle = actor.behindBars ? 0 : Math.atan2(player.x - origin.x, player.z - origin.z);
   const scale = root.scale.x;
   const local = root.parent
     .getWorldQuaternion(new T.Quaternion())
@@ -148,6 +149,13 @@ export function conversation(
       turn=-.12*greet;
       nod=.055+.16*bow+.04*beat;
     }
+    if (actor.behindBars) {
+      mood = "afraid";
+      nod = 0.08 * beat;
+      turn = 0.16 * sin(u * 4) * greet;
+      tilt = 0.05 * bow;
+      lean = 0;
+    }
     try {
       root.quaternion.copy(local);
       for (const m of props) m.visible = false;
@@ -155,6 +163,10 @@ export function conversation(
       body.position.set(0, 0.11 * sin(u * 3) * motion, -6 * lean);
       arm.rotation.set(-0.16 - reach, 0, -0.07 - spread);
       off.rotation.set(-0.08 - (reserved ? 0 : 0.16 * greet), 0, 0.055);
+      if (actor.behindBars) {
+        root.position.z = actor.atGate;
+        actor.gripBars(1);
+      }
       face.show(mood, u + id, 0, over, u < 2.83 && (u < 0.93 || u > 1.22));
       joint.position.set(0, 12.5, 0);
       joint.rotation.set(nod, turn, tilt, "YXZ");
@@ -189,5 +201,64 @@ export function conversation(
     }
     return !over;
   }
-  return { paint, tier };
+  return { paint, tier, actor, reserved };
+}
+
+// Layer a short goodbye over the live work pose. Undo it before the next
+// simulation step so AI, tool animations and new portraits never inherit it.
+export function departure() {
+  let current, posed;
+  const pose = {};
+  function restore() {
+    if (!posed) return;
+    const { joint, off, pitch, turn, lift, reach } = posed;
+    joint.rotation.x = pitch;
+    joint.rotation.y = turn;
+    off.rotation.z = lift;
+    off.rotation.x = reach;
+    posed = null;
+  }
+  function reset() {
+    restore();
+    current = null;
+  }
+  function start(actor, tier, reserved) {
+    reset();
+    if (!actor || actor.behindBars) return;
+    const warm = tier === "welcome" || tier === "honor";
+    current = {
+      actor, tier, reserved, warm, elapsed: 0,
+      wave: warm && !reserved && actor.id % 3 !== 1,
+    };
+  }
+  function tick(dt, t) {
+    if (!current) return;
+    const { actor, tier, warm, wave, reserved } = current;
+    const u = (current.elapsed += dt) / (wave ? 1.1 : 0.78);
+    if (u >= 1 || actor.alarm || actor.fright || actor.drop ||
+        actor.evacuating || !(actor.group ?? actor.g).visible) return reset();
+    const joint = actor.neck ?? actor.parts.body;
+    const off = actor.parts.off;
+    posed = pose;
+    pose.joint = joint;
+    pose.off = off;
+    pose.pitch = joint.rotation.x;
+    pose.turn = joint.rotation.y;
+    pose.lift = off.rotation.z;
+    pose.reach = off.rotation.x;
+    const envelope = sin(Math.PI * u) ** 2;
+    if (tier === "angry") {
+      joint.rotation.y += 0.59 * envelope;
+      return;
+    }
+    joint.rotation.x += (reserved ? 0.105 : 0.065) * envelope;
+    if (warm && !actor.mourning && !actor.neck)
+      (actor.faceRig ?? actor.face).show("welcome", t, 0);
+    if (wave && !off.children.some(m => m.visible)) {
+      off.rotation.x -= 0.52 * envelope;
+      off.rotation.z += (1.92 + 0.24 * sin(u * 21)) *
+        smoothstep(u, 0, 0.3) * (1 - smoothstep(u, 0.7, 1));
+    }
+  }
+  return { start, tick, restore, reset };
 }

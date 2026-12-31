@@ -1,3 +1,4 @@
+import { fare, tipCost, paymentSeconds, catchInterval, maxCatch } from "./economy.mjs";
 import { lines } from "./whispers/lines";
 import { camps, muster, drill, endDrill } from "./training";
 import { family, captive, waiting, returned, reunited } from "./rescue";
@@ -46,6 +47,9 @@ const fresh = () => ({
   resent: 0,
   flight: 0,
   ride: 0,
+  payment: 0,
+  tipped: -1,
+  fished: 0,
   back: false,
   x: dock,
   z: -14,
@@ -78,7 +82,7 @@ export function passage(ctx) {
     s.trust[1];
   const land = highland(ctx),
     { group, can, ground } = land;
-  const { boat, pose, ferryman } = skiff(ctx);
+  const { boat, pose, ferryman, props } = skiff(ctx);
   const actors = [],
     items = [],
     birds = [];
@@ -692,6 +696,33 @@ export function passage(ctx) {
         " trust",
     );
   }
+  const freePassage = () => s.liv >= returned;
+  const catchCount = () => Math.floor(s.fished / catchInterval);
+  function pay(dt, t) {
+    const before = paymentSeconds - s.payment;
+    s.payment = Math.max(0, s.payment - dt);
+    const u = paymentSeconds - s.payment;
+    boat.visible = true;
+    boat.position.set(
+      s.island ? dock : home,
+      -1.13 + 0.05 * sin(t * 2.7),
+      -11.48,
+    );
+    boat.rotation.y = s.island ? PI / 2 : -PI / 2;
+    pose(t, false);
+    for (const piece of ferryman.fishingGear) piece.visible = false;
+    props.exchange(camera, t, u);
+    if (before < 0.64 && u >= 0.64) {
+      audio.tone(1460, 1140, 0.105, 0.07);
+      audio.tone(2110, 1720, 0.14, 0.045, 0.068);
+    }
+    if (before < 1.21 && u >= 1.21) audio.brush(480, 145, 0.16, 0.085);
+    if (s.payment) return false;
+    props.reset();
+    if (!s.ride) call = 12;
+    ctx.dirty();
+    return true;
+  }
   function begin() {
     s.back = s.island;
     s.ride = 0.001;
@@ -744,8 +775,11 @@ export function passage(ctx) {
         player.x = s.island ? dock : home - 1;
         player.z = -14;
         s.climb = 0;
-        if (s.back && s.liv === waiting) s.liv = returned;
-        ctx.arrive(s.island);
+        s.fished=0;
+        props.catchCount(0);
+        const rescued = s.back && s.liv === waiting;
+        if (rescued) s.liv = returned;
+        ctx.arrive(s.island, rescued);
         return;
       }
       const f = smooth(s.ride, 0, 20),
@@ -786,6 +820,11 @@ export function passage(ctx) {
       return;
     }
     group.visible = s.island || (player.x > 6 && abs(player.z + 14) < 14);
+    if (s.island && s.fished < maxCatch * catchInterval) {
+      const count = catchCount();
+      s.fished = Math.min(maxCatch * catchInterval, s.fished + dt);
+      if (count !== catchCount()) props.catchCount(catchCount());
+    }
     const fishing = moored || (!absent && h >= 6 && h < 10.4);
     const offset = moored
       ? 0
@@ -818,7 +857,11 @@ export function passage(ctx) {
       abs(player.x - towerX) < 1.75 &&
       cos(yaw) > 0
     )
-      focus = { gate: true, label: "Inspect iron gate" };
+      focus = {
+        gate: true,
+        liv: true,
+        label: "Talk to " + people.label("Livvox", "Young woman"),
+      };
     else if (byFire)
       focus = {
         label: "Talk to " + people.label("Torvox", "Pipe-smoking elder"),
@@ -871,8 +914,25 @@ export function passage(ctx) {
         msg +
         "”</p>";
     };
+    let goodbye = "Farewell";
     if (focus.gate) {
-      if (s.key === true) {
+      const hasKey = s.key === true;
+      const first = !people.has("Livvox");
+      audio.murmur(first ? 0 : 2, 8, 0, 0, 0, "family");
+      say(
+        "Livvox",
+        hasKey
+          ? "That’s it! That’s the key! Quickly, before they hear us!"
+          : first
+            ? "Please, find the key and free me! Be careful… one of the men training the others carries it."
+            : "You came back! Please hurry. They’ll be changing the guard soon.",
+        "",
+        "Livvox",
+        "Young woman",
+      );
+      goodbye = hasKey ? "Stay strong" : "I’ll be back";
+      if (hasKey) btn("Unlock gate", () => {
+        if (s.unlocked || s.key !== true) return;
         s.unlocked = true;
         s.key = null;
         bars.visible = false;
@@ -880,18 +940,14 @@ export function passage(ctx) {
         audio.brush(860, 95, 0.58, 0.13);
         close();
         note("The bolts slide free");
-        return;
-      }
-      say(
-        "High Keep",
-        "The iron bars hold fast. Beyond them, a young woman lifts her head.",
-      );
+      });
     } else if (focus.liv) {
+      goodbye = s.liv === captive ? "Stay here" : "Stay safe";
       if (s.liv !== waiting) audio.speak(s.liv===captive ? lines.l1 : lines.l2,0,0,0,"family");
       say(
         "Livvox",
         s.liv === captive
-          ? lines.l1.text + " I’ll meet you by the boat."
+          ? "I knew my grandfather wouldn’t forget me. " + lines.l1.text
           : s.liv === waiting
             ? "Two knocks on the gunwale. That’s how Uncle Jayvox knows it’s me."
             : lines.l2.text + " I pick my herbs near the fire these days. He tells me he’s too old to worry. He lies.",
@@ -900,7 +956,7 @@ export function passage(ctx) {
         "Young woman",
       );
       if (s.liv === captive)
-        btn("Leave together", () => {
+        btn("Meet me at the boat", () => {
           s.liv = waiting;
           rescue.leave();
           ctx.dirty();
@@ -912,14 +968,18 @@ export function passage(ctx) {
           ctx.tonic();
           ctx.dirty();
           close();
+          note("Many thanks · Received a tonic");
         });
     } else if (focus.locked) {
+      goodbye = "Close";
       say(
         "The mooring",
         "Blue wool, knotted around a pipe stem. The wood is carved with two words. Ember Cove.",
       );
     } else if (focus.keeper) {
+      goodbye = "Until we meet again";
       if (s.resent > 0) {
+        goodbye = "I understand";
         elder.respond("angry");
         say(
           elderTitle(),
@@ -934,6 +994,7 @@ export function passage(ctx) {
           lines.e3.text + " You carried the promise of Vox better than any warrior I have ever known. Tonight I can let the fire go out.",
         );
       } else if (level < 5 || trust < 85) {
+        goodbye = "I understand";
         const response = trust >= 85 ? "puff" : level >= 5 ? "study" : "shake";
         elder.respond(response);
         audio.speak(lines.e2,0,0,0,"family");
@@ -971,6 +1032,7 @@ export function passage(ctx) {
         ctx.dirty();
       }
     } else if (focus.ferry) {
+      goodbye = moored ? "Fair winds" : "Close";
       if (!moored)
         say(
           "The mooring",
@@ -979,36 +1041,80 @@ export function passage(ctx) {
             : "A frayed blue knot. The ferryman ties up around midday and before dusk. Some days he stays across the water.",
         );
       else {
+        const free = freePassage();
+        const price = s.island || free ? 0 : fare(trust);
+        const silver = ctx.silver();
+        const short = price !== null && silver < price;
+        const message = s.island
+          ? s.liv === waiting
+            ? "Livvox! Your grandfather hasn’t slept a night. Come, both of you. We’ll make for Raven’s Rest."
+            : catchCount() === maxCatch
+              ? "Caught six fish waiting for you. Thought I might have to name the seventh after you."
+              : "Two knocks on the gunwale. I remember. Ready to go home?"
+          : free
+            ? "You brought my niece home. You’ll never pay for passage again. Not while these arms can pull an oar."
+            : price === null
+              ? "Torvox sent you, but the village still has its doubts. Come back when you’ve made things right."
+              : short
+                ? "Even a patient fisherman needs to eat. Come back when you have the silver."
+                : s.liv === waiting
+                  ? "Livvox is waiting on the other shore. Let’s bring her home."
+                  : ctx.coin() && day % 4 === 3
+                    ? "I know that coin. For you I’ll row even on my day off. Keep it."
+                    : "The sea takes its toll, friend. " +
+                      price +
+                      " silver for the crossing. I’ll be here when you return.";
+        const route = s.island
+          ? "Return included"
+          : free
+            ? "Free passage for life"
+            : price === null
+              ? trust + " / 50 village trust"
+              : "Round trip · " + price + " hacksilver";
         say(
           "Jayvox",
-          s.island
-            ? s.liv === waiting
-              ? "Livvox! Your grandfather hasn’t slept a night. Come, both of you. We’ll make for Raven’s Rest."
-              : "Two knocks on the gunwale. I remember. Ready to go home?"
-            : trust < 50
-              ? "Find yourself another boat."
-              : trust < 70
-                ? "There are things across that water best left alone."
-                : trust < 85
-                  ? "I know what you did at Ashwick. Give me time."
-                  : ctx.coin()
-                    ? "I know that coin. For you I’ll row even on my day off. Keep it."
-                    : s.liv === captive
-                      ? "My brother still waits for Livvox. Watch the men teaching those boys. I’ll keep the boat ready."
-                      : s.liv === waiting
-                        ? "Livvox is waiting for us on the other shore. Let’s bring her back."
-                        : "There’s always room in this boat for you.",
-          s.island
-            ? "Passage to Raven’s Rest"
-            : "Skarvik · " + trust + " village trust (85 needed)",
+          message,
+          route + " &nbsp; · &nbsp; Purse " + silver,
           "Jayvox",
           "Ferryman",
         );
-        if (s.island || (s.introduced && trust >= 85))
-          btn(s.island ? "Return to Voxgaard" : "Sail to Skarvik", () => {
-            begin();
-            close();
-          });
+        // Commit once, before close() saves the fare and the pending animation together.
+        const visit = focus;
+        const act = (tip) => {
+          if (focus !== visit || s.ride || s.payment || !moored) return;
+          if (
+            tip
+              ? s.tipped === day
+              : price === null || (!s.island && !s.introduced)
+          )
+            return;
+          const cost = tip ? tipCost : price;
+          if (cost > ctx.silver()) return;
+          if (tip) s.tipped = day;
+          s.payment = cost ? paymentSeconds : 0;
+          if (tip) focus = null;
+          else begin();
+          ctx.spend(cost, tip);
+          close();
+        };
+        if (price !== null) {
+          const sail = btn(
+            s.island ? "Return to Voxgaard" : "Sail to Skarvik",
+            () => act(false),
+            short,
+          );
+          if (short)
+            sail.textContent = "Need " + (price - silver) + " more hacksilver";
+        }
+        if (s.tipped !== day)
+          btn(
+            "Tip Jayvox · " +
+              tipCost +
+              " hacksilver" +
+              (trust < 100 ? " · +1 trust" : ""),
+            () => act(true),
+            silver < tipCost,
+          );
       }
     } else {
       const a = focus.a;
@@ -1020,6 +1126,7 @@ export function passage(ctx) {
       const i = a.id,
         grudge = s.grudge[i] > day,
         like = s.trust[i] >= 60;
+      if (grudge) goodbye = "I understand";
       const msg = grudge
         ? "Leave me be."
         : s.slain && like
@@ -1059,16 +1166,17 @@ export function passage(ctx) {
           s.gift[i] = day;
           ctx.gift(i);
           close();
+          note("Many thanks · " + (i ? "Received iron" : "Shared supper"));
         });
       if (!grudge && s.trust[i] < 100 && s.gift[i] !== day && ctx.bread() > 0)
-        btn("Leave bread · +2 trust", () => {
+        btn("Give bread · +2 trust", () => {
           ctx.give();
           change(i, 2);
           s.gift[i] = day;
           close();
         });
     }
-    btn("Leave", close);
+    btn(goodbye, close);
   }
   return {
     land,
@@ -1084,6 +1192,10 @@ export function passage(ctx) {
     },
     get height() {
       return altitude(s);
+    },
+    pay,
+    get freePassage() {
+      return freePassage();
     },
     get reuniting() {
       return rescue.playing;
@@ -1108,6 +1220,7 @@ export function passage(ctx) {
       }
     },
     open,
+    visible,
     move,
     hit,
     talk,
@@ -1137,6 +1250,8 @@ export function passage(ctx) {
       token.visible = false;
       clock = elapsed;
       s = { ...fresh(), ...structuredClone(data ?? {}) };
+      props.reset();
+      props.catchCount(catchCount());
       delete s.raid;
       delete s.raiders;
       delete s.crew;
@@ -1144,7 +1259,7 @@ export function passage(ctx) {
       if (!s.island || data?.climb === undefined) s.climb = 0;
       // Pre-introduction saves may resume on the far shore or on the way home.
       if (!s.introduced && s.ride && !s.back) {
-        s.ride = 0;
+        s.ride = s.payment = 0;
         s.island = false;
         player.x = 11;
         player.z = -14;

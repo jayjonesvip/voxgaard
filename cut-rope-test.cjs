@@ -192,7 +192,7 @@ window.home=()=>enterGame(initial);
       await p.tap("#talk");
       assert.equal(await p.innerText(".saga h1"), title);
       if (i === 0) await photo("warrant");
-      await tap("Resume");
+      await tap("Close");
     }
     for (let i = 0; i < 11; i++) {
       const [safe, active, threshold, title] = await p.evaluate(
@@ -206,7 +206,7 @@ window.home=()=>enterGame(initial);
         await tap("Inspect cut rope");
         assert.equal(await p.innerText(".saga h1"), title);
         await photo("shelter");
-        await tap("Resume");
+        await tap("Close");
       }
       assert.equal(
         (
@@ -305,7 +305,7 @@ window.home=()=>enterGame(initial);
           }
           await tap("Back to " + name);
         }
-        await tap("Resume");
+        await tap(score >= 75 ? "Until we meet again" : "I understand");
       }
     }
     assert.equal(titles.size, 16);

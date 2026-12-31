@@ -724,7 +724,7 @@ export function openAtlas(panel, data, player, back, close) {
   tools.append(output);
   const plus = button("+", () => step(1.5), "Zoom in");
   button("Fit", () => scale(0), "Fit island");
-  button("Resume", close);
+  button("Close map", close);
   area.onwheel = (e) => {
     e.preventDefault();
     exploring = true;

@@ -96,6 +96,7 @@ export function shop(p, actor, name, profession, trust, bag, commit, back) {
       b.onclick = () => {
         if (!p.contains(b) || !exchange(bag, actor, trust, k, sell)) return;
         commit(bag);
+        exit.textContent = "Many thanks";
         draw(
           (sell ? "Sold " : "Bought ") +
             label(k) +
@@ -111,7 +112,7 @@ export function shop(p, actor, name, profession, trust, bag, commit, back) {
   }
   draw();
   const exit = document.createElement("button");
-  exit.textContent = "Leave shop";
+  exit.textContent = "Another time";
   exit.onclick = back;
   p.append(exit);
 }

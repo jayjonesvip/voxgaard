@@ -22,12 +22,23 @@ export function family(ctx, elder, boat) {
   );
   const liv = human(mesh, scene, "Livvox", kit);
   const { g, parts } = liv;
+  // The two gate uprights flank the centre of her face, 46 cm apart.
+  const atGate = towerZ - 1.75 - 0.535;
+  liv.gripBars = (grip) => {
+    parts.arm.rotation.x = lerp(parts.arm.rotation.x, -1.01, grip);
+    parts.off.rotation.x = lerp(parts.off.rotation.x, -1.17, grip);
+    parts.arm.rotation.z = 0.49 * grip;
+    parts.off.rotation.z = -0.49 * grip;
+  };
+  liv.atGate = atGate;
   g.visible = false;
   let time = 0,
     humAt = 0,
-    escape = 0;
+    escape = 0,
+    approach = 0;
   function reset() {
-    time = 0;
+    time = approach = 0;
+    liv.behindBars = false;
     $("familyLine").hidden = true;
     audio.hush("family");
     g.visible = false;
@@ -47,6 +58,10 @@ export function family(ctx, elder, boat) {
     $("hud").classList.remove("atSmith");
   }
   function tick(s, t, h, yaw, dt) {
+    liv.behindBars = s.island && s.liv === captive && !s.unlocked;
+    const nearby = liv.behindBars && s.climb === steps &&
+      hypot(player.x - towerX, player.z - towerZ + 1.75) < 4;
+    approach = MathUtils.clamp(approach + (nearby ? 1 : -1) * dt * 1.65, 0, 1);
     const aboard = s.ride && s.back && s.liv === waiting;
     const parent = aboard ? boat : scene;
     if (g.parent !== parent) parent.add(g);
@@ -95,7 +110,8 @@ export function family(ctx, elder, boat) {
         g.rotation.x = 0;
       } else if (s.liv === captive) {
         g.visible = towerDistance(player.x, player.z) < 49;
-        g.position.set(towerX + 0.21, summit, towerZ - 3.42);
+        g.position.set(towerX + 0.23, summit,
+          lerp(towerZ - 3.42, atGate, smoothstep(approach, 0, 1)));
         if (
           (h >= 20 || h < 6) &&
           g.visible &&
@@ -133,7 +149,10 @@ export function family(ctx, elder, boat) {
       dz = player.z - g.position.z,
       d = hypot(dx, dz);
     g.rotation.y = d < 4 ? atan2(dx, dz) : s.island ? 0 : -1.96;
-    liv.pose(t, false, -0.56 + 0.31 * sin(t * 2));
+    liv.pose(t, approach > 0 && approach < 1, -0.56 + 0.31 * sin(t * 2));
+    const grip = smoothstep(approach, 0.45, 1);
+    g.rotation.y *= 1 - grip;
+    liv.gripBars(grip);
     liv.face.show(s.island && !s.unlocked ? "afraid" : "welcome", t, d);
     if (
       s.island &&

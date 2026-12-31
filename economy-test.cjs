@@ -68,11 +68,14 @@ window.previewTrade=(score=85,angry=false,id=4)=>{
 };
 window.tradeTest=()=>{
  const q=s=>$("panel").querySelector(s);
+ const exit=()=>q("footer button:last-child").textContent;
+ check(exit()==="Another time","decline");
  q('[aria-label^="Buy seed"]').click();
+ check(exit()==="Many thanks","purchase farewell");
  check(cargo.hacksilver===29&&cargo.seeds===2,"buy");
  q(".tradeTabs button:last-child").click();
  q('[aria-label^="Sell seed"]').click();
- check(cargo.hacksilver===35&&cargo.seeds===1,"sell");
+ check(cargo.hacksilver===35&&cargo.seeds===1&&exit()==="Many thanks","sell");
  const s=store.parse(JSON.stringify(store.current));
  check(s&&s.cargo.hacksilver===35&&s.cargo.seeds===1,"save trade");
  check(s.deedStats.tongue===9&&s.deedStats.wealth===6,"purchases and sales counted separately");

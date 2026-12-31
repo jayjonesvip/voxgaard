@@ -104,7 +104,7 @@ const { chromium } = require("playwright-core"),
     await p.waitForFunction(
       () => !document.pointerLockElement && state().paused,
     );
-    await p.getByText("Resume", { exact: true }).click();
+    await p.getByText("Close", { exact: true }).click();
     await locked();
     await p.evaluate(() => document.exitPointerLock());
     await p.waitForFunction(() => state().paused);

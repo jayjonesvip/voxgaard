@@ -40,7 +40,8 @@ import {pubX,pubZ,atPub} from "./wilds.mjs";
 import { journal, deedCount } from "./deeds";
 import { icon } from "./icons";
 import { shop, purse } from "./market";
-import { conversation } from "./portraits";
+import { conversation, departure } from "./portraits";
+const goodbye = departure();
 import { expression, mood } from "./expressions";
 import { inEast, coveName, slope, eastRoad, buildCove } from "./cove";
 import { passage } from "./skarvik";
@@ -2177,6 +2178,17 @@ sea = passage({
     hud();
   },
   coin: () => owns("coin"),
+  silver: () => cargo.hacksilver,
+  spend(cost, tip) {
+    cargo.hacksilver -= cost;
+    if (tip) {
+      start();
+      const gained = trust < 100;
+      if (gained) trust++;
+      note("Jayvox · Much obliged!" + (gained ? "   +1 trust" : ""));
+    }
+    hud();
+  },
   reward(points, metal, source) {
     if(source)deeds.mark(source.name.toLowerCase());
     if (metal) {
@@ -2198,7 +2210,7 @@ sea = passage({
     yaw = back ? -pi / 2 : pi / 2;
     pitch = -0.11;
   },
-  arrive(island) {
+  arrive(island, rescued) {
     if(island)deeds.mark("island");
     else deeds.stats.add("water");
     release();
@@ -2207,7 +2219,7 @@ sea = passage({
     eye = 1.65;
     guard = false;
     dirty = true;
-    note(island ? "Skarvik · The western shore" : "Raven’s Rest");
+    note(rescued ? "Jayvox · Free passage for life" : island ? "Skarvik · The western shore" : "Raven’s Rest");
   },
   harm: receiveBlow,
 });
@@ -2279,7 +2291,7 @@ const whispers = listening({
   }),
 });
 const restoration = cottageWork({camera,view,showCottage,audio,fx});
-const working = () => forging.active || restoration.active || sea.reuniting;
+const working = () => forging.active || restoration.active || sea.reuniting || sea.state.payment > 0;
 world = environment({
   scene,
   r,
@@ -2664,6 +2676,11 @@ function endPortrait() {
 function close() {
   audio.hush();
   stopProductionClock();
+  if (portrait && !working() && !sea.state.ride && !pub.drinking) {
+    if (portrait === sea.elder)
+      goodbye.start(sea.elder, sea.state.resent ? "angry" : "wary", true);
+    else goodbye.start(portrait.actor, portrait.tier, portrait.reserved);
+  }
   endPortrait();
   dismissAtlas?.();
   dismissAtlas = null;
@@ -2820,7 +2837,7 @@ function offerGift(p, btn, a) {
     }
     close();
     note(
-      item === "keepsake" ? name + " · Read in inventory" : "Received " + name,
+      "Many thanks · " + (item === "keepsake" ? name + " · Read in inventory" : "Received " + name),
     );
     sound(525, 860, 0.22);
   });
@@ -2841,6 +2858,7 @@ const conversationMenus = new Set([
 ]);
 function menu(kind, site) {
   if ((working()||pub.drinking) && kind !== "pause" && kind!=="dead") return;
+  goodbye.reset();
   endPortrait();
   fillMenu(kind, site);
   if (!paused) return;
@@ -2941,7 +2959,10 @@ function fillMenu(kind, site) {
   delete p.dataset.cottage;
   p.scrollTop = 0;
   if(kind==="pub"){
-   pub.order(p,btn,close,cargo,(cost,heal,free)=>{
+   pub.order(p,btn,(bartender)=>{
+     if (bartender) goodbye.start(bartender, "chat", true);
+     close();
+   },cargo,(cost,heal,free)=>{
      cargo.hacksilver-=cost;
      hp=min(maxHealth(level),hp+heal);
      note(free?"Voxbrand · To the troll slayer!":"Skål! · "+heal+" health");
@@ -3018,7 +3039,7 @@ function fillMenu(kind, site) {
   }
   if (kind === "atlas" && sea.state.island && !sea.state.ride) {
     sea.land.map(p, player);
-    btn("Resume", close);
+    btn("Close map", close);
     dismissAtlas = () => {};
     return;
   }
@@ -3057,7 +3078,7 @@ function fillMenu(kind, site) {
   }
   if (near?.personalTrust < 100 && conversationMenus.has(kind)) {
     p.innerHTML = `<h1>${villager(near.id)}</h1><p>Personal trust · ${near.personalTrust}/100</p><hr><p>“Leave me be.”</p><p>Try again at dawn (06:00).</p>`;
-    btn("Resume", close);
+    btn("I understand", close);
     return;
   }
   const damaged = shieldPoints < shieldCapacity[shieldTier];
@@ -3108,7 +3129,7 @@ function fillMenu(kind, site) {
       );
     }
     btn("Back to Ketvox", () => menu("talk"));
-    btn("Resume", close);
+    btn(atShieldBench() ? "Another time" : "I understand", close);
     return;
   }
   if (kind === "shield" && near === ketvox) {
@@ -3164,7 +3185,8 @@ function fillMenu(kind, site) {
       );
     }
     btn("Back to Ketvox", () => menu("talk"));
-    btn("Resume", close);
+    btn(tier === 3 ? "Farewell" :
+      trust < shieldTrust || !atShieldBench() ? "I understand" : "Another time", close);
     return;
   }
   function rareOrder(id, label, available, tier) {
@@ -3260,7 +3282,8 @@ function fillMenu(kind, site) {
       armor,
     );
     offerGift(p, btn, near);
-    btn("Resume", close);
+    btn(armor === 3 && !p.querySelector("button:enabled") ? "Farewell" :
+      !atLeatherBench() || (armor === 2 && !mailRings) ? "I understand" : "Another time", close);
     return;
   }
   if (kind === "talk" && near === smith) {
@@ -3329,7 +3352,8 @@ function fillMenu(kind, site) {
     rareOrder("king", "Reforge the king’s blade · Tier 4", atForge, blade);
     rareOrder("tooth", "Set troll tooth · Fang necklace", atForge, blade);
     offerGift(p, btn, near);
-    btn("Resume", close);
+    btn(!atForge() ? "I understand" :
+      blade >= 3 && !p.querySelector("button:enabled") ? "Farewell" : "Another time", close);
     return;
   }
   const warning =
@@ -3352,7 +3376,7 @@ function fillMenu(kind, site) {
       greeting(`${first ? "" : job + " · "}${trust} trust`) +
       (farewell ? `<p>“${farewell}”</p>` : "");
     repairOption();
-    btn("Resume", close);
+    btn(warning || welcoming ? "Farewell" : "I understand", close);
     return;
   }
   if (
@@ -3576,7 +3600,7 @@ function fillMenu(kind, site) {
         "beforeend",
         "<p>Barrow vambrace equipped · +5% armor</p>",
       );
-    resumeButton(p, btn("Resume", close));
+    resumeButton(p, btn("Close", close));
     return;
   } else if (kind === "talk" && near?.elder) {
     p.innerHTML = greeting(
@@ -3730,7 +3754,7 @@ function fillMenu(kind, site) {
       <p>The Last Troll hunts only in the Deepwood north of Ashwick and Crowstone, from 18:00 to 06:00. He stops at the forest edge. His wounds last from night to night.</p>
       <p>Stay within earshot to catch a conversation. Pause and open Whispers to reread what you’ve heard or replay spoken exchanges.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
-      <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
+      <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. " + (sea.freePassage ? "Jayvox will row you for free for the rest of your life." : "Round trips cost 8 hacksilver at 50 trust, 6 at 70, 4 at 85 and 2 at 100. Returning is always free.") + " Tip 2 hacksilver for 1 village trust once per dawn." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
  <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Gather 4 timber and 1 iron to make a shelter and unlock free rest. Choose the other 15 projects in any order. Set aside materials at the cottage, or take them back before building. Look for cut logs, rock piles, bright ore and seed pouches. Tap Gather or press E. Supplies return at dawn. Barley and fishing creels produce food even while the game is closed.</p>
  <p>The Jarl’s men know you as the Rope-Cutter. Look for cut rope bound with blue wool on the hall posts. More families put it out as trust grows. The elders remember Ashwick.</p>
       <p>Village elders share local knowledge and news of nearby Vikings at ${elderTrust} trust. Each village has its own Norse tale. Face the painted carving on the north hall beside the main street, or ask a friendly villager to tell it.</p>
@@ -3803,7 +3827,11 @@ function fillMenu(kind, site) {
     body.append(lens, soundButton, guide, backup, status);
     refreshOptions(false);
     resumeButton(p, btn("Resume", close));
-  } else btn("Resume", close);
+  } else if (near && conversationMenus.has(kind)) {
+    btn(near.elder
+      ? trust >= elderTrust ? "Until we meet again" : "I understand"
+      : "Farewell", close);
+  } else btn("Close", close);
 }
 $("pause").onclick = () => menu("pause");
 $("bag").onclick = () => menu("bag");
@@ -4335,8 +4363,21 @@ function warnOfVikings() {
   if (arc.style.transform !== turn) arc.style.transform = turn;
 }
 function update(dt) {
+  goodbye.restore();
   whispers.unpose();
   t += dt;
+  if (sea.state.payment) {
+    view.visible = false;
+    $("hud").classList.add("atSmith");
+    if (!sea.pay(dt, t)) {
+      world.update(t, timeOfDay, dt, charms.necklace === "night");
+      return;
+    }
+    view.visible = true;
+    $("hud").classList.remove("atSmith");
+    release();
+    dt = 0;
+  }
   if(sea.reuniting){
     if(!sea.reunion(dt,t)){
       world.update(t,timeOfDay,dt,charms.necklace==="night");
@@ -4854,6 +4895,7 @@ function update(dt) {
       (sea.state.island && sea.actors.some(a => a.active && a.alert && a.hp>0 && dist(x,z,a.x,a.z)<14));
     whispers.tick(dt,yaw,blocked,timeOfDay<6||timeOfDay>=22);
     whispers.gesture(t);
+    goodbye.tick(dt, t);
   }
   updateShop(away || passage || sea.state.ride || special ? null : near);
   const ownBed = bedside();
@@ -4970,6 +5012,7 @@ function updateBlade() {
   finishSword(steel, blade);
 }
 function enterGame(state, continuing = false) {
+  goodbye.reset();
   returnPending = continuing && firstEntry;
   firstEntry = false;
   restoration.reset();
@@ -5119,7 +5162,7 @@ function enterGame(state, continuing = false) {
   spoils.restore(state.drops);
   if (!hp) {
     sea.state.island = false;
-    sea.state.ride = sea.state.climb = 0;
+    sea.state.payment = sea.state.ride = sea.state.climb = 0;
   }
   if (!hp) {
     const safe = [

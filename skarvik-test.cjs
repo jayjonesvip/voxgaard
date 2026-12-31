@@ -27,8 +27,54 @@ window.first=()=>{
  interact();check($("panel").innerText.includes("Torvox is my name")&&!$("panel").innerText.includes("Jayvox"),"keeper introduction");check(sea.state.introduced&&$("panel").innerText.includes("troth")&&$("panel").innerText.includes("Skarvik")&&$("panel").innerText.includes("Every child born on this island carries Vox in their name."),"story");close();reload();check(sea.state.introduced&&deeds.stats.progress("wisdom")[0]===1,"intro restored");
  stage(11,-14,2.7,12,-.53);hud();update(0);renderGame();check(scene.getObjectByName("Fishing rod").visible,"rod absent");check(sea.focus.label==="Talk to Ferryman","unknown ferryman");interact();check($("panel").innerText.includes("Name’s Jayvox"),"ferry greeting");close();reload();check(sea.focus.label==="Talk to Jayvox","ferryman remembered");return [sea.land.area,sea.actors.map(a=>[a.name,a.x,a.z,ground(a.x,a.z),sea.open(a.x,a.z)])]
 };
-window.crossing=()=>{advance(190);check(sea.state.ride>9&&!scene.getObjectByName("Fishing rod").visible,"no ride");reload();check(sea.state.ride>9,"ride reload");advance(9)};
+window.ferryTest=()=>{
+ const button=text=>[...$("panel").querySelectorAll("button")].find(b=>b.textContent.includes(text));
+ const startAtPier=(score,silver,liv=0)=>{
+   enterGame(initial); sea.state.introduced=true;sea.state.liv=liv;trust=score;cargo.hacksilver=silver;
+   stage(11,-14,2.7,12,-.53);interact();
+ };
+ for (const [score,price] of [[50,8],[69,8],[70,6],[84,6],[85,4],[99,4],[100,2]]){
+   startAtPier(score,price+1);const buy=button("Sail to");
+   check(buy&&!buy.disabled,"offer "+score);buy.click();buy.click();
+   check(cargo.hacksilver===1 && sea.state.payment && sea.state.ride,"fare "+score);
+ }
+ startAtPier(49,10);check(!button("Sail to"),"minimum trust");
+ startAtPier(85,3);check(button("Need 1 more")?.disabled&&$("panel").innerText.includes("fisherman needs to eat"),"short");
+ const tip=button("Tip Jayvox");tip.click();tip.click();advance(13);reload();
+ check(trust===86&&cargo.hacksilver===1&&sea.state.payment&&!sea.state.ride,"tip reload");
+ advance(30);interact();check(!button("Tip Jayvox"),"tip twice");close();
+ elapsedDay+=24*hourSeconds;update(0);interact();check(button("Tip Jayvox")?.disabled,"next dawn, empty purse");close();
+ startAtPier(70,8);
+ button("Tip Jayvox").click();advance(40);interact();button("Sail to").click();advance(445);
+ check(sea.state.island&&cargo.hacksilver===0&&trust===71,"tipped crossing");
+ interact();check(!button("Tip Jayvox")&&!button("Return to Voxgaard").disabled,"shared daily limit and free ride back");close();
+ startAtPier(100,2);button("Tip Jayvox").click();check(trust===100&&cargo.hacksilver===0,"trust cap");
+ for(const liv of [2,3]){
+   startAtPier(0,0,liv);
+   check($("panel").innerText.includes("Free passage for life"),"rescue reward");
+   button("Sail to").click();
+   check(sea.state.ride&&!sea.state.payment&&cargo.hacksilver===0,"free trip");
+ }
+ const save=structuredClone(initial);
+ for(const k of ["payment","tipped","fished"]) delete save.passage[k];
+ enterGame(store.parse(JSON.stringify(save)));check(sea.state.tipped===-1&&sea.state.payment===0&&sea.state.fished===0,"legacy ferry");
+ save.passage.payment=42;check(!store.parse(JSON.stringify(save)),"invalid payment");
+};
+window.paintFerry=()=>portrait.paint(r,performance.now()+640);
+window.fund=()=>{trust=85;cargo.hacksilver=4;hud()};
+window.handoff=n=>{advance(n);check(cargo.hacksilver===0&&sea.state.payment>0&&!view.visible,"handoff");};
+window.crossing=()=>{reload();check(cargo.hacksilver===0&&sea.state.payment>0,"paid exactly once");advance(204);check(sea.state.ride>9&&!scene.getObjectByName("Fishing rod").visible,"no ride");reload();check(sea.state.ride>9,"ride reload");advance(9)};
 window.arrive=()=>{advance(208);check(sea.state.island&&!sea.state.ride,"arrival");advance(5);reload();check(sea.state.island&&player.x===152&&scene.getObjectByName("Fishing rod").visible,"island reload");return [player.x,player.z]};
+window.catchTest=()=>{
+ const landing=snapshot();window.restoreLanding=()=>enterGame(landing);
+ const pile=scene.getObjectByName("Jayvox’s catch");
+ check(!pile.visible,"trip starts fresh");
+ sea.state.fished=29.9;advance(5);
+ check(pile.visible&&pile.children.filter(a=>a.name==="Caught fish"&&a.visible).length===1,"first catch");
+ sea.state.fished=179.9;advance(5);reload();check(pile.children.every(a=>a.visible),"six fish restored");
+ stage(151.55,-14.1,Math.PI-.02,15,-.72);interact();
+ check($("panel").innerText.includes("seventh after you"),"long wait");close();renderGame();
+};
 window.visit=()=>{stage(194,-13.7,0,13);check(sea.focus?.a?.id===0&&sea.focus.label==="Talk to Widow","unnamed widow");interact();check($("panel").innerText.includes("I’m Ragnavox"),"widow greeting");check($("panel").innerText.includes("blue stone"),"hostility");close();renderGame()};
 window.cairn=()=>{stage(213,37,Math.PI,.5);check(sea.state.boss>0,"draugr");advance(6)};
 window.finish=()=>{
@@ -40,7 +86,7 @@ window.finish=()=>{
  const a=sea.actors[i];stage(a.x,a.z+1.55,0,1);check(sea.focus?.a===a,"approach "+i+" "+a.x+" "+a.z);interact();check($("panel").innerText.includes(i?"my axe":"place at my fire"),"gratitude");if(i)close()
  }
 };
-window.back=()=>{close();trust=0;sea.state.introduced=false;stage(152,-14,0,3);interact();check($("panel").innerText.includes("Return to Voxgaard"),"stranded");$("panel").querySelector("button").click();advance(409);check(!sea.state.island&&!sea.state.ride&&can(player.x,player.z),"home");reload();check(deeds.stats.snapshot().water===1,"one completed return voyage")};
+window.back=()=>{close();trust=0;sea.state.introduced=false;stage(152,-14,0,3);interact();check($("panel").innerText.includes("Return to Voxgaard"),"stranded");$("panel").querySelector("button").click();advance(409);check(!sea.state.island&&!sea.state.ride&&can(player.x,player.z)&&sea.state.fished===0,"home");reload();check(deeds.stats.snapshot().water===1,"one completed return voyage")};
 window.extra=()=>{
  const base=snapshot();check(ground(152,-14)===0,"pier");
  const malformed=structuredClone(base);malformed.passage.trust[0]=101;check(!store.parse(JSON.stringify(malformed)),"bad save accepted");
@@ -55,7 +101,7 @@ window.extra=()=>{
  stage(202.5,-14.1,0,14);interact();check(fish===base.fish+1&&sea.state.trust[0]===0&&trust===85,"fish");
  stage(219,40,Math.PI,14);interact();check(armorPercent()===5,"grave");reload();check(armorPercent()===5,"vambrace");
  enterGame(base);
- stage(194,-13.7,0,14);strike();advance(10);check(sea.state.grudge[0]===1&&trust===85,"personal grudge");
+ stage(194,-13.7,0,14);strike();advance(10);check(sea.state.grudge[0]===1&&trust===85,"personal grudge "+[sea.state.grudge[0],trust,sea.actors[0].x,sea.actors[0].z]);
  enterGame(base);
  let audit=[];Object.assign(player,{x:260,z:-20});
  for(let j=1;j<=3000;j++){
@@ -113,7 +159,19 @@ window.rescueTest=()=>{
  }
  go(253.44,-41.9);go(250,-41.9);update(0);
  check(deeds.has("above")&&sea.focus?.gate,"summit");
- interact();check(!sea.state.unlocked&&$("panel").textContent.includes("hold fast"),"locked");close();
+ const landing=snapshot();
+ window.visitBars=key=>{
+   enterGame(landing);
+   if(key)sea.state.key=true;
+   advance(15);
+   interact();paintFerry();
+ };
+ const button=text=>[...$("panel").querySelectorAll("button")].find(b=>b.textContent===text);
+ check(sea.focus.label==="Talk to Young woman","unknown captive");
+ interact();check(portrait&&!sea.state.unlocked&&$("panel").textContent.includes("find the key and free me!")&&$("panel").textContent.includes("I’m Livvox"),"warning");
+ button("I’ll be back").click();reload();update(0);
+ check(sea.focus.label==="Talk to Livvox","introduction saved");
+ interact();check($("panel").textContent.includes("You came back!")&&!button("Unlock gate"),"locked repeat");close();
  for(let i=0;i<20;i++)sea.move(player,0,-.07);
  check(player.z>-42.5,"bars block entry");
  const locked=snapshot();
@@ -124,16 +182,20 @@ window.rescueTest=()=>{
  check(sea.state.key===true,"pickup");reload();check(sea.state.key===true,"held");
  // Revisit the same landing with the collected item.
  Object.assign(player,{x:locked.passage.x,z:locked.passage.z});sea.state.climb=104;yaw=0;update(0);
- interact();check(sea.state.unlocked&&!sea.state.key,"opened");reload();
+ interact();check($("panel").textContent.includes("That’s the key!"),"key recognized");
+ button("Stay strong").click();reload();update(0);
+ check(!sea.state.unlocked&&sea.state.key===true,"keep key");
+ interact();button("Unlock gate").click();check(sea.state.unlocked&&!sea.state.key,"opened");reload();
  go(250,-43.38);update(0);
  check(sea.focus?.liv&&sea.speaker(85),"first meeting");
- interact();check($("panel").textContent.includes("I’m Livvox"),"introduction");$("panel").querySelector("button").click();
+ interact();check(!$("panel").textContent.includes("I’m Livvox"),"already introduced");button("Meet me at the boat").click();
  check(sea.state.liv===1,"freed");reload();
  stage(152,-14,0,15);interact();$("panel").querySelector("button").click();advance(160);reload();advance(248);
- check(!sea.state.island&&sea.state.liv===2,"passenger");
+ check(!sea.state.island&&sea.state.liv===2&&sea.freePassage,"passenger");
+ reload();check(sea.freePassage,"rescue reward survives before reunion");
  stage(48,-88,0,17);check(sea.reuniting&&!view.visible,"reunion started");advance(73);reload();advance(155);
  check(!sea.reuniting&&view.visible&&sea.state.liv===3&&deeds.has("kin"),"reunion finished");reload();
- check(sea.state.liv===3&&!sea.reuniting&&!guard.hp,"permanent reunion and kills");
+ check(sea.state.liv===3&&sea.freePassage&&!sea.reuniting&&!guard.hp,"permanent reunion and kills");
  enterGame(base);
 };
 window.sceneAt=stage;
@@ -220,12 +282,13 @@ window.walkable=()=>{
       await p.screenshot({
         path: "views/elder-" + rank + "-" + score + ".png",
       });
-      await p.getByRole("button", { name: "Leave", exact: true }).tap();
+      await p.getByRole("button", { name: rank >= 5 && score >= 85 ? "Until we meet again" : "I understand", exact: true }).tap();
     }
 
 
     const shot = (name) =>
       p.screenshot({ path: "views/skarvik-" + name + ".png" });
+    await p.evaluate(() => ferryTest());
     const [area, spawns] = await p.evaluate(() => first());
     console.log(area);
     assert(spawns.every((row) => row[4]));
@@ -251,16 +314,22 @@ window.walkable=()=>{
           /Even those who have forgotten what it means/,
         );
         await shot("torvox-story");
-        await p.getByRole("button", { name: "Leave", exact: true }).tap();
+        await p.getByRole("button", { name: "Until we meet again", exact: true }).tap();
       }
     }
-    await p.evaluate(() => sceneAt(11, -14, 2.7, 12, -0.53));
+    await p.evaluate(() => {fund();sceneAt(11, -14, 2.7, 12, -0.53)});
     await p.tap("#talk");
+    await p.evaluate(()=>paintFerry());await shot("fare");
     await p.getByText("Sail to Skarvik").tap();
+    await p.evaluate(()=>handoff(9));await shot("pay");
+    await p.evaluate(()=>handoff(5));await shot("take");
+    await p.evaluate(()=>handoff(10));await shot("pocket");
     await p.evaluate(() => crossing());
     await shot("boat");
     console.log(await p.evaluate(() => arrive()));
     await shot("arrival");
+    await p.evaluate(()=>catchTest());await shot("catch");
+    await p.evaluate(()=>restoreLanding());
     await p.keyboard.press("m");
     await p.locator(".skarvikMap .playerPin").waitFor({state:"visible",timeout:3000});
     await shot("map");
@@ -281,10 +350,22 @@ window.walkable=()=>{
     await shot("thanks");
     await p.evaluate(() => back());
     await p.setViewportSize({ width: 1100, height: 650 });
+    // The test freezes the game loop. Let the resize handler finish before
+    // rendering a single WebGL frame at the new canvas dimensions.
+    const showGate = key => p.evaluate(async key => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      visitBars(key);
+    },key);
+    await showGate(true);
+    await shot("livvox-key");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await showGate(false);
+    await shot("livvox-bars");
+    await p.setViewportSize({ width: 1100, height: 650 });
     await p.evaluate(() => liveElder());
     await p.waitForFunction(() => doneSpeaking(), null, {timeout:10000});
     await p.screenshot({ path: "views/elder-wide.png" });
-    await p.getByRole("button", { name: "Leave", exact: true }).tap();
+    await p.getByRole("button", { name: "Until we meet again", exact: true }).tap();
     assert(await p.isVisible("#hud"));
     assert.deepEqual(errors, []);
     assert(route[1].every(Boolean));

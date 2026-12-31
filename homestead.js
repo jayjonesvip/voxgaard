@@ -456,7 +456,7 @@ export function showHome(
         false,
         foot,
       );
-    else button("Leave", close, false, foot);
+    else button("Close", close, false, foot);
     const build = button(
       index ? "Build now" : "Restore · 4 timber + 1 iron",
       () => {
@@ -580,7 +580,7 @@ export function showHome(
   }
   p.append(foot);
   if (!foot.childElementCount)
-    button("Return to island", close, false, foot).className = "resume";
+    button("Close", close, false, foot).className = "resume";
   p.scrollTop = 0;
   refreshProduction(p, h);
 }

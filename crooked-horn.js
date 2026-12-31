@@ -454,7 +454,7 @@ export function crookedHorn(ctx) {
         cargo.hacksilver < cost,
       );
     });
-    btn("Leave", close);
+    btn("Another time", () => close(brand));
   }
 
   const props = new T.Group();
