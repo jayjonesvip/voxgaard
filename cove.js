@@ -192,6 +192,12 @@ export function buildCove({ bedPair, box, solid, ground, fire, pine }) {
   fire(46.5, 0.35, -92, "campfire");
   wall(48.35, 0.29, -92.7, 1.37, 0.58, 0.69, log);
   box(48.35, 0.61, -92.7, 1.26, 0.1, 0.61, 0x346673);
+  // Livvox's carved horse, kept on the end of the old man's bench.
+  for (const x of [47.79, 47.98]) box(x, 0.726, -92.63, 0.059, 0.15, 0.102, 0x995332);
+  box(47.88, 0.84, -92.63, 0.31, 0.13, 0.126, 0xca8140);
+  box(47.9, 0.857, -92.63, 0.113, 0.123, 0.14, 0x964134);
+  box(47.77, 0.948, -92.63, 0.11, 0.19, 0.105, 0xcd8641, -0.16);
+  box(47.73, 1.013, -92.63, 0.179, 0.077, 0.113, 0xeab767);
 }
 export function keeper({ scene, mesh, player }) {
   const man = human(mesh, scene, "Torvox"),

@@ -1,3 +1,4 @@
+import { lines } from "./whispers/lines";
 import { camps, muster, drill, endDrill } from "./training";
 import { family, captive, waiting, returned, reunited } from "./rescue";
 import {
@@ -886,13 +887,14 @@ export function passage(ctx) {
         "The iron bars hold fast. Beyond them, a young woman lifts her head.",
       );
     } else if (focus.liv) {
+      if (s.liv !== waiting) audio.speak(s.liv===captive ? lines.l1 : lines.l2,0,0,0,"family");
       say(
         "Livvox",
         s.liv === captive
-          ? "Grandfather still keeps that fire burning? I know the path to the pier. I’ll meet you by the boat."
+          ? lines.l1.text + " I’ll meet you by the boat."
           : s.liv === waiting
             ? "Two knocks on the gunwale. That’s how Uncle Jayvox knows it’s me."
-            : "I pick my herbs near the fire these days. He tells me he’s too old to worry. He lies.",
+            : lines.l2.text + " I pick my herbs near the fire these days. He tells me he’s too old to worry. He lies.",
         "",
         "Livvox",
         "Young woman",
@@ -925,17 +927,19 @@ export function passage(ctx) {
           "Personal trust · " + (100 - s.resent) + "/100",
         );
       } else if (s.liv === reunited) {
+        audio.speak(lines.e3,0,0,0,"family");
         elder.respond("sea");
         say(
           "Elder Torvox",
-          "You carried the promise of Vox better than any warrior I have ever known. Tonight I can let the fire go out.",
+          lines.e3.text + " You carried the promise of Vox better than any warrior I have ever known. Tonight I can let the fire go out.",
         );
       } else if (level < 5 || trust < 85) {
         const response = trust >= 85 ? "puff" : level >= 5 ? "study" : "shake";
         elder.respond(response);
+        audio.speak(lines.e2,0,0,0,"family");
         say(
           elderTitle(),
-          {
+          lines.e2.text + " " + {
             shake:
               "You are not yet worthy, stranger. Earn the troth of our people and temper your blade in battle. Then perhaps we shall speak.",
             puff: "The people speak well of you. You have earned their troth, and mine. But what I know is meant for more seasoned warriors. Return when you have seen more battle.",
@@ -947,7 +951,7 @@ export function passage(ctx) {
         elder.respond("sea");
         say(
           "Elder Torvox",
-          "You have earned both the respect of our people and the scars of a warrior. Sit by my fire, friend. There is something you should know about the waters beyond Voxgaard…”</p><p>“Every child born on this island carries Vox in their name. Some carry it first, others last. We all carry the same promise in it. Our troth. Even those who have forgotten what it means.",
+          lines.e1.text + " You have earned both the respect of our people and the scars of a warrior. There is something you should know about the waters beyond Voxgaard…”</p><p>“Every child born on this island carries Vox in their name. Some carry it first, others last. We all carry the same promise in it. Our troth. Even those who have forgotten what it means.",
           "",
           "Torvox",
           "Pipe-smoking elder",
@@ -962,6 +966,7 @@ export function passage(ctx) {
             "beforeend",
             "<p>“They took my granddaughter Livvox while she gathered herbs. Vikings train their young on Skarvik now. My brother heard her singing high above their shields. I keep this fire for her.”</p>",
           );
+        audio.speak(lines.e1,0,0,0,"family");
         s.introduced = true;
         ctx.dirty();
       }

@@ -25,6 +25,12 @@ Every 10 deeds unlocks a title. Your highest title appears in Pause and Deeds. B
 
 Walk with WASD or push the stick about halfway. Hold V while moving or push the stick to the rim to run. The rim lights up while running. Walking covers 2.4 metres per second and running covers 4.8. Guarding limits movement to 2 metres per second.
 
+## Whispers of Voxgaard
+
+Linger near pairs of villagers, outside the Crooked Horn, or within earshot of a quiet camp. You’ll hear short exchanges as you explore. Some are spoken in English and others use the island’s familiar murmurs. Both have subtitles, even with sound off. Trust and what you’ve done change what people say.
+
+Under Pause → Whispers, each completed rumor has a place and day. Tap the play icon to hear a recorded exchange again with sound on. Later news about the same subject replaces an earlier account. Everyday banter and conversations you missed the end of stay off the page.
+
 ## Shield wear, repair and upgrades
 
 Find Ketvox at the blue shield bench on the east side of Stone Bay between 06:00 and 19:00. He repairs any damaged or broken shield for 1 iron and 1 bread when the village is safe. Repairs are available at any village trust. If you hit him, he still refuses until dawn. Upgrades require 50 trust and also restore full durability. Reinforced oak costs 2 iron and 1 bread. Iron-bound costs 4 iron and 2 bread. Successful blocks cost 20% and 40% less stamina respectively than with oak. The final handoff equips your shield. Continue Game resumes unfinished work.

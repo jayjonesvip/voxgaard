@@ -108,6 +108,13 @@ export function hall({ mesh, solid, fire, ground }) {
       }
     }
   }
+  // Two discarded breakfast horns by the entrance, rims open to the air.
+  const mead = [], cups = drinkingHorn(false, mead);
+  for (const [u,v] of [[-2,4.98],[-2.61,5.29]])
+    cups.forEach(([x,h,z,w,a,d,c,r],i) => {
+      if (!mead.includes(i))
+        b(u+x*.064, .313+h*.064, v+z*.064,w*.064,a*.064,d*.064,c,r);
+    });
   // Double plank table, low benches and red woven runner
   for (const z of [-0.68, 1.54]) {
     b(-3, 0.42, z, 4.12, 0.14, 0.39, pine);

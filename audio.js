@@ -107,7 +107,11 @@ export function soundscape(coast, hearths) {
   }
   // Share one spatial channel. Only its owner can interrupt a turn,
   // except when the game explicitly silences all voices.
+  // A late decode must never speak over a later turn, combat or the menu.
+  const spoken = new Map();
+  let pending = null;
   function hush(owner) {
+    if (!owner || pending?.owner === owner) pending = null;
     if (!voice || (owner && owner !== voice.owner)) return;
     const now = ctx.currentTime;
     voice.level.gain.setTargetAtTime(0, now, 0.014);
@@ -126,7 +130,7 @@ export function soundscape(coast, hearths) {
     voice.next = now + 0.06;
     const near = Math.min(1, (19 - d) / 15);
     voice.level.gain.setTargetAtTime(voice.volume * near ** 1.45, now, 0.035);
-    voice.filter.frequency.setTargetAtTime(720 + 1680 * near, now, 0.06);
+    voice.filter.frequency.setTargetAtTime(720 + (voice.spoken ? 7200 : 1680) * near, now, 0.06);
     if (voice.pan)
       voice.pan.pan.setTargetAtTime(
         (0.84 * (dx * Math.cos(yaw) + dz * Math.sin(yaw))) / Math.max(1, d),
@@ -134,9 +138,33 @@ export function soundscape(coast, hearths) {
         0.04,
       );
   }
-  function murmur(index, number, dx, dz, yaw, owner = "camp") {
-    const sample = owner === "camp" || owner === "pub" ? camp : town;
+  function warm(line) {
+    if (!line.sample || !ctx || muted) return;
+    if (!spoken.has(line)) {
+      if (spoken.size >= 8) spoken.delete(spoken.keys().next().value);
+      const bytes = Uint8Array.from(atob(line.sample), c => c.charCodeAt(0));
+      spoken.set(line, ctx.decodeAudioData(bytes.buffer).catch(() => null));
+    }
+    return spoken.get(line);
+  }
+  async function speak(line, dx, dz, yaw, owner = "whisper", done) {
     hush();
+    if (muted || !ctx || document.hidden) return done?.();
+    const ticket = pending = { owner };
+    const sample = await warm(line);
+    if (pending !== ticket) return;
+    pending = null;
+    if (!play(sample, 0, 0, dx, dz, yaw, owner, true, done)) done?.();
+  }
+  function murmur(index, number, dx, dz, yaw, owner = "camp") {
+    if ((voice?.owner === "whisper" || pending?.owner === "whisper") &&
+        owner !== "whisper" && !(owner === "town" && index >= 6)) return false;
+    const sample = owner === "camp" || owner === "pub" ||
+      (owner === "whisper" && number < 0) ? camp : town;
+    hush();
+    return play(sample, index, Math.abs(number), dx, dz, yaw, owner, false);
+  }
+  function play(sample, index, number, dx, dz, yaw, owner, english, done) {
     if (
       !sample ||
       muted ||
@@ -150,7 +178,7 @@ export function soundscape(coast, hearths) {
       filter = ctx.createBiquadFilter(),
       pan = ctx.createStereoPanner?.();
     src.buffer = sample;
-    src.playbackRate.value = 0.92 + ((number * 7) % 11) * 0.017;
+    src.playbackRate.value = english ? 1 : 0.92 + ((number * 7) % 11) * 0.017;
     filter.type = "lowpass";
     filter.Q.value = -3;
     src.connect(filter);
@@ -165,14 +193,19 @@ export function soundscape(coast, hearths) {
       pan,
       next: 0,
       owner,
-      volume: owner === "town" ? 0.43 : 0.57,
+      spoken: english,
+      volume: english ? 0.97 : owner === "town" ? 0.43 : 0.57,
     };
     locateVoice(dx, dz, yaw);
     src.onended = () => {
-      if (voice?.src === src) voice = null;
+      if (voice?.src === src) {
+        voice = null;
+        done?.();
+      }
       level.disconnect();
     };
-    src.start(0, index * 2, 1.98);
+    if (english) src.start();
+    else src.start(0, index * 2, 1.98);
     return true;
   }
   function tone(f, end, dur, level = 0.12, delay = 0) {
@@ -295,9 +328,11 @@ export function soundscape(coast, hearths) {
     unlock,
     hush,
     get speaker() {
-      return voice?.owner;
+      return voice?.owner ?? pending?.owner;
     },
     locateVoice,
+    warm,
+    speak,
     murmur,
     mix,
     block,

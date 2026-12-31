@@ -74,10 +74,10 @@
 #events{top:calc(var(--head) + 38px)}
 #prompts{top:60%}
 @media(min-height:760px) and (max-width:740px){
- #prompts:has(#voice:not([hidden])){top:min(67%,calc(100% - var(--bottom) - 265px))}
+ #prompts:has(:is(#voice,#whisperLine):not([hidden])){top:min(67%,calc(100% - var(--bottom) - 265px))}
 }
 @media(min-height:540px) and (min-width:741px){
- #prompts:has(#voice:not([hidden])){top:71%}
+ #prompts:has(:is(#voice,#whisperLine):not([hidden])){top:71%}
 }
 #messages,#raid,#voice,#threat div,#quarry{max-width:100%;text-wrap:balance;background:linear-gradient(100deg,#101f29d9,#122631fa 42% 58%,#101f29d9);border-block:1px solid #ddbb7fb3;box-shadow:0 2px 4px #09151a55;padding:5px 15px 6px;line-height:1.2;text-shadow:0 1px 2px #061318}
 #raid,#threat div{background:linear-gradient(100deg,#2c1718df,#532321f7,#2c1718df);border-color:#e99965}
@@ -364,6 +364,21 @@ details{margin:12px 0}summary{cursor:pointer;color:#ffe2ad}#panel .resume{backgr
 .cord details{text-align:left;padding:8px 0;border-bottom:1px solid #ffe4a733}
 #panel .cord .aside{color:#e3bd81;font-style:italic}
 #panel .cord .warrant{background:linear-gradient(90deg,#442614,#eab56d 35%,#f3c781 58%,#442614)}
+#whisperLine,#familyLine{
+ width:fit-content;max-width:min(88vw,500px);padding:7px 16px 9px;
+ background:linear-gradient(105deg,#0a1921df,#0c1d26f0 58%,#10222add);
+ border-block:1px solid #ecc67f9c;box-shadow:0 3px 10px #04101a45;
+ text-wrap:balance;text-align:center;font:clamp(16px,4.4vw,19px)/1.23 Barlow;
+ text-shadow:0 1px 3px #040d12;pointer-events:none;
+}
+#prompts:has(#whisperLine:not([hidden])){transform:translateY(-48%)}
+#whisperLine b{display:block;margin-bottom:3px;color:#ffda8f;font:13px/1.25 Cinzel;letter-spacing:.06em}
+#whisperLine.reply b{color:#93dace}
+#familyLine{left:50%;transform:translateX(-50%);bottom:15%;width:max-content}
+@media(prefers-reduced-motion:no-preference){
+ #whisperLine:not([hidden]){animation:hear .17s ease-out}
+ @keyframes hear{from{opacity:0;translate:0 3px}}
+}
 #voice b{color:#ffd084;letter-spacing:.04em}
 
 #panel:has(.atlas){width:min(100vw,90dvh);padding:6px;max-height:100dvh;overflow:hidden}
@@ -415,7 +430,7 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 #trollTag{width:123px;line-height:22px;text-align:center;background:#111e22ef;color:#ffd893;border:1px solid #b9a065;font-size:16px;box-shadow:0 2px 5px #0008}
 #trollTag div{height:6px;background:linear-gradient(#fc8e56,#cb3124)}
 #trollTag em{height:4px;display:block;background:#ffda69}
-#hud.atSmith>*:not(#forging):not(#menus),#hud.atSmith #bag{display:none}
+#hud.atSmith>*:not(#forging):not(#menus):not(#familyLine),#hud.atSmith #bag{display:none}
 #forging{position:fixed;bottom:max(9vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(82vw,360px);background:linear-gradient(110deg,#101d22fa,#201715f5);border:1px solid #cda05b;box-shadow:inset 0 0 0 3px #101619,0 8px 25px #15090066;padding:14px 18px;color:#fff5db;font:21px Barlow;pointer-events:none}
 #forging small{position:static;display:block;transform:none;letter-spacing:2px;color:#e3bc79;font: bold 12px Cinzel;margin-bottom:5px}
 #forging span{float:right;color:#ffcf86;font-variant-numeric:tabular-nums}
@@ -496,6 +511,31 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 #panel[data-sheet] .resume{min-height:48px;font:17px Cinzel;letter-spacing:.08em}
 #panel[data-sheet] .resume svg{color:#192932;filter:none;width:16px;height:16px}
 .pauseActions{margin-top:16px}
+.pauseActions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
+#panel[data-sheet=whispers]{height:min(94dvh,830px);width:min(94vw,466px)}
+.whSky{position:relative;isolation:isolate;text-align:center;padding:15px 0 24px;background:#18323a}
+.whSky .skyline{position:absolute;inset:0;width:100%;height:100%;z-index:-1;filter:none}
+#panel[data-sheet=whispers] .whSky h1{margin:0;padding:0;font:clamp(24px,6.6vw,31px)/1.15 Cinzel;letter-spacing:.11em;text-shadow:0 2px 6px #07121d}
+#panel[data-sheet=whispers] h1::before,#panel[data-sheet=whispers] h1::after{display:none}
+.whSky span{font:14px Cinzel;letter-spacing:.22em;text-shadow:0 1px 4px #04131d,0 0 6px #0b1920}
+#panel[data-sheet=whispers] .sheetBody{flex:1;background:linear-gradient(#102833,transparent 140px);padding:0 clamp(13px,4.5vw,24px)}
+.whEntry{padding:17px 0 15px;border-bottom:1px solid var(--rule);text-align:left}
+.whEntry header{display:flex;align-items:center;gap:11px;margin-bottom:7px}
+.whEntry header div{flex:1}
+.whEntry header strong{display:block;color:#f9dca5;font:clamp(15px,4.1vw,18px)/1.32 Cinzel;letter-spacing:.025em}
+.whEntry header small{display:block;color:#9dc5c5;font:15px/1.3 Barlow;margin-top:2px;letter-spacing:.045em}
+#panel .whEntry header>svg{width:40px;height:40px;flex:none;filter:drop-shadow(0 2px 2px #071920)}
+#panel[data-sheet] .whEntry .whReplay{flex:none;display:grid;place-items:center;margin:0;padding:0;color:#f6d394;border-radius:50%;width:44px;height:44px;border:1px solid #ddb3758c;background:#19323d;box-shadow:none}
+#panel[data-sheet] .whReplay svg{width:20px;height:20px}
+#panel[data-sheet] .whReplay[aria-pressed=true]{border-color:#ffd786;background:#46594d}
+#panel[data-sheet=whispers] .whEntry p{margin:5px 0 0;text-align:left;color:#f4eddc;font:clamp(16px,4.25vw,18px)/1.26 Barlow;padding-left:11px;border-left:2px solid #d7b06a7d}
+#panel[data-sheet=whispers] .whEntry p:nth-child(odd){color:#bdd6d5;border-color:#70b6b17d}
+#panel[data-sheet=whispers] .whEntry p.reading{border-color:#ffcd72;color:#ffda8b}
+.whQuiet{padding:18% 5%;text-align:center}
+#panel .whQuiet svg{width:52px;height:52px;color:var(--gold)}
+#panel .whQuiet p{color:var(--soft);line-height:1.45;max-width:260px;margin:18px auto}
+@media(max-height:530px){.whSky{padding:4px 0}.whSky span{display:none}.whEntry{padding:10px 0}.whQuiet{padding:3%}}
+
 #panel[data-sheet] .pauseActions button{font-size:clamp(14px,4.1vw,17px);gap:5px;flex:1;padding-inline:2px}
 #panel[data-sheet] .pauseActions button:nth-child(2):not(:last-child){flex:.78}
 .pauseActions svg{max-width:16px}
@@ -641,7 +681,7 @@ body.mouseAim #hud #block{right:26px;bottom:28px;width:54px;height:54px;pointer-
 </div><div id="quarry" hidden></div><div id="messages" role="status"><div id="milestone" class="promoted" hidden></div><div id="reward" hidden></div><div id="notice"></div><div id="pickup"></div><div id="relicTip" hidden><b>Silver arm ring</b> · Recover stamina 10% faster.<br>Open Inventory and choose Ring under Relics to equip it. You can wear one ring, one necklace and one cloak.</div></div></div><div id="stick"><i>▲</i><i style="transform:rotate(90deg)">▲</i><i style="transform:rotate(180deg)">▲</i><i style="transform:rotate(270deg)">▲</i><div id="nub"></div></div>
 <button id="attack" class="round" aria-label="Strike" data-icon="blade"></button><button id="block" class="round" aria-label="Guard" data-icon="shield"></button>
 <div id="belt"><button class="tile" aria-label="Sword" data-icon="sword"></button><button class="tile" aria-label="Eat bread" aria-keyshortcuts="7 2" data-key="7" data-icon="bread"><small id="bread"></small></button><button class="tile" aria-label="Drink tonic" aria-keyshortcuts="8 3" data-key="8" data-icon="horn"><small id="tonic"></small></button></div>
-<div id="prompts"><div id="voice" role="status" hidden></div><div id="actions"><button id="talk" hidden></button><button id="shop" hidden></button></div><button id="rest" hidden></button></div></div><div id="modal" hidden><article id="panel"></article></div>
+<div id="familyLine" role="status" hidden></div><div id="prompts"><div id="whisperLine" role="status" hidden></div><div id="voice" role="status" hidden></div><div id="actions"><button id="talk" hidden></button><button id="shop" hidden></button></div><button id="rest" hidden></button></div></div><div id="modal" hidden><article id="panel"></article></div>
 <main id="landing">
 <header><svg viewBox="0 0 250 54" fill="none" stroke="#ffd791" stroke-width="2">
 <defs><g id="hemp"><path d="M3 27h26l8-5h53l10 5h9m-106 0h26l8 5h53l10-5" stroke-width="2.4"/><path d="M36 32l7-10m3 10 7-10m3 10 7-10m3 10 7-10m3 10 7-10m3 10 6-9"/><path d="M96 24l8-5 10 2 4-4m-18 10 12 1 5-3m-21 6 7 4 8-1 5 4" stroke-width="3"/><path d="M86 20v14m5-14v14" stroke="#7adbd0" stroke-width="3"/></g></defs>

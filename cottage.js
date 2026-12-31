@@ -460,6 +460,9 @@ export function cottage({ mesh, solid, fires }) {
       // A rotted waypost and broken edging nearly swallowed by the meadow.
       b(-3.38, 0.32, -6.08, 0.17, 0.71, 0.16, 0x695036, 0.16);
       b(-3.41, 0.5, -6.08, 0.22, 0.09, 0.21, 0x3f726b, 0.16);
+      // The fallen board still carries the post's faded blue paint.
+      b(-2.96, 0.068, -6.17, 0.86, 0.104, 0.32, 0x806142, 0, -0.28);
+      b(-2.95, 0.125, -6.17, 0.51, 0.016, 0.086, 0x537873, 0, -0.28);
       for (let i = 0; i < 64; i++) {
         const a = scatter(i, 33, 77);
         const x = -4.6 + a * 4.42,

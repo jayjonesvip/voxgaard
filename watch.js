@@ -170,6 +170,12 @@ export function watch(ctx, group) {
   );
   b(-2.25, top + 0.24, -3.19, 2.1, 0.48, 1.03, wood);
   b(-2.25, top + 0.53, -3.19, 2.1, 0.14, 1.03, 0x617d75);
+  // A tiny bundle of dried flowers beside Livvox's pillow.
+  for (const i of [-1, 0, 1]) {
+    b(-2.43, top + 0.628, -3.42 + i * 0.045, 0.39, 0.034, 0.03, 0x657339, 0, i * 0.23);
+    b(-2.24 + i * 0.04, top + 0.65, -3.42 + i * 0.093, 0.1, 0.098, 0.09, i ? 0xb492bb : 0xeac680);
+  }
+  b(-2.5, top + 0.646, -3.42, 0.06, 0.073, 0.16, 0x40658e);
   b(-2.98, top + 0.66, -3.19, 0.52, 0.18, 0.91, 0xeac692);
   b(2.73, top + 0.32, -3, 0.61, 0.64, 0.6, wood);
   fire(towerX + 2.73, summit + 0.78, towerZ - 3, "lamp");

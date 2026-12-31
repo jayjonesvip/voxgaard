@@ -79,6 +79,16 @@ function remains(box, x, y, z, yaw, skull, antlers) {
 // Use single level cells on the woodland floor. All details share the
 // existing short-range batches and leave collision, gathering and AI alone.
 export function forestFloor(box, grove, land, can) {
+  // Staggered impressions, with toes pointing into the trees.
+  for (let i = 0; i < 5; i++) {
+    const x = -130 + i % 2, z = -25 - i * 2;
+    if (!inDeepwood(x, z) || !can(x, z, 0.46)) continue;
+    const y = land(x, z);
+    box(x, y + 0.009, z + 0.11, 0.46, 0.02, 0.45, 0x4b402d);
+    box(x, y + 0.012, z - 0.08, 0.59, 0.02, 0.28, 0x493b2a);
+    for (let j = -1; j <= 1; j++)
+      box(x + j * 0.202, y + 0.01, z - 0.35 + 0.056 * Math.abs(j), 0.153, 0.021, 0.14, 0x44392d);
+  }
   const sites = [
     [-131,-26],[-133,-28],[-127,-33],[-138,-34],[-133,-36],
     [-105,-24],[-101,-26],[-96,-31],[-90,-35],[-104,-38],[-97,-42],

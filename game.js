@@ -108,6 +108,8 @@ import {
   resumeButton,
 } from "./menus";
 import { environment, profiles } from "./world";
+import { listening } from "./whispers/listen";
+import { showBook, feather } from "./whispers/book";
 import { createPacer, STEP_SECONDS, diagnostics } from "./pacing.mjs";
 import { figureFinish } from "./character-surfaces";
 import { finishes } from "./surfaces";
@@ -1433,6 +1435,12 @@ groundCover({
   depth,
 });
 forestFloor(box, grove, land, can);
+// Blue-black flight feathers below the ravens’ perch.
+for (const [x, z, angle] of [[-3.2,-9.42,.6],[-2.5,-8.9,-.4],[-3.45,-8.3,1.1]]) {
+  const y = ground(x,z);
+  box(x,y+.027,z,.14,.026,.36,0x172432,0,angle);
+  box(x,y+.043,z,.026,.014,.49,0x486077,0,angle);
+}
 // Keep grass and stones clear of the playing board and the fire ring.
 blocks = blocks.filter(
   ([x, , z]) =>
@@ -2258,6 +2266,17 @@ const pub=crookedHorn({mesh,scene,player,camera,ground,audio,combat:raiderAI,pos
  spoils.spawn("iron",2,a);spoils.roll(a,1,false,charms);gainXP(a.rank.xp);
  }
 });
+const whispers = listening({
+  player, friends: actors.filter(a => a.friend), women: villageWomen,
+  patrol, pub, sea, audio, clear, label: villager,
+  change() { dirty = true; },
+  context: () => ({
+    day: 1 + dayAt(elapsedDay), trust, armor,
+    built: !!(home.built & 1), fish: takenFish, broken: brokenCrates & ~repairedCrates,
+    troll: trolls.health, introduced: sea.state.introduced, liv: sea.state.liv,
+    fallen: sea.actors.some(a => a.master && !a.hp), has: id => deeds.has(id),
+  }),
+});
 const restoration = cottageWork({camera,view,showCottage,audio,fx});
 const working = () => forging.active || restoration.active || sea.reuniting;
 world = environment({
@@ -2642,6 +2661,7 @@ function endPortrait() {
   requestPaint();
 }
 function close() {
+  audio.hush();
   stopProductionClock();
   endPortrait();
   dismissAtlas?.();
@@ -2886,6 +2906,8 @@ function menu(kind, site) {
   requestPaint();
 }
 function fillMenu(kind, site) {
+  whispers.stop();
+  whispers.unpose();
   stopProductionClock();
   dismissAtlas?.();
   dismissAtlas = null;
@@ -2925,6 +2947,11 @@ function fillMenu(kind, site) {
      hud();persist();
    });
    return;
+  }
+  if (kind === "whispers") {
+    showBook(p, whispers.snapshot().entries, audio);
+    resumeButton(p,btn("Back to pause",()=>menu("pause")));
+    return;
   }
   if (kind === "deeds") {
     deeds.show(p,icon,home);
@@ -3679,6 +3706,9 @@ function fillMenu(kind, site) {
       const book = btn("Deeds", () => menu("deeds"));
       book.insertAdjacentHTML("beforeend", '<span class="deedPercent">' + deeds.percent() + '%</span>');
       actions.append(book);
+      const pages = btn("Whispers", () => menu("whispers"));
+      pages.insertAdjacentHTML("afterbegin", feather);
+      actions.append(pages);
     }
     actions.append(
       action(
@@ -3697,6 +3727,7 @@ function fillMenu(kind, site) {
       <p>At 50 trust, bring iron and bread to the blue shield bench in Stone Bay from 06:00 to 19:00. Reinforced oak saves 20% stamina per block and iron-bound saves 40%.</p>
       <p>Visit the blacksmith at Southwatch, south of Birch Hollow, from 06:00 to 19:00. Vikings keep clear of the forge. Bring iron and a loaf for each sword upgrade.</p><p>Look for the stretched hide in eastern Birch Hollow. The leatherworker stitches leather for 2 iron and hardens it for 3. The smith forges mail rings for 4 iron. Fitting is free.</p>
       <p>The Last Troll hunts only in the Deepwood north of Ashwick and Crowstone, from 18:00 to 06:00. He stops at the forest edge. His wounds last from night to night.</p>
+      <p>Stay within earshot to catch a conversation. Pause and open Whispers to reread what you’ve heard or replay spoken exchanges.</p>
       <p>Look for camps off the roads. Distracted Vikings let you get closer. A warning horn can bring another hunter.</p>
       <p>${sea.state.introduced ? "The ferryman moors at Raven’s Rest around noon or dusk. Outbound passage requires 85 village trust. The return trip is always open." : "At Ember Cove, east of Eagle’s Peak, an elder smokes beside the shore fire. He shares his story at level 5 with at least 85 village trust."}</p>
  <p>South of Raven’s Rest, the road bends west toward Birch Hollow. Look for an abandoned cottage by the water. Gather 4 timber and 1 iron to make a shelter and unlock free rest. Choose the other 15 projects in any order. Set aside materials at the cottage, or take them back before building. Look for cut logs, rock piles, bright ore and seed pouches. Tap Gather or press E. Supplies return at dawn. Barley and fishing creels produce food even while the game is closed.</p>
@@ -4038,6 +4069,8 @@ onkeyup = (e) => {
 };
 function background() {
   release();
+  // Reset the journal's highlighted verse if tab suspension stops its audio.
+  if (paused) $("panel").querySelector('.whReplay[aria-pressed="true"]')?.click();
   if (active && !paused) menu("pause");
 }
 onblur = background;
@@ -4301,6 +4334,7 @@ function warnOfVikings() {
   if (arc.style.transform !== turn) arc.style.transform = turn;
 }
 function update(dt) {
+  whispers.unpose();
   t += dt;
   if(sea.reuniting){
     if(!sea.reunion(dt,t)){
@@ -4505,6 +4539,7 @@ function update(dt) {
   if (!hp && paused) return;
   sea.tick(dt, t, elapsedDay, timeOfDay, level, yaw, pitch);
   if(sea.reuniting){
+    whispers.stop();
     release();holding=guard=queuedCut=hitPending=false;
     view.visible=false;
     sea.reunion(0,t);
@@ -4517,7 +4552,7 @@ function update(dt) {
   $("hud").classList.toggle("island", sea.state.island);
   if (away) {
     life.voices.reset();
-    audio.hush();
+    if(audio.speaker !== "whisper") audio.hush();
     near = carving = fishTarget = null;
     $("raid").hidden = $("voice").hidden = true;
     memorial.tick(dt,t,camera,true);
@@ -4755,12 +4790,12 @@ function update(dt) {
           traces.focus(player, eye, yaw, pitch, trust))
         : null;
     const busy = !!(near || carving || fishTarget);
-    band.listen(elapsedDay, alert, busy, yaw);
+    band.listen(elapsedDay, alert, busy || whispers.playing, yaw);
     if (started)
       life.voices.tick(
         elapsedDay,
         yaw,
-        alert || busy || !$("voice").hidden,
+        alert || busy || whispers.playing || !$("voice").hidden,
         timeOfDay >= 22 || timeOfDay < 6,
       );
     const atHome = homePrompt(home, player);
@@ -4810,6 +4845,15 @@ function update(dt) {
   const special=pub.focus(yaw,home);
   if(special){$("talk").hidden=false;$("talk").textContent=special+(navigator.maxTouchPoints?"":" · E")}
   if(pub.drinking)$("talk").hidden=true;
+  if (started && !paused) {
+    const blocked = !hp || cool > 0 || holding || !!sea.state.ride || !!sea.state.climb ||
+      pub.drinking || pub.hostile && !!pub.crowd || !threat.hidden || !$("voice").hidden ||
+      !$("quarry").hidden || !$("talk").hidden || !$("raid").hidden ||
+      (!away && (trolls.actor.awake || patrol.some(a=>a.awake && a.life>0 && dist(x,z,a.x,a.z)<9))) ||
+      (sea.state.island && sea.actors.some(a => a.active && a.alert && a.hp>0 && dist(x,z,a.x,a.z)<14));
+    whispers.tick(dt,yaw,blocked,timeOfDay<6||timeOfDay>=22);
+    whispers.gesture(t);
+  }
   updateShop(away || passage || sea.state.ride || special ? null : near);
   const ownBed = bedside();
   $("rest").hidden = !ownBed && !privateBed();
@@ -4907,6 +4951,7 @@ function snapshot() {
     charms: { ...charms, owned: [...charms.owned] },
   };
   deeds.record(state);
+  state.whispers=whispers.snapshot();
   state.deeds=deeds.snapshot();
   state.deedStats=deeds.stats.snapshot();
   state.deedCount=deedCount;
@@ -4930,6 +4975,7 @@ function enterGame(state, continuing = false) {
   endPortrait();
   state = { ...state };
   deeds.restore(state);
+  whispers.restore(state.whispers);
   cargo = { ...emptyCargo(), ...state.cargo };
   resourceTarget = null;
   home=structuredClone(state.homestead??emptyHome());
@@ -5129,6 +5175,8 @@ function enterGame(state, continuing = false) {
   if (!store.available) note("Autosave unavailable · Back up in Pause");
 }
 function showTitle() {
+  whispers.stop();
+  audio.hush();
   restoration.reset();
   forging.reset();
   active = false;

@@ -1,3 +1,4 @@
+import { lines } from "./whispers/lines";
 import { MathUtils } from "three";
 import { human } from "./skarvik-models";
 import { figure } from "./models.mjs";
@@ -27,6 +28,8 @@ export function family(ctx, elder, boat) {
     escape = 0;
   function reset() {
     time = 0;
+    $("familyLine").hidden = true;
+    audio.hush("family");
     g.visible = false;
     g.rotation.set(0, 0, 0);
     for (const p of [
@@ -108,6 +111,9 @@ export function family(ctx, elder, boat) {
       const d = hypot(player.x - 48.35, player.z + 92.36);
       if (s.liv === returned && d < 6 && !s.flight && ctx.alive()) {
         time = 0.001;
+        audio.hush();
+        audio.warm(lines.l0);
+        audio.warm(lines.e0);
         $("hud").classList.add("atSmith");
         return;
       }
@@ -144,6 +150,15 @@ export function family(ctx, elder, boat) {
   function animate(s, dt, t) {
     const before = time;
     time += dt;
+    const line = $("familyLine");
+    for (const [at, who, clip] of [[0.28,"Livvox",lines.l0],[2.86,"Torvox",lines.e0]]) {
+      if(before < at && time >= at){
+        line.textContent = who + " · " + clip.text;
+        line.hidden = false;
+        audio.speak(clip,0,0,0,"family");
+      }
+    }
+    if(time > 6.16) line.hidden = true;
     const ease = (a, b) => smoothstep(time, a, b);
     const rise = ease(0.72, 1.79),
       run = ease(0.42, 3.19),
@@ -167,7 +182,7 @@ export function family(ctx, elder, boat) {
     e.arm.rotation.set(-0.38 - 1.12 * embrace, 0, -0.16 * embrace);
     e.off.rotation.set(-1.62 + 1.27 * rise - 1.14 * embrace, 0, 0.09 * embrace);
     elder.face.show(
-      time < 0.82 ? "appraise" : time > 5.6 ? "chat" : "welcome",
+      time < 0.82 ? "appraise" : time > 2.86 && time < 5.7 ? "chat" : "welcome",
       t,
       0,
     );
@@ -189,7 +204,7 @@ export function family(ctx, elder, boat) {
       p.rotation.x = lerp(p.rotation.x, -1.15, embrace);
       p.rotation.z = sign * 0.06 * embrace;
     }
-    liv.face.show(time < 1.44 ? "chat" : "welcome", t, 0);
+    liv.face.show(time > 0.28 && time < 2.48 ? "chat" : "welcome", t, 0);
     const pan = ease(0, 3.86),
       pull = ease(5.3, 7.52),
       extraRoom = camera.aspect < 0.8 ? 1 - ease(0.7, 3.3) : 0;
