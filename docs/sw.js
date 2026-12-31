@@ -1,6 +1,6 @@
 // The single-file game and this worker carry the same content fingerprint.
 // Install only after the matching game is available on the Pages CDN.
-const version = "e7dc15fb71dcc577";
+const version = "607577682dbec567";
 const cacheName = "voxgaard-launch-" + version;
 self.addEventListener("install", (event) => {
   event.waitUntil(
