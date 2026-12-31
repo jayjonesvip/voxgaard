@@ -1,14 +1,7 @@
-node_modules/
-index.html
-!docs/index.html
-!docs/*/index.html
-Voxgaard.html
-views/*
-!views/character-base/
-!views/land-visual-base/
-!views/pacing-*.json
-*.zip
-*.mp4
-/*.png
-.env*
-.codex-attachments/
+# This checkout is for static website releases only.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/licenses/
+!/docs/

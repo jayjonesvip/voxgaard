@@ -1,16 +1,13 @@
-# voxgaard
-voxel viking game
+# Voxgaard · The Legend of the Cut Rope
 
-[Play Voxgaard — The Legend of the Cut Rope](https://voxgaard.com/) · [About the Game](https://voxgaard.com/about/) · [How to Play](https://voxgaard.com/how-to-play/)
+[Play Voxgaard](https://voxgaard.com/) · [About the Game](https://voxgaard.com/about/) · [How to Play](https://voxgaard.com/how-to-play/)
 
-Open the link in a WebGL 2 browser. The game supports portrait touch controls and desktop play. Progress saves in the current browser. Use the Pause menu to transfer a backup from an offline copy.
+Explore the island on a phone in portrait or on desktop in a WebGL 2 browser. Progress saves on this device. Download a backup from Pause to transfer your game.
+
+Choose **Pause → Settings → Season** to switch between Summer and Winter on the same save. Automatic follows the device calendar at launch, with winter from December through February.
 
 **Desktop controls** — Move with WASD and aim with the mouse. Left-click to swing or hold to chain attacks. Hold right-click to shield. Use 7 for bread and 8 for tonic. Escape pauses and releases the cursor. Press E to interact, I for inventory and M for the map.
 
-## Development
+## Website
 
-Run `npm ci` and `npm run build` with Node.js installed. Open `index.html` locally or run `npm test` with Chrome installed. See [the game guide](GAME.md) for controls, rendering details and benchmarks.
-
-## Publishing
-
-GitHub Pages serves `docs/` from `main`. A release build updates `docs/index.html` with all assets embedded. Edit the guide content and styles in `site/` and search metadata in `site.cjs`. The same build regenerates both guides, robots.txt and the sitemap. Keep the gameplay screenshots in `docs/` and commit the rebuilt files alongside source changes. Run `node site-test.cjs` to check navigation and metadata locally. Diagnostic builds leave the published page untouched.
+GitHub Pages serves `docs/` on the main branch. VoxCore builds the game, guide, About page, install assets and update worker together. Make source changes in VoxCore. Keep the game and service worker in the same release and preserve the custom domain in `docs/CNAME`.
