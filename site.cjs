@@ -112,6 +112,7 @@ function head(key) {
     "@graph": graph,
   }).replaceAll("<", "\\u003c");
   tags.push('<script type="application/ld+json">' + data + "</script>");
+  tags.push("<script>" + text("analytics.js") + "</script>");
   return tags.join("\n");
 }
 

@@ -32,6 +32,28 @@ GitHub Pages serves `docs/` on the main branch. The website builds independently
 3. For browser tests, install Chrome and run `npm ci` once, then `npm test`. The tests rebuild the website in isolation, change a temporary brand and domain, check SEO and navigation at three screen widths, start the game and exercise offline installation and updates.
 4. Review the source and matching `docs/` changes together. Commit both for a website release. A site-only change should leave `game/` untouched.
 
+### Analytics
+
+The site builder embeds `site/analytics.js` on the homepage, About and How to Play. The production origin loads GTM-N8H863RS asynchronously. The container handles page views. Gameplay events target its GA4 destination G-WN4PEGBPQE once. Keep that ID aligned with the published container. Avoid duplicating these sends with extra GTM event tags.
+
+Use **play_started** for people who take an action after opening a game. **continue_game** measures opening a save, even when the player only looks around. **first_return_play** is a one-time deed for resuming on a later page load. For next-day retention, compare users by date in GA4.
+
+| Event | When it fires |
+|---|---|
+| new_game, continue_game, save_imported | A successful entry from the title screen. Canceling a replacement, respawning and changing seasons do not count. |
+| play_started, play_time | First play action, then 1, 5, 10, 15, 30 and 60 simulated minutes of play. Paused time is excluded. A page reload resets these timers. |
+| level_up, player_defeated | Each earned level or defeat |
+| first_viking_defeated, first_raid_stopped, high_trust_reached | First combat, village defense and 85 trust deeds |
+| homestead_restored, homestead_completed | Opening Rope’s End and finishing its upgrades |
+| skarvik_reached, livvox_rescued, last_troll_slain | Major exploration and story deeds |
+| first_return_play, unlock_achievement | First return and all remaining deeds, once per journal |
+| deed_milestone | 25%, 50%, 75% and 100% of the journal |
+| game_installed | Browser confirms installation where supported |
+
+Each game event includes the build, browser or installed mode, and season. Progress events include level. Deeds have an achievement_id and deed_count. Time and milestone events add minutes_played and completion_percent respectively. Each deed has one event name, so include the named milestones when counting achievements. No save objects, coordinates, or player-supplied content are forwarded by game events. Offline play does not depend on tag delivery. The game does not replay offline events.
+
+The browser tests intercept the loader, so visits from the test suite stay out of reports. For live checks use the GA4 Realtime events list. No separate GA configuration script is needed in the page.
+
 ### Update the game
 
 The only engine input is `game/voxgaard.bundle.json`, a trusted compiled release artifact. Keep it in the repository so website edits and rollbacks can use the same game. Never load third-party creator packs through this build input. The site embeds the game once into the homepage for offline play. A user pack goes through the in-game importer.
