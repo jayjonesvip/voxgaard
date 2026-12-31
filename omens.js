@@ -49,7 +49,8 @@ function sentinels(ctx) {
     const path = new T.CatmullRomCurve3(
       [
         [0.72 * side, 3.32 + 0.44 * i, 2.7],
-        [0.92 * side, 3.49 + 0.61 * i, 7.3],
+        // Clear the pennant rope and both wing tips at the southern lamps.
+        [0.92 * side, 5.12 + 0.61 * i, 7.3],
         [1 + 1.6 * side, 4.84 + i, 11.84],
         [6, 6.72 + i, 12.15 - 2 * i],
         [11.9 - 1.5 * i, 7.52 + 1.4 * i, 6],
