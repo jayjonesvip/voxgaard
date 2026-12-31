@@ -51,6 +51,39 @@ window.testListening=(trust,walkAway=false,grudge=false)=>{
  }
  return log.snapshot().entries;
 };
+window.repetition=()=>{
+ const friends=[0,1].map(id=>({id,x:4+id,z:0,life:42,friend:true,personalTrust:100,town:0}));
+ const state={day:1,hour:17,trust:0,armor:0,has:()=>false,troll:2500,liv:0};
+ const audioStub={speak(){},warm(){},hush(){},murmur(){}};
+ const log=listening({player:{x:0,z:0},friends,women:new Set([0,1]),patrol:[],pub:{},sea:{state:{island:false}},
+   clear:()=>true,label:()=>"",change:()=>{},audio:audioStub,context:()=>state});
+ function run(saved,seconds=18){
+   log.restore(JSON.parse(JSON.stringify(saved)));
+   for(let i=0;i<seconds*30;i++)log.tick(1/30,0,false,false);
+   return log.snapshot();
+ }
+ // A different telling in a legacy save must also suppress the English recording.
+ const legacy=run({entries:[{id:"roof2",place:"R",day:1}],wait:0});
+ const updated=()=>{state.built=true;return run({...legacy,wait:0})};
+ const newer=updated();
+ state.built=false;
+ const noRollback=run({...newer,wait:0});
+ // Exhaust every available topic and every casual exchange at Raven’s Rest.
+ const full=run({},2400);
+ const quiet=run({...full,wait:0},400);
+ state.day=3;
+ const soon=run(quiet,400);
+ state.day=4;
+ const later=run(soon,400);
+ state.troll=0;
+ const slain=run({...later,wait:0});
+ state.day=7;
+ const safe=run(slain,400);
+ state.built=false;
+ const fresh=run({});
+ const migrated=run({entries:[{id:"homecoming0",place:"R",day:4},{id:"tower0",place:"H",day:1},{id:"empty0",place:"K",day:3}],wait:180},1);
+ return {legacy,newer,noRollback,full,quiet,soon,later,slain,safe,fresh,migrated};
+};
 window.validateLines=()=>wTales.every(s=>s.turns.length>=2 && s.turns.every(line=>line.text && (!!line.sample===!!s.voices) && (!line.sample||line.duration>0)));
 
 window.resave=()=>{enterGame(store.parse(JSON.stringify(snapshot())));return whispers.snapshot()};
@@ -109,6 +142,39 @@ window.resave=()=>{enterGame(store.parse(JSON.stringify(snapshot())));return whi
       await p.evaluate(() => testListening(50, false, true)),
       [],
     );
+    const {
+      legacy,
+      newer,
+      noRollback,
+      full,
+      quiet,
+      soon,
+      later,
+      slain,
+      safe,
+      fresh,
+      migrated,
+    } = await p.evaluate(() => repetition());
+    const roof = (log) =>
+      log.entries.find((entry) => entry.id.startsWith("roof"))?.id;
+    assert.equal(roof(legacy), "roof2");
+    assert.match(roof(newer), /^roof_fixed/);
+    assert.equal(roof(noRollback), roof(newer));
+    assert.equal(roof(fresh), "roof0");
+    assert.deepEqual(
+      migrated.entries.map((e) => e.id),
+      ["homecoming0"],
+    );
+    assert.ok(full.entries.length >= 5);
+    assert.equal(full.chatter.length, 3);
+    assert.equal(quiet.cycle, full.cycle);
+    assert.equal(soon.cycle, full.cycle);
+    assert.deepEqual(later.entries, full.entries);
+    assert.equal(later.cycle, full.cycle + 4);
+    assert.ok(later.chatter.every((row) => row.day === 4));
+    assert.match(slain.entries.at(-1).id, /^troll_dead/);
+    assert.equal(safe.chatter.find((row) => row.id === "woodWarning0").day, 4);
+    assert.equal(safe.cycle, slain.cycle + 3);
     console.log("Decoded clips", await p.evaluate(() => checkVoiceFiles()));
     for (const [name, x, z, h, id] of [
       ["Village", 0, 1, 10, "roof0"],

@@ -4,6 +4,7 @@ import { ashwick } from "../cut-rope";
 
 const { hypot, sin, cos, atan2, min } = Math;
 const gap = (a, b) => hypot(a.x - b.x, a.z - b.z);
+const repeatDays = 3;
 const townCodes = "RBSEW";
 const mates = new Set([
   "talk",
@@ -49,18 +50,21 @@ export function listening({
   context,
 }) {
   const caption = document.getElementById("whisperLine");
-  const memory = new Map();
+  // Keep the furthest completed stage per subject, and separate, short-lived
+  // dates for everyday remarks. Replaying the journal changes neither.
+  const memory = new Map(),
+    chatter = new Map();
   let current,
     scan = 0,
     wait = 4,
     small = 18,
     cycle = 0,
-    last = "",
     pause = 0;
   function remember(story, place, day) {
-    if (!story.title) return;
-    memory.delete(story.subject);
-    memory.set(story.subject, { id: story.id, place, day });
+    if (story.title) {
+      memory.delete(story.subject);
+      memory.set(story.subject, { id: story.id, place, day });
+    } else chatter.set(story.id, day);
     change();
   }
   function stop() {
@@ -73,11 +77,26 @@ export function listening({
   function restore(data) {
     stop();
     memory.clear();
+    chatter.clear();
+    if (Array.isArray(data?.chatter)) {
+      for (const row of data.chatter.slice(-stories.length)) {
+        const story = byId.get(row?.id);
+        if (
+          story &&
+          !story.title &&
+          Number.isSafeInteger(row.day) &&
+          row.day > 0
+        )
+          chatter.set(story.id, row.day);
+      }
+    }
     if (Array.isArray(data?.entries))
       for (const row of data.entries.slice(-stories.length)) {
         const story = byId.get(row?.id);
         if (
           story?.title &&
+          story.stage >=
+            (byId.get(memory.get(story.subject)?.id)?.stage ?? 0) &&
           typeof row.place === "string" &&
           row.place.length === 1 &&
           story.where.includes(row.place) &&
@@ -97,11 +116,11 @@ export function listening({
     wait = Number.isFinite(data?.wait) ? min(240, Math.max(0, data.wait)) : 4;
     scan = pause = 0;
     small = 18;
-    last = "";
   }
   function snapshot() {
     return {
       entries: Array.from(memory.values()),
+      chatter: Array.from(chatter, ([id, day]) => ({ id, day })),
       cycle,
       wait: Math.ceil(wait),
     };
@@ -159,13 +178,22 @@ export function listening({
         )
           continue;
         const old = memory.get(story.subject);
-        const changed = old && byId.get(old.id).title !== story.title;
+        if (old && byId.get(old.id).stage >= story.stage) continue;
+        if (ordinary) {
+          const heardOn = chatter.get(story.id);
+          if (heardOn !== undefined && state.day - heardOn < repeatDays)
+            continue;
+          if (story.subject === "woodWarning") {
+            const news = memory.get("troll");
+            if (!news || state.day - news.day < repeatDays) continue;
+          }
+        }
         const score =
-          (changed ? 180 : old ? -140 : 0) +
+          (old ? 180 : 0) +
           (story.voices ? 36 : 0) +
           (story.subject === "roof" && pair.where === "R" ? 44 : 0) +
           (story.subject === "tower" && pair.where === "H" ? 30 : 0) +
-          (story.id === last ? -120 : old?.id === story.id ? -66 : 0) +
+          (story.subject === "woodWarning" ? 25 : 0) +
           9 * sin(7.1 * i + cycle * 3.7) -
           pair.d;
         if (score > rank) {
@@ -199,7 +227,7 @@ export function listening({
       const next = c.story.turns[c.index + 1];
       if (next) audio.warm(next);
     } else {
-      const laughing = !c.story.title && c.index === 1;
+      const laughing = c.story.banter && c.index === 1;
       const clip = who.friend
         ? (laughing ? 4 : 0) + (women.has(who.id) ? 0 : 1)
         : laughing
@@ -243,7 +271,6 @@ export function listening({
         if (++c.index < c.story.turns.length) turn(yaw);
         else {
           remember(c.story, c.where, c.day);
-          last = c.story.id;
           cycle++;
           if (c.story.title) wait = 120 + ((cycle * 67) % 121);
           small = 26 + ((cycle * 13) % 26);
@@ -273,11 +300,11 @@ export function listening({
     if (audio.speaker === "camp") return;
     const state = context();
     const choice =
-      choose(options, state, wait > 0) ??
-      (small <= 0 && wait <= 0 ? choose(options, state, true) : null);
+      (wait <= 0 && choose(options, state, false)) ||
+      (small <= 0 && choose(options, state, true));
     if (!choice) {
-      small = 7;
-      wait = Math.max(wait, 7);
+      if (wait <= 0) wait = 7;
+      if (small <= 0) small = 7;
       return;
     }
     current = { ...choice, index: 0, day: state.day };
@@ -300,7 +327,7 @@ export function listening({
         root = actor.group ?? actor.g;
       const speaking = actor === who;
       const wary = story.trust >= 70 || story.subject === "tower";
-      const laughing = !story.title && actor === b && speaking;
+      const laughing = story.banter && actor === b && speaking;
       const look =
         atan2(other.x - actor.x, other.z - actor.z) - root.rotation.y;
       const turn = atan2(sin(look), cos(look));

@@ -2088,6 +2088,7 @@ function witnessOmens() {
   if(!deeds.has("golden")&&inSight(goldenBoar))deeds.mark("golden");
 }
 band = routines({
+  dirty() { dirty = true; },
   people,
   scene,
   mesh,
@@ -2271,7 +2272,7 @@ const whispers = listening({
   patrol, pub, sea, audio, clear, label: villager,
   change() { dirty = true; },
   context: () => ({
-    day: 1 + dayAt(elapsedDay), trust, armor,
+    day: 1 + dayAt(elapsedDay), hour: timeOfDay, trust, armor,
     built: !!(home.built & 1), fish: takenFish, broken: brokenCrates & ~repairedCrates,
     troll: trolls.health, introduced: sea.state.introduced, liv: sea.state.liv,
     fallen: sea.actors.some(a => a.master && !a.hp), has: id => deeds.has(id),
@@ -4951,7 +4952,7 @@ function snapshot() {
     charms: { ...charms, owned: [...charms.owned] },
   };
   deeds.record(state);
-  state.whispers=whispers.snapshot();
+  state.whispers = { ...whispers.snapshot(), camp: band.heardRumours };
   state.deeds=deeds.snapshot();
   state.deedStats=deeds.stats.snapshot();
   state.deedCount=deedCount;
@@ -5102,7 +5103,7 @@ function enterGame(state, continuing = false) {
   setFish(state.takenFish ?? 0);
   fishTarget = null;
   life.restore(state.village, timeOfDay);
-  band.restore(state.watch, elapsedDay);
+  band.restore(state.watch, elapsedDay, state.whispers?.camp);
   pests.restore(state.pests);
   wild.restore(state.wildlife);
   if (!state.deeds) {

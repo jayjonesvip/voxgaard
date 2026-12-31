@@ -118,6 +118,7 @@ const challenge = {
   Bully: "They’ll sing of the man who took you!",
   Jarl: "Show me that blade, Rope-Cutter!",
 };
+// Append only. Each completed exchange owns one bit in the save.
 const rumours = [
   ["Twelve rings. Did you see the seal?", "Aye. I saw the face, too."],
   ["They say he turned on his own men.", "I was there. We tied the gate shut."],
@@ -467,9 +468,12 @@ export function routines(ctx) {
     until = 0,
     quiet = 0,
     heardAt = -1,
+    heardRumours = 0,
+    campLine = null,
     reply = null,
     restUntil = 0;
   function say(a, words, end) {
+    campLine = reply = null;
     audio.hush();
     speaker = a;
     until = end;
@@ -502,12 +506,30 @@ export function routines(ctx) {
   function listen(t, alert, busy, yaw = 0) {
     if (busy || alert || !calm(speaker)) audio.hush("camp");
     if (
+      campLine !== null &&
+      (busy ||
+        alert ||
+        (speaker && (!calm(speaker) || distance(player, speaker) > 19)))
+    ) {
+      campLine = reply = speaker = null;
+      speech.hidden = true;
+      audio.hush("camp");
+    }
+    if (
       speaker &&
       (t >= until ||
         speaker.life <= 0 ||
         speaker.boarding ||
         distance(player, speaker) > 19)
     ) {
+      // Only a finished reply counts. An interrupted opener can be heard again.
+      if (campLine !== null && !reply) {
+        if (campLine >= 0) {
+          heardRumours |= 1 << campLine;
+          ctx.dirty();
+        }
+        campLine = null;
+      }
       audio.hush("camp");
       speech.hidden = true;
       speaker = null;
@@ -518,7 +540,7 @@ export function routines(ctx) {
       return;
     }
     if (speaker) {
-      speech.hidden = false;
+      speech.hidden = campLine === -1;
       if (audio.speaker === "camp")
         audio.locateVoice(speaker.x - player.x, speaker.z - player.z, yaw);
       return;
@@ -528,7 +550,8 @@ export function routines(ctx) {
       return;
     }
     // Four 2.5-second voice cues per exchange, independent of the sun.
-    const slot = floor(t / 10) + 8, beat = floor((t % 10) / 2.5);
+    const slot = floor(t / 10) + 8,
+      beat = floor((t % 10) / 2.5);
     // Allow a pause between stories. A reply belongs to the same pair as
     // the opening line, even when two different fires are within earshot.
     if (t < restUntil || heardAt === slot * 4 + beat || (beat % 2 && !reply))
@@ -556,19 +579,36 @@ export function routines(ctx) {
         continue;
       if (beat % 2 && (reply !== b || heardAt !== slot * 4 + beat - 1))
         continue;
-      const talk =
-        rumours[
-          (floor(a.number / 2) + nowDay(t) + slot + floor(beat / 2)) %
-            rumours.length
-        ];
+      // Hold the same story across the two beats, even across midnight.
+      let index = campLine;
+      if (!(beat % 2)) {
+        const start = floor(a.number / 2) + nowDay(t) + slot + floor(beat / 2);
+        index = -1;
+        for (let i = 0; i < rumours.length; i++) {
+          const candidate = (start + i) % rumours.length;
+          if (!(heardRumours & (1 << candidate))) {
+            index = candidate;
+            break;
+          }
+        }
+      }
       const who = beat % 2 ? b : a;
-      say(
-        who,
-        people.has("Voxgunn")
-          ? talk[beat % 2]
-          : talk[beat % 2].replace("Voxgunn", "The warrior"),
-        t + 2.36,
-      );
+      if (index === -1) {
+        // Keep the laughter and murmurs even when all seven clues are known.
+        speaker = who;
+        until = t + 2.36;
+        speech.hidden = true;
+      } else {
+        const words = rumours[index][beat % 2];
+        say(
+          who,
+          people.has("Voxgunn")
+            ? words
+            : words.replace("Voxgunn", "The warrior"),
+          t + 2.36,
+        );
+      }
+      campLine = index;
       // Two murmurs, a chuckle, a belly laugh and two rolling bellows.
       const variation = (slot + floor(a.number / 2) + floor(beat / 2)) % 2;
       const merry = who.duty === "laugh" || who.duty === "toast";
@@ -616,7 +656,8 @@ export function routines(ctx) {
     return true;
   }
   function act(a, dt, elapsed, d) {
-    const hours = hoursAt(elapsed), slot = floor(hours),
+    const hours = hoursAt(elapsed),
+      slot = floor(hours),
       day = nowDay(elapsed);
     if (a.warning > elapsed) {
       set(a, "horn");
@@ -963,13 +1004,13 @@ export function routines(ctx) {
       dt = a.sleepTick;
       a.sleepTick = 0;
     }
-    const repair = life.campRepair(a,dt);
-    if(repair!==null){
-      a.plan=null;
-      const activity=a.activity;
-      set(a,"rebuild");
-      a.activity=activity;
-      a.marching=repair;
+    const repair = life.campRepair(a, dt);
+    if (repair !== null) {
+      a.plan = null;
+      const activity = a.activity;
+      set(a, "rebuild");
+      a.activity = activity;
+      a.marching = repair;
       return true;
     }
     a.marching = act(a, dt, elapsed, d);
@@ -1016,7 +1057,12 @@ export function routines(ctx) {
       a.recognized,
     ]);
   }
-  function restore(rows, elapsed) {
+  function restore(rows, elapsed, camp = 0) {
+    heardRumours =
+      Number.isInteger(camp) && camp >= 0 && camp < 1 << rumours.length
+        ? camp
+        : 0;
+    campLine = null;
     audio.hush();
     speaker = reply = null;
     until = quiet = restUntil = 0;
@@ -1057,6 +1103,9 @@ export function routines(ctx) {
     caption,
     stow,
     snapshot,
+    get heardRumours() {
+      return heardRumours;
+    },
     restore,
     listen,
     recognize,

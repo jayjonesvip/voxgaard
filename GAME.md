@@ -29,7 +29,9 @@ Walk with WASD or push the stick about halfway. Hold V while moving or push the 
 
 Linger near pairs of villagers, outside the Crooked Horn, or within earshot of a quiet camp. You’ll hear short exchanges as you explore. Some are spoken in English and others use the island’s familiar murmurs. Both have subtitles, even with sound off. Trust and what you’ve done change what people say.
 
-Under Pause → Whispers, each completed rumor has a place and day. Tap the play icon to hear a recorded exchange again with sound on. Later news about the same subject replaces an earlier account. Everyday banter and conversations you missed the end of stay off the page.
+Under Pause → Whispers, each completed rumor has a place and day. Tap the play icon to hear a recorded exchange again with sound on. A discovery plays once per save, even if another pair knows a different telling. Later news about the same subject replaces the earlier account. An interrupted exchange can be heard again. The seven older camp stories also play once per save, then the Vikings keep talking and laughing around their fires.
+
+Everyday exchanges stay off the page. Each can return after three in-game days. Near dusk, villagers may remind you about the troll if it’s still alive and you’ve already heard about it. This reminder has the same three-day cooldown. Immediate danger calls are unaffected.
 
 ## Shield wear, repair and upgrades
 

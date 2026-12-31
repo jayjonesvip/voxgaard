@@ -18,7 +18,19 @@ export const places = {
 export const stories = [];
 const village = "RBSEW";
 const anywhere = () => true;
+// All alternate tellings of one event share its position in the story.
+// Keep the original IDs so journal entries from older saves still resolve.
+const developments = [
+  ["roof", "roof_fixed"],
+  ["birds", "birds_seen"],
+  ["gold", "gold_seen"],
+  ["graves", "graves_seen"],
+  ["forge", "forge_done"],
+  ["troll", "troll_hurt", "troll_dead"],
+  ["tower", "empty", "homecoming"],
+];
 function topic(key, title, art, where, trust, when, ...takes) {
+  const arc = developments.find((keys) => keys.includes(key)) ?? [key];
   for (const [i, take] of takes.entries()) {
     const [voices, script] = typeof take === "string" ? ["", take] : take;
     const turns = script
@@ -26,7 +38,9 @@ function topic(key, title, art, where, trust, when, ...takes) {
       .map((word) => lines[word] ?? { text: word });
     stories.push({
       id: key + i,
-      subject: key.split("_")[0],
+      subject: arc[0],
+      stage: arc.indexOf(key),
+      banter: !title && key !== "woodWarning",
       title,
       art,
       where,
@@ -382,7 +396,7 @@ topic(
   "tower",
   "KH",
   0,
-  (s) => s.liv > 0,
+  (s) => s.liv > 0 && s.liv < 3,
   "The singing’s stopped.|Then who’s watching the pier?",
 );
 topic(
@@ -436,6 +450,7 @@ topic(
   anywhere,
   "Salt that one first.|I was saving it for you.",
   "Mind the net.|Mind the hole you left in it.",
+  "Did you bring the good twine?|I did. You’re standing on it.",
 );
 topic(
   "smallB",
@@ -446,6 +461,7 @@ topic(
   anywhere,
   "Is that my hen in the barley?|Depends. Is she laying?",
   "You dropped a stitch.|And you dropped a whole fence.",
+  "Who tracked mud through the house?|Count the toes. That was your pig.",
 );
 topic(
   "smallS",
@@ -456,6 +472,7 @@ topic(
   anywhere,
   "Storm coming?|Ask the gulls. They left at dawn.",
   "Pass me the small hammer.|That is the small hammer.",
+  "How big was the catch?|Ask me at supper. It’ll be twice as big.",
 );
 topic(
   "smallE",
@@ -465,6 +482,8 @@ topic(
   0,
   anywhere,
   "The sheep got across before you?|The sheep had four feet.",
+  "You can see my roof from here.|So can I. It needs patching.",
+  "Did you hear the echo?|Aye. First time you’ve agreed with yourself.",
 );
 topic(
   "smallW",
@@ -474,6 +493,8 @@ topic(
   0,
   anywhere,
   "Smells like burning.|That’s your loaf, not my forge.",
+  "Still hear that hammer in your sleep?|Only when he misses a beat.",
+  "Who took the heels of the loaf?|The one who baked it. Fair enough?",
 );
 topic(
   "smallC",
@@ -483,6 +504,8 @@ topic(
   0,
   anywhere,
   "I won that throw.|You haven’t let go of the dice yet.",
+  "You owe me a horn.|I owe you half. You spilled the rest.",
+  "Was that thunder?|No. He’s asleep again.",
 );
 topic(
   "smallK",
@@ -492,5 +515,17 @@ topic(
   0,
   anywhere,
   "Left foot forward!|That is my left foot.",
+  "Whose turn is it to fetch water?|The one who asks first.",
+  "How many more swings?|Till the axe gets tired.",
+);
+// A short safety reminder, distinct from the one-time troll discoveries.
+topic(
+  "woodWarning",
+  "",
+  null,
+  village + "ACPD",
+  0,
+  (s) => s.troll > 0 && (s.hour >= 16 || s.hour < 6),
+  "Taking the short way through the trees?|With that troll out after dusk? I’ll stick to the road.",
 );
 export const byId = new Map(stories.map((s) => [s.id, s]));

@@ -12,6 +12,27 @@ window.exchange=(time,duty,alert=false)=>{
  band.listen(time,alert,false,0);
  return $("voice").textContent;
 };
+window.checkCampHistory=()=>{
+ enterGame(initial);
+ exchange(0,"talk");exchange(2.5,"talk");exchange(3,"talk",true);
+ const interrupted=band.heardRumours;
+ const heard=[];
+ for(let i=1;i<=7;i++){
+   const at=i*10;
+   heard.push(exchange(at,"talk").split("·").at(-1));
+   exchange(at+2.5,"talk");
+   exchange(at+5,"talk");
+ }
+ const saved=snapshot().whispers;
+ enterGame({...initial,whispers:saved});
+ exchange(80,"talk");
+ const muted=$("voice").hidden;
+ exchange(82.5,"talk");
+ const hidden=$("voice").hidden;
+ enterGame(initial);
+ exchange(90,"talk");
+ return {heard,interrupted,saved:saved.camp,muted,hidden,reset:!$("voice").hidden};
+};
 window.moveEar=audio.locateVoice;
 window.muteCamp=audio.toggle;
 window.pauseCamp=()=>menu("pause");
@@ -118,6 +139,11 @@ window.pauseCamp=()=>menu("pause");
       await p.evaluate(() => [clips.length, done.length]),
       [7, 7],
     );
+    const history = await p.evaluate(() => checkCampHistory());
+    assert.equal(history.interrupted, 0);
+    assert.equal(new Set(history.heard).size, 7);
+    assert.equal(history.saved, 127);
+    assert.ok(history.muted && history.hidden && history.reset);
     assert.deepEqual(errors, []);
   } finally {
     await b.close();
