@@ -121,6 +121,17 @@ const server = http.createServer((req, res) => {
     await p.waitForSelector("#continueGame");
     await p.tap("#continueGame");
     await p.waitForSelector("#hud");
+    // The installed game must still handle Back after an offline restart.
+    const playUrl = p.url();
+    await p.tap("#map");
+    await p.waitForSelector(".mapView canvas");
+    await p.goBack();
+    await p.waitForSelector("#modal", { state: "hidden" });
+    await p.goBack();
+    await p.waitForSelector('#panel[data-sheet="pause"]');
+    assert.equal(p.url(), playUrl);
+    await p.tap("#panel .resume");
+    await p.waitForSelector("#modal", { state: "hidden" });
     const again = await getSave();
     assert.equal(again.bread, gift.bread);
     assert.equal(again.tonic, gift.tonic);
@@ -137,6 +148,10 @@ const server = http.createServer((req, res) => {
     await p.tap("#replaceGame");
     await p.waitForSelector("#hud");
     assert.equal((await getSave()).bread, start.bread);
+    await p.goBack();
+    await p.getByText("Save & quit", { exact: true }).tap();
+    await p.waitForSelector("#continueGame");
+    await p.waitForFunction(() => !history.state?.voxgaardPlay);
     assert.deepEqual(errors, []);
     console.log(
       "Manifest, live update, offline restart, saved progress and one-time reward passed",
